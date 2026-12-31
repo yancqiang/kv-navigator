@@ -27,4 +27,6 @@ jobs:
       - name: Recipe selfcheck
         run: python -m kv_navigator.selfcheck
       - name: End-to-end static regression
+        env:
+          PYTHONUTF8: "1"
         run: python tools/e2e_regression.py
