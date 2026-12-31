@@ -1,0 +1,287 @@
+{
+  "schema": "pool-policy/2.0",
+  "mode": "standalone",
+  "notes": [
+    "1.0 唯一池化策略文件；生成器只读此文件，不在代码里写池化常量。",
+    "standalone = 每台一个独立进程贡献容量，vLLM 客户端配额为 0；P 和 D 每台都贡献。",
+    "占位符：@P0_IP@ @ETCD_IP@ @CLUSTER_ID@ @NODE_IP@ @NODE_RANK@ @PER_NODE_DRAM_GB@ @PER_NODE_SSD_GB@ @PROTOCOL@ @POOL_DIR@（conf/json 内不得用 ${VAR}）",
+    "默认 MemCache standalone；Mooncake standalone 可选。两种后端都应在目标环境用你自己的镜像重新验证；本仓库不内置内部镜像。"
+  ],
+  "defaults": {
+    "backend": "memcache",
+    "per_npu_dram_gb": 40,
+    "level": 2,
+    "master_ha": true,
+    "kv_lease_ttl": 60000,
+    "cluster_id": "aicoding_pool_v1",
+    "mooncake_ssd_per_node_gb": 800,
+    "mooncake_staging_bytes": 8589934592,
+    "mooncake_local_buffer": "1GB",
+    "ssd_root": "/data3/kv_navigator_pool"
+  },
+  "tested_images": {
+    "memcache": "quay.io/ascend/vllm-ascend:v0.34.0rc1",
+    "mooncake": "quay.io/ascend/vllm-ascend:v0.34.0rc1-a3"
+  },
+  "fabric_env": {
+    "ASCEND_ENABLE_USE_FABRIC_MEM": "1",
+    "ASCEND_GLOBAL_RESOURCE_CONFIG": "{\"fabric_memory.max_capacity\":\"32\",\"comm_resource_config.protocol_desc\":[\"hccs:device\"]}",
+    "applies_to_series": [
+      "A3"
+    ],
+    "docker_mounts_a3": [
+      "/etc/hccn.conf:/etc/hccn.conf:ro"
+    ]
+  },
+  "docker_mounts_by_series": {
+    "A2": [
+      "/etc/hccn.conf:/etc/hccn.conf:ro",
+      "/usr/local/Ascend/firmware:/usr/local/Ascend/firmware",
+      "/usr/local/sbin:/usr/local/sbin"
+    ]
+  },
+  "backends": {
+    "memcache": {
+      "capacity_owner": "provider",
+      "ports": {
+        "meta": 19000,
+        "config_store": 19001,
+        "metrics": 19002
+      },
+      "protocol_by_series": {
+        "A2": "device_rdma",
+        "A3": "device_sdma",
+        "A5": "device_urma"
+      },
+      "meta_ha": {
+        "enable": false,
+        "note": "只把 ock.mmc.meta.ha.enable 改成 true 并不生效——meta 日志会提示 `Meta pod name is empty` 与 `ConfigStore is not HaConfigStore`。真主备需要：① config_store_url 用 etcd://（etcd 才走 HaConfigStore 选举）② 每个 meta 设 META_POD_NAME ③ 至少两个 MetaService 实例做 leader/standby。以上未验证，未就绪前保持单实例，避免生成“假主备”。"
+      },
+      "files": {
+        "configs/mmc-meta.conf": "# MemCache MetaService（@P0_IP@）\nock.mmc.meta_service_url = tcp://@P0_IP@:19000\nock.mmc.meta_service.config_store_url = tcp://@P0_IP@:19001\nock.mmc.meta_service.metrics_url = http://@P0_IP@:19002\nock.mmc.meta.ha.enable = @META_HA@\nock.mmc.log_level = info\n",
+        "configs/mmc-standalone.conf": "# MemCache standalone Provider（每台一个，贡献 @PER_NODE_DRAM_GB@GB）\nock.mmc.meta_service_url = tcp://@P0_IP@:19000\nock.mmc.local_service.config_store_url = tcp://@P0_IP@:19001\nock.mmc.local_service.hcom_url = tcp://@NODE_IP@:7000\nock.mmc.log_level = info\nock.mmc.local_service.world_size = 256\nock.mmc.local_service.protocol = @PROTOCOL@\nock.mmc.local_service.dram.size = @PER_NODE_DRAM_GB@GB\nock.mmc.local_service.max.dram.size = 1024GB\nock.mmc.local_service.storage.enabled = false\nubsio.standalone.device_count = 1\n",
+        "configs/mmc-local.conf": "# MemCache vLLM 客户端（不贡献容量）\nock.mmc.meta_service_url = tcp://@P0_IP@:19000\nock.mmc.local_service.config_store_url = tcp://@P0_IP@:19001\nock.mmc.local_service.hcom_url = tcp://@NODE_IP@:7000\nock.mmc.log_level = info\nock.mmc.local_service.world_size = 256\nock.mmc.local_service.protocol = @PROTOCOL@\nock.mmc.local_service.dram.size = 0GB\nock.mmc.local_service.max.dram.size = 1024GB\nock.mmc.local_service.storage.enabled = false\n",
+        "provider/memcache-standalone.py": "import os, time\nfrom memcache_hybrid import DistributedObjectStore\nprint(\"Config:\", os.environ[\"MMC_LOCAL_CONFIG_PATH\"], flush=True)\nstore = DistributedObjectStore()\nrc = store.init(device_id=0, init_bm=True)\nif rc != 0:\n    raise RuntimeError(f\"Failed to initialize Memcache: {rc}\")\nprint(\"Successfully initialized Memcache\", flush=True)\nwhile True:\n    time.sleep(1)\n"
+      },
+      "env": {
+        "MEMCACHE_HYBRID_HOME_PATH": "/usr/local/memcache_hybrid/latest",
+        "MMC_LOCAL_CONFIG_PATH": "@POOL_DIR@/configs/mmc-local.conf",
+        "LD_LIBRARY_PATH": "$(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}"
+      },
+      "env_note": "库路径随镜像不同：运行时用 python 定位 memfabric_hybrid/memcache_hybrid，找不到时回退 /usr/local/*/latest/lib64；环境检查 POOL04 负责探测。",
+      "env_by_series": {
+        "A2": {
+          "HCCL_INTRA_ROCE_ENABLE": "1",
+          "ACL_OP_INIT_MODE": "1"
+        }
+      },
+      "connector": {
+        "p": {
+          "kv_connector": "AscendStoreConnector",
+          "kv_role": "kv_producer",
+          "kv_connector_extra_config": {
+            "backend": "memcache",
+            "use_layerwise": true,
+            "layerwise_prefetch_layers": 4,
+            "lookup_rpc_port": "0"
+          }
+        },
+        "d": {
+          "kv_connector": "AscendStoreConnector",
+          "kv_role": "kv_consumer",
+          "kv_connector_extra_config": {
+            "backend": "memcache",
+            "enable_lookup": false,
+            "use_layerwise": false,
+            "lookup_rpc_port": "0"
+          }
+        }
+      },
+      "connector_by_series": {
+        "A2": {
+          "p": {
+            "kv_connector": "AscendStoreConnector",
+            "kv_role": "kv_producer",
+            "kv_connector_extra_config": {
+              "backend": "memcache",
+              "use_layerwise": false,
+              "lookup_rpc_port": "0"
+            }
+          },
+          "d": {
+            "kv_connector": "AscendStoreConnector",
+            "kv_role": "kv_consumer",
+            "kv_connector_extra_config": {
+              "backend": "memcache",
+              "enable_lookup": false,
+              "use_layerwise": false,
+              "lookup_rpc_port": "0"
+            }
+          }
+        }
+      },
+      "p2p": {
+        "kv_connector": "MooncakeConnectorV2",
+        "extra": {
+          "use_layerwise": true
+        }
+      },
+      "engine_id_rule": "P 实例全部 0，D 实例全部 1；仅写在 MultiConnector 外层",
+      "use_layerwise_rule": "recipe 证据（105 point 核对）：memcache P 侧 True×16 / False×9 point，D 侧 False 为主（GLM5.3/ascend_950dt_w8a8c8_memcache 两个 point 的 D 侧为 true）；默认取多数 P=true / D=false，非普适规则；命中已池化 recipe 时按 build_kv_transfer 以 recipe 的 extra_config 覆盖默认（同族 recipe 优先，D-14 第 3/4/5 处）",
+      "startup": [
+        "meta@P0",
+        "provider@every-node",
+        "P*",
+        "D*",
+        "router"
+      ],
+      "metrics": {
+        "allocated": "memcache_allocated_bytes",
+        "total": "memcache_segment_capacity_bytes",
+        "total_note": "I-012：19002/metrics 实际暴露的是 memcache_segment_capacity_bytes{segment=...}（按段求和）与 memcache_total_capacity_bytes；没有 memcache_total_bytes",
+        "url": "http://@P0_IP@:19002/metrics"
+      },
+      "hccl_port_range": {
+        "provider": "30200-30300",
+        "serve": "30000-30100",
+        "note": "I-017：MemCache Provider 与 vLLM 同容器/同 netns，两组 HCCL 进程组会抢默认端口 16666；按部署知识库口径P/D 各设独立 HCCL_NPU_SOCKET_PORT_RANGE"
+      },
+      "gates": {
+        "level3": {
+          "level": "RISK",
+          "msg": "MemCache standalone 三级（storage.enabled）未实测，首台真机确认"
+        }
+      }
+    },
+    "mooncake": {
+      "capacity_owner": "holder",
+      "ports": {
+        "master_rpc": 50099,
+        "master_metrics": 9003,
+        "holder": 50052,
+        "etcd_client": 2379,
+        "etcd_peer": 2380
+      },
+      "cluster_id": "@CLUSTER_ID@",
+      "files": {
+        "configs/mooncake_client.json": "{\n  \"mode\": \"standalone-store\",\n  \"metadata_server\": \"P2PHANDSHAKE\",\n  \"protocol\": \"ascend\",\n  \"master_server_address\": \"@MASTER_ADDR@\",\n  \"global_segment_size\": \"0\",\n  \"local_buffer_size\": \"@LOCAL_BUFFER@\",\n  \"enable_ssd_offload\": false,\n  \"enable_ssd_prefetch\": @SSD_PREFETCH@\n}\n",
+        "configs/mooncake_holder.json": "{\n  \"mode\": \"standalone-store\",\n  \"metadata_server\": \"P2PHANDSHAKE\",\n  \"protocol\": \"ascend\",\n  \"master_server_address\": \"@MASTER_ADDR@\",\n  \"global_segment_size\": \"@PER_NODE_DRAM_GB@GB\",\n  \"local_buffer_size\": \"@LOCAL_BUFFER@\"\n}\n"
+      },
+      "holder": {
+        "dram_bytes": "@PER_NODE_DRAM_BYTES@",
+        "ssd_bytes": "@PER_NODE_SSD_BYTES@",
+        "staging_bytes": "@STAGING_BYTES@",
+        "ssd_path": "@SSD_ROOT@/mooncake_kv_holder",
+        "port": 50052,
+        "env": {
+          "MC_STORE_CLUSTER_ID": "@CLUSTER_ID@"
+        }
+      },
+      "master": {
+        "ha_flags": [
+          "--enable_ha=true",
+          "--ha_backend_type=etcd",
+          "--ha_backend_connstring=@ETCD_ENDPOINT@",
+          "--enable_oplog=true",
+          "--enable_oplog_snapshot=true",
+          "--snapshot_object_store_type=local"
+        ],
+        "common_flags": [
+          "--cluster_id=@CLUSTER_ID@",
+          "--allocation_strategy=random",
+          "--eviction_high_watermark_ratio=0.85",
+          "--eviction_ratio=0.1",
+          "--default_kv_lease_ttl=60000",
+          "--put_start_release_timeout_sec=1800",
+          "--client_ttl=300",
+          "--enable_metric_reporting=true"
+        ],
+        "non_ha_offload_flags": [
+          "--enable_offload=true",
+          "--offload_on_evict=true",
+          "--enable_disk_eviction=true"
+        ],
+        "rule": "HA + SSD 不要 --offload_on_evict=true；用 eager offload",
+        "hosts": [
+          "@P0_IP@",
+          "@P1_IP@"
+        ],
+        "snapshot_path": "@SSD_ROOT@/mooncake_snapshots"
+      },
+      "etcd": {
+        "image": "k8s.gcr.io/etcd:3.5.1-0",
+        "data_dir": "@SSD_ROOT@/etcd",
+        "single_node_tested": true,
+        "production": "3/5 节点"
+      },
+      "master_addr": {
+        "ha": "etcd://@ETCD_IP@:2379",
+        "single": "@P0_IP@:50099"
+      },
+      "env": {
+        "MOONCAKE_CONFIG_PATH": "@POOL_DIR@/configs/mooncake_client.json"
+      },
+      "connector": {
+        "p": {
+          "kv_connector": "AscendStoreConnector",
+          "kv_role": "kv_producer",
+          "kv_connector_extra_config": {
+            "backend": "mooncake",
+            "lookup_rpc_port": "0",
+            "use_layerwise": true,
+            "enable_lookup": true
+          }
+        },
+        "d": {
+          "kv_connector": "AscendStoreConnector",
+          "kv_role": "kv_consumer",
+          "kv_connector_extra_config": {
+            "backend": "mooncake",
+            "lookup_rpc_port": "0",
+            "use_layerwise": false,
+            "enable_lookup": false,
+            "save_decode_cache": false
+          }
+        }
+      },
+      "p2p": {
+        "kv_connector": "MooncakeConnectorV2",
+        "extra": {}
+      },
+      "engine_id_rule": "全局唯一：P0=0,P1=1,D0=2,D1=3；仅写在 MultiConnector 外层",
+      "use_layerwise_rule": "recipe 证据：唯一的 Mooncake 池化 recipe（DeepSeek-V4.1-Flash/ascend_950dt_mooncake_pool）P 侧 true、D 侧 false、lookup_rpc_port P/D 都是 0（D-14 第 5 处：policy 原 D 侧 1 与 recipe 反证不一致，以 recipe 为准改 0）；MooncakeConnectorV2 不写 use_layerwise；命中已池化 recipe 时按 build_kv_transfer 以 recipe 的 extra_config 覆盖默认",
+      "startup": [
+        "etcd@P0",
+        "master@P0",
+        "master@P1",
+        "holder@every-node",
+        "P*",
+        "D*",
+        "router"
+      ],
+      "metrics": {
+        "allocated": "master_allocated_bytes",
+        "total": "master_total_capacity_bytes",
+        "clients": "master_active_clients",
+        "url": "http://@P0_IP@:9003/metrics"
+      },
+      "gates": {
+        "holder_multi_node": {
+          "level": "RISK",
+          "msg": "Mooncake standalone holder 仅做过单机验证；多机全量池需在首台真机确认"
+        }
+      }
+    }
+  },
+  "capacity": {
+    "per_node_dram_gib": "@PER_NPU_DRAM_GB@ × logical_npus_per_node",
+    "total_dram_gib": "per_node_dram_gib × (P 台数 + D 台数)",
+    "ssd_note": "三级时 Mooncake holder 每台 +800GiB SSD；MemCache 三级未实测"
+  },
+  "forbidden": [
+    "D 侧挂 0 容量（P 和 D 每台都贡献）",
+    "conf/json 内使用 ${VAR}（不做 shell 展开，用 @占位符@ + 00_prepare.sh sed）",
+    "HA + SSD 同时设 --offload_on_evict=true",
+    "MC_STORE_CLUSTER_ID 与 master --cluster_id 不一致"
+  ]
+}

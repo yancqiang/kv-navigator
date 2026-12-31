@@ -1,0 +1,1470 @@
+schema: rules/1.0
+sources:
+  guide:
+    file: 推理服务KV参数完整配置指导书.docx
+    path: 官方配置指导书
+    version: V3.0 2026 年 12 月
+    sha256: da88ecc3630accbd4081d99916b64e09a9c4e67994eaf33f90c1a4fe27974882
+  manual:
+    file: 推理服务KV与吞吐调参指导手册.docx
+    path: 官方调参手册
+    version: V3.0 2026 年 12 月
+    sha256: 3b0d9180e4abaabaa6d089eaf1f6133b7e3b9ad535080c9edb6fc9c43cf40685
+field_notes:
+  default: 仅当指导书明确写出「默认」时才填值（丙-1、丙-2、庚-15 三项）；其余为 null，样例值见 example_value。
+  example_value: 指导书参数表「参数名（逐字照抄）」一栏里随参数名给出的样例取值，不是默认值。
+  restart: 由表4.x「生效」列与 §7 表7.1 归一化；丁-2/丁-3/丁-4 以表7.1 为准记为「改部署」。
+  side: 按各行的文字说明归类。指导书表1.1 的汇总（引擎 29 / Mooncake 24）只有把丙-5、丙-6、丙-7 计入引擎侧才成立，与正文「它们是 mooncake_master 启动参数」矛盾，这里按正文归入
+    Mooncake。
+family_counts:
+  甲容量: 8
+  乙精度: 5
+  丙分页复用: 7
+  丁卸载分层: 12
+  戊并行拓扑: 8
+  己调度投机: 7
+  庚底座传输: 32
+params:
+- id: 甲-1
+  family: 甲容量
+  name: --gpu-memory-utilization
+  title: 显存可用比例
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: '0.88'
+  applies: null
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 浮点 0.80~0.95，步进 0.02
+  inputs: 单卡显存 H、权重 W、激活峰值 A、通信与对齐预留 R
+  algorithm: 池子 S = 卡数 × (H × u − W − A − R)；u 自 0.85 起，每轮 +0.02，直到 OOM 或抢占出现
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.1 表4.1 甲-1；附录A
+  criterion: 压测中峰值显存余量不低于 2GB
+- id: 甲-2
+  family: 甲容量
+  name: --max-num-seqs
+  title: 并发上限
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: '640'
+  applies: null
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 整数 1~数千，按容量算
+  inputs: 池子 S、单序列占用 occ（P90 输入+P90 输出）、业务目标并发 G
+  algorithm: N_max = ⌊S / occ⌋；取值 = min(0.90~0.95 × N_max, G)；例 S=540GB、occ=0.78GB → 692 → 取 640
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.1 表4.1 甲-2；附录A
+  criterion: TPOT 的 P99 不劣化
+- id: 甲-3
+  family: 甲容量
+  name: --max-model-len
+  title: 上下文上限
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: '133120'
+  applies: null
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 整数，向上对齐 --block-size
+  inputs: P99 输入长度、P99 输出长度、--block-size
+  algorithm: L_max = ⌈(P99 输入 + P99 输出) × (1.1~1.2) / block⌉ × block；不得直接填模型理论值
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.1 表4.1 甲-3；附录A
+- id: 甲-4
+  family: 甲容量
+  name: --max-num-batched-tokens
+  title: 批内 token 预算
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: '16384'
+  applies: null
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 整数，取 2 的幂，且 ≥ 2 × block
+  inputs: 长度档、--block-size、当前并发
+  algorithm: 32K 档 4096~8192；64K 档 8192；128K 档 16384；>128K 取 32768；且不低于 2 个块
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.1 表4.1 甲-4；附录A
+  criterion: 抬一档后 TPOT P99 恶化超过 10% 即回退一档
+- id: 甲-5
+  family: 甲容量
+  name: 块表规模
+  title: 块表规模（推导量）
+  kind: null
+  side: 推导
+  settable: false
+  default: null
+  example_value: null
+  applies: null
+  restart: null
+  restart_raw: —
+  value_domain: 千块~百万块量级
+  inputs: 块数 B、每块索引字节 e（约 8~12B）
+  algorithm: B = ⌊S / (block × KVpt)⌋；块表 ≈ B × e × 1.2；256K + block 128 + 5.5KB/token 时 B ≈ 7.7 万
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.1 表4.1 甲-5；附录A
+- id: 甲-6
+  family: 甲容量
+  name: 常数状态占用
+  title: 常数状态占用（推导量）
+  kind: null
+  side: 推导
+  settable: false
+  default: null
+  example_value: null
+  applies: null
+  restart: null
+  restart_raw: —
+  value_domain: 每条序列 50~100MB 量级
+  inputs: 线性注意力层数、头数、键维、值维、精度字节、卷积核宽
+  algorithm: 每序列 = Σ层(头 × 键维 × 值维 × 字节) + 卷积状态；混合结构两类分别算再加总
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.1 表4.1 甲-6；附录A
+- id: 甲-7
+  family: 甲容量
+  name: 元数据预留
+  title: 元数据预留（推导量）
+  kind: null
+  side: 推导
+  settable: false
+  default: null
+  example_value: null
+  applies: null
+  restart: null
+  restart_raw: —
+  value_domain: 池子的 0.5%~1%
+  inputs: 池子 S、前缀哈希表规模、块对齐碎片
+  algorithm: 预留 = 0.005~0.01 × S；前缀缓存开启时取上限
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.1 表4.1 甲-7；附录A
+- id: 甲-8
+  family: 甲容量
+  name: 单序列占用
+  title: 单序列占用（推导量）
+  kind: null
+  side: 推导
+  settable: false
+  default: null
+  example_value: null
+  applies: null
+  restart: null
+  restart_raw: —
+  value_domain: GB/条
+  inputs: KV 每 token 字节、准入长度 L、常数状态 C
+  algorithm: occ = C + KVpt × L；L 取 P90 输入 + P90 输出；混合结构 C 用甲-6 的结果
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.1 表4.1 甲-8；附录A
+- id: 乙-1
+  family: 乙精度
+  name: --kv-cache-dtype
+  title: KV 主精度
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: fp8
+  applies: A2 → int8 或 bfloat16；A3 / A5 / 950DT → fp8；更低比特仅 950 系列
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 枚举：auto / bfloat16 / fp8 / int8
+  inputs: 卡型精度矩阵、精度回归结果
+  algorithm: A2 无 FP8 单元 → int8 或 bfloat16；A3 / A5 / 950DT → fp8；更低比特仅 950 系列；auto 仅在上游默认已适配时用
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.2 表4.2 乙-1；附录A
+  criterion: 开放式长文一致率回归，下降超过 2% 回退；改完必须同轮重算并发
+- id: 乙-2
+  family: 乙精度
+  name: --attention_config.indexer_kv_dtype
+  title: 索引 KV 精度
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: fp8
+  applies: 带稀疏/索引注意力（如 DSA、KPool）的模型
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 枚举：fp8 / int8（部分版本还有 bfloat16）
+  inputs: 主精度档位、卡型
+  algorithm: 与 --kv-cache-dtype 同档；官方 950DT 样例两者都写 fp8，A3 样例写 int8
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.2 表4.2 乙-2；附录A
+- id: 乙-3
+  family: 乙精度
+  name: --quantization
+  title: 权重精度
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: ascend
+  applies: null
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 枚举：ascend / W8A8 / W4A8 等，随 checkpoint
+  inputs: 所选 checkpoint 的量化格式
+  algorithm: 按 checkpoint 原样填；不得手动改写权重格式；省下的显存自动进入 KV 池
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.2 表4.2 乙-3；附录A
+  note: 必填项而非调优项
+- id: 乙-4
+  family: 乙精度
+  name: --mamba-ssm-cache-dtype
+  title: 状态缓存精度
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: bfloat16
+  applies: 模型含状态空间（Mamba 类）层；Atlas 300I Duo / 200I Pro 仅 float16
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 枚举：float16 / bfloat16
+  inputs: 模型是否含状态空间层、硬件型号
+  algorithm: 有 SSM 层才配；Atlas 300I Duo / 200I Pro 仅 float16；其余按主精度取 bfloat16
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.2 表4.2 乙-4；附录A
+- id: 乙-5
+  family: 乙精度
+  name: 精度—卡型矩阵
+  title: 精度—卡型矩阵（校验项）
+  kind: null
+  side: 推导
+  settable: false
+  default: null
+  example_value: null
+  applies: null
+  restart: null
+  restart_raw: —
+  value_domain: 支持 / 不支持
+  inputs: 硬件系列、引擎版本
+  algorithm: A2：bf16、int8；A3 / A5：+ fp8；950DT：+ HiF8 / MXFP8；跨档一律视为配错
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.2 表4.2 乙-5；附录A
+- id: 丙-1
+  family: 丙分页复用
+  name: --block-size
+  title: 块大小
+  kind: cli
+  side: 引擎
+  settable: true
+  default: 128
+  example_value: '128'
+  applies: null
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 整数：32 / 128 / 768 / 1536（随模型与场景）
+  inputs: 前缀共享长度分布、当前命中率、块数上限
+  algorithm: 短前缀且命中率 < 30% → 32；128K 通用 → 128；超长且块数 > 400 万 → 768；须 ≥ 模型要求（如语音类要求 128）
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.3 表4.3 丙-1；附录A
+  default_basis: §4.3 丙-1 正文：「教程 37 段使用，默认 128」
+- id: 丙-2
+  family: 丙分页复用
+  name: --enable-prefix-caching
+  title: 前缀缓存开关
+  kind: cli
+  side: 引擎
+  settable: true
+  default: true
+  example_value: null
+  applies: null
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 布尔
+  inputs: 业务是否有重复前缀（系统提示、文档、多轮对话）
+  algorithm: 默认开；仅短生命周期批处理（一次性任务、无重复前缀）可关，关闭后省下哈希与块映射开销
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.3 表4.3 丙-2；附录A
+  default_basis: 表4.3：「默认开启，关闭用 --no-enable-prefix-caching」
+  off_flag: --no-enable-prefix-caching
+- id: 丙-3
+  family: 丙分页复用
+  name: --no-disable-hybrid-kv-cache-manager
+  title: 混合缓存管理器
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: null
+  applies: 混合注意力结构模型必须保持开启；纯全注意力模型可不动此项
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 布尔（取反式开关）
+  inputs: 模型是否混合注意力（线性/滑窗 + 全注意力）
+  algorithm: 混合结构模型必须保持开启；纯全注意力模型可不动此项
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.3 表4.3 丙-3；附录A
+  note: 名字是「取反式」，容易配反
+- id: 丙-4
+  family: 丙分页复用
+  name: lookup_rpc_port
+  title: 前缀查找端口
+  kind: config_key
+  side: 连接器
+  settable: true
+  default: null
+  example_value: '"0"'
+  applies: null
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 字符串端口；"0" 表示进程内
+  inputs: 是否跨进程/跨实例共享前缀
+  algorithm: 单实例内复用填 "0"；跨实例共享填固定端口，且全集群一致
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.3 表4.3 丙-4；附录A
+  scope: AscendStoreConnector 子键（--kv-transfer-config → kv_connector_extra_config）
+- id: 丙-5
+  family: 丙分页复用
+  name: --eviction_ratio
+  title: 驱逐比例
+  kind: master_flag
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: '0.1'
+  applies: null
+  restart: 底座
+  restart_raw: 重启 master（非引擎）
+  value_domain: 浮点 0.02~0.10
+  inputs: 峰值块增速 r（块/秒）、容忍等待 T（秒）、块数 B
+  algorithm: ratio = r × T / B，下限 0.02；例 r=2 万块/秒、T=3 秒、B=81.5 万 → 7.4%，取 0.08
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.3 表4.3 丙-5；附录A
+  scope: mooncake_master 启动参数
+  note: 同一参数在庚-3 的取值域写作 0.02~0.15，两处不一致，见 README。
+- id: 丙-6
+  family: 丙分页复用
+  name: --eviction_high_watermark_ratio
+  title: 驱逐高水位
+  kind: master_flag
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: '0.9'
+  applies: null
+  restart: 底座
+  restart_raw: 重启 master
+  value_domain: 浮点 0.5~0.95
+  inputs: 驱逐比例、预留余量
+  algorithm: 高水位 = 1 − 驱逐比例 − 余量(0.03~0.05)；纯 DRAM 池取 0.9，SSD 卸载场景官方样例取 0.5
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.3 表4.3 丙-6；附录A
+  scope: mooncake_master 启动参数
+- id: 丙-7
+  family: 丙分页复用
+  name: --default_kv_lease_ttl
+  title: KV 租约时长
+  kind: master_flag
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: '11000'
+  applies: null
+  restart: 底座
+  restart_raw: 重启 master
+  value_domain: 整数毫秒，千级~万级
+  inputs: 前缀复用间隔的 P90
+  algorithm: ttl = P90 复用间隔 × 1.5；对话类常在 8000~15000；过短会提前回收热块
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.3 表4.3 丙-7；附录A
+  scope: mooncake_master 启动参数
+  unit: ms
+- id: 丁-1
+  family: 丁卸载分层
+  name: --kv-transfer-config
+  title: 传输配置总入口
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: null
+  applies: null
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: JSON 字符串
+  inputs: 传输对象（P→D 或 池）、连接器类型、两侧拓扑
+  algorithm: 结构固定四层：kv_connector → kv_role → kv_port → kv_connector_extra_config；P 侧写 kv_producer，D 侧写 kv_consumer
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.4 表4.4 丁-1；附录A
+- id: 丁-2
+  family: 丁卸载分层
+  name: kv_connector
+  title: 连接器类型
+  kind: config_key
+  side: 连接器
+  settable: true
+  default: null
+  example_value: null
+  applies: null
+  restart: 改部署
+  restart_raw: 重启
+  value_domain: 枚举四选一（或组合）
+  inputs: 是否需要 PD 传输、是否需要 HBM→DRAM 分层、是否需要跨引擎复用
+  algorithm: 只做 PD 传输 → V2；要 HBM→DRAM 分层 → Hybrid；要跨引擎/跨请求复用 → AscendStore；两者都要 → MultiConnector 组合两个子连接器
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.4 表4.4 丁-2；附录A
+  scope: --kv-transfer-config 顶层键（MultiConnector 下为 connectors[] 元素键）
+  enum:
+  - MooncakeConnectorV2
+  - MooncakeHybridConnector
+  - AscendStoreConnector
+  - MultiConnector
+- id: 丁-3
+  family: 丁卸载分层
+  name: kv_role
+  title: 连接器角色
+  kind: config_key
+  side: 连接器
+  settable: true
+  default: null
+  example_value: null
+  applies: null
+  restart: 改部署
+  restart_raw: 重启
+  value_domain: 枚举二选一
+  inputs: 该实例是 P 还是 D
+  algorithm: P 侧 producer，D 侧 consumer；池化场景 P 侧既 producer 又写池
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.4 表4.4 丁-3；附录A
+  scope: --kv-transfer-config 顶层键
+  enum:
+  - kv_producer
+  - kv_consumer
+- id: 丁-4
+  family: 丁卸载分层
+  name: kv_connector_extra_config.prefill.dp_size / tp_size；decode.dp_size / tp_size
+  title: 连接器内拓扑声明
+  kind: config_key
+  side: 连接器
+  settable: true
+  default: null
+  example_value: null
+  applies: null
+  restart: 改部署
+  restart_raw: 重启
+  value_domain: 整数，须与两侧实际并行度完全一致
+  inputs: P 侧 --data-parallel-size / --tensor-parallel-size、D 侧同两项
+  algorithm: 逐字照抄两侧实际值；官方样例为 prefill{dp,tp} 与 decode{dp,tp} 各一对
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.4 表4.4 丁-4；附录A
+  scope: MooncakeConnectorV2 的 kv_connector_extra_config（MultiConnector 下位于 connectors[] 元素内）
+  keys:
+  - prefill.dp_size
+  - prefill.tp_size
+  - decode.dp_size
+  - decode.tp_size
+- id: 丁-5
+  family: 丁卸载分层
+  name: backend
+  title: 池后端类型
+  kind: config_key
+  side: 连接器
+  settable: true
+  default: null
+  example_value: null
+  applies: null
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 枚举二选一
+  inputs: 集群既有底座设施
+  algorithm: 已有 Mooncake → mooncake；已有 Memcache/MetaService → memcache；两者不可混用同一池
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.4 表4.4 丁-5；附录A
+  scope: AscendStoreConnector 子键
+  enum:
+  - mooncake
+  - memcache
+- id: 丁-6
+  family: 丁卸载分层
+  name: use_layerwise
+  title: 逐层卸载开关
+  kind: config_key
+  side: 连接器
+  settable: true
+  default: null
+  example_value: null
+  applies: 上下文 > 128K 且并发高；≤128K 一律 false
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 布尔
+  inputs: 上下文长度是否 > 128K、并发是否高
+  algorithm: P 侧 true、D 侧 false（官方样例一致）；≤128K 一律 false
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.4 表4.4 丁-6；附录A
+  scope: AscendStoreConnector 子键
+- id: 丁-7
+  family: 丁卸载分层
+  name: layerwise_prefetch_layers
+  title: 逐层预取深度
+  kind: config_key
+  side: 连接器
+  settable: true
+  default: null
+  example_value: '3'
+  applies: 上下文 > 128K
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 整数 3~总层数
+  inputs: 单层搬运时延、单层计算时延、总层数
+  algorithm: depth = ⌈搬运时延 / 单层计算时延⌉，下限 3；官方样例取 3
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.4 表4.4 丁-7；附录A
+  scope: AscendStoreConnector 子键
+  unit: 层
+- id: 丁-8
+  family: 丁卸载分层
+  name: tiered_pooling_mode
+  title: 池化模式
+  kind: config_key
+  side: 连接器
+  settable: true
+  default: null
+  example_value: async_bypass
+  applies: A2 池化样例使用
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 枚举（当前样例值 async_bypass）
+  inputs: 是否与计算争带宽
+  algorithm: 异步旁路，A2 池化样例用此值；与逐层卸载二选一倾向：开了逐层就不再叠加旁路
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.4 表4.4 丁-8；附录A
+  enum:
+  - async_bypass
+- id: 丁-9
+  family: 丁卸载分层
+  name: enable_tiered_storage
+  title: HBM→DRAM 分层开关
+  kind: config_key
+  side: 连接器
+  settable: true
+  default: null
+  example_value: null
+  applies: MooncakeHybridConnector 子键；单机 HBM 装不下工作集且节点有富余 DDR
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 布尔
+  inputs: 单机 HBM 是否装不下工作集
+  algorithm: 装不下且节点有富余 DDR 时 true；纯 HBM 够用时 false
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.4 表4.4 丁-9；附录A
+  scope: MooncakeHybridConnector 子键
+- id: 丁-10
+  family: 丁卸载分层
+  name: hbm_to_ram_threshold_ratio
+  title: HBM→DRAM 下沉阈值
+  kind: config_key
+  side: 连接器
+  settable: true
+  default: null
+  example_value: '0.85'
+  applies: null
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 浮点 0.6~0.9
+  inputs: 显存高水位、预留余量
+  algorithm: 阈值 = 高水位 − 0.03~0.05；官方样例 0.85，对应水位 0.88 左右
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.4 表4.4 丁-10；附录A
+- id: 丁-11
+  family: 丁卸载分层
+  name: features.kv_offload
+  title: 特性级卸载开关
+  kind: null
+  side: Recipe
+  settable: false
+  default: null
+  example_value: null
+  applies: null
+  restart: null
+  restart_raw: 重启
+  value_domain: 布尔（Recipe 配置面）
+  inputs: 容量判据是否触发、是否有 SSD 层级
+  algorithm: 仅当需求超过 HBM×0.6 时置 true；超过 HBM+DRAM×0.85 才配 SSD 层级
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.4 表4.4 丁-11；附录A
+  scope: Recipe 特性字段
+- id: 丁-12
+  family: 丁卸载分层
+  name: features.hisparse
+  title: 稀疏注意力开关
+  kind: null
+  side: Recipe
+  settable: false
+  default: null
+  example_value: null
+  applies: 超长文档、注意力集中的专项任务（全库仅 4 条样本）
+  restart: null
+  restart_raw: 重启
+  value_domain: 布尔（专项特性）
+  inputs: 注意力分布是否高度集中、是否可接受精度回归
+  algorithm: 仅在超长文档、注意力集中的任务上 true；必须配套专项精度回归与压测
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.4 表4.4 丁-12；附录A
+  scope: Recipe 特性字段；引擎侧另有 HiSparseConnector，开关名随版本
+- id: 戊-1
+  family: 戊并行拓扑
+  name: --tensor-parallel-size
+  title: 张量并行
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: '8'
+  applies: null
+  restart: 改部署
+  restart_raw: 改部署
+  value_domain: 整数，≤ 单机卡数
+  inputs: 总卡数、KV 头数、单卡显存
+  algorithm: TP ≤ 单机卡数；且 KV 头数 % TP == 0；不整除只能复制头，KV 占用按复制倍数放大
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.5 表4.5 戊-1；附录A
+- id: 戊-2
+  family: 戊并行拓扑
+  name: --data-parallel-size
+  title: 数据并行
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: null
+  applies: null
+  restart: 改部署
+  restart_raw: 改部署
+  value_domain: 整数，等于实例数×每实例 DP
+  inputs: 总卡数、实例划分、调度代理
+  algorithm: DP = 总卡数 / (TP × PP × PCP × DCP)；跨机时 DP 地址与 RPC 端口全集群一致
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.5 表4.5 戊-2；附录A
+  companions:
+  - --data-parallel-size-local
+  - --data-parallel-rank
+  - --data-parallel-address
+  - --data-parallel-rpc-port
+- id: 戊-3
+  family: 戊并行拓扑
+  name: --enable-expert-parallel
+  title: 专家并行
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: null
+  applies: MoE 模型
+  restart: 改部署
+  restart_raw: 改部署
+  value_domain: 布尔（配合 EP 尺寸）
+  inputs: MoE 专家数、卡数
+  algorithm: EP 取卡数或卡数的一半，须整除专家数；专家数少于卡数时会出现空卡
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.5 表4.5 戊-3；附录A
+- id: 戊-4
+  family: 戊并行拓扑
+  name: --pipeline-parallel-size
+  title: 流水线并行
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: '1'
+  applies: null
+  restart: 改部署
+  restart_raw: 改部署
+  value_domain: 整数；仅权重单机放不下时 >1
+  inputs: 单机显存、权重体积
+  algorithm: 权重单机放不下才 >1；且 PP>1 与 PCP>1 不能同时成立（当前实现直接拒绝）
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.5 表4.5 戊-4；附录A
+- id: 戊-5
+  family: 戊并行拓扑
+  name: --prefill-context-parallel-size
+  title: 预填序列并行（PCP）
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: '8'
+  applies: 输入 > 64K 且 TTFT 不达标
+  restart: 改部署
+  restart_raw: 改部署
+  value_domain: 整数，常用 2 / 4 / 8（Kimi 样例用 16）
+  inputs: 实测 TTFT、目标 TTFT、总卡数、KV 头数
+  algorithm: 倍数 k = ⌈TTFT实测 / 目标⌉，取 2 的幂且 ≤ 8；须满足 TP×DP×PCP = 卡数；仅 > 64K 启用
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.5 表4.5 戊-5；附录A
+- id: 戊-6
+  family: 戊并行拓扑
+  name: --decode-context-parallel-size
+  title: 解码序列并行（DCP）
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: '8'
+  applies: '> 128K 且 TPOT 不达标'
+  restart: 改部署
+  restart_raw: 改部署
+  value_domain: 整数，常用 8（950DT）/ 16（A3）
+  inputs: 上下文长度、TPOT 现状、带宽
+  algorithm: 仅 > 128K 且 TPOT 不达标时启用；256K 官方样例仍取 1；须满足拓扑乘积 = 卡数
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.5 表4.5 戊-6；附录A
+- id: 戊-7
+  family: 戊并行拓扑
+  name: --cp-kv-cache-interleave-size
+  title: CP 交错粒度
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: '128'
+  applies: null
+  restart: 改部署
+  restart_raw: 改部署
+  value_domain: 整数，等于或整数倍于 --block-size
+  inputs: --block-size、连接器块布局
+  algorithm: 取 block 或 2×block；Kimi 超长样例 384 与 768 均与 block 对齐
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.5 表4.5 戊-7；附录A
+- id: 戊-8
+  family: 戊并行拓扑
+  name: 拓扑乘积约束
+  title: 拓扑乘积约束（校验项）
+  kind: null
+  side: 推导
+  settable: false
+  default: null
+  example_value: null
+  applies: null
+  restart: null
+  restart_raw: —
+  value_domain: 等式
+  inputs: 总卡数、各并行度
+  algorithm: P 侧：TP × DP × PP × PCP = 卡数；D 侧：TP × DP × PP × DCP = 卡数；两侧分别成立
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.5 表4.5 戊-8；附录A
+- id: 己-1
+  family: 己调度投机
+  name: --enable-chunked-prefill
+  title: 切片预填
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: null
+  applies: null
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 布尔
+  inputs: 长 prompt 与 decode 是否混流
+  algorithm: 长 prompt 混流场景开启；纯短请求可关；开启后 --max-num-batched-tokens 决定单片大小
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.6 表4.6 己-1；附录A
+- id: 己-2
+  family: 己调度投机
+  name: --async-scheduling
+  title: 异步调度
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: null
+  applies: null
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 布尔
+  inputs: 调度与执行是否可重叠
+  algorithm: 常规开启；与切片预填同时开时收益叠加（前者压缩调度空泡，后者压缩长请求阻塞）
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.6 表4.6 己-2；附录A
+- id: 己-3
+  family: 己调度投机
+  name: --speculative-config
+  title: 投机解码配置
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: '{"method":"dspark","num_speculative_tokens":5,"enforce_eager":true}'
+  applies: null
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: JSON：method 枚举（dspark / deepseek_mtp / mtp 等）、num_speculative_tokens 整数 3 / 5 / 7、enforce_eager
+    布尔
+  inputs: 模型系列、容量余量、当前抢占数
+  algorithm: method 按模型：DeepSeek 系 dspark，部分模型 deepseek_mtp；n 取 3 或 5，7 仅容量富余时；单序列占用按 (1+n) 放大后重算并发
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.6 表4.6 己-3；附录A
+- id: 己-4
+  family: 己调度投机
+  name: --enforce-eager
+  title: 立即执行模式
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: null
+  applies: null
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 布尔
+  inputs: 是否使用图捕获
+  algorithm: 与图捕获互斥：开了 --compilation-config 的图模式就不要再开它；投机样例普遍带 enforce_eager=true
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.6 表4.6 己-4；附录A
+- id: 己-5
+  family: 己调度投机
+  name: --compilation-config
+  title: 计算图捕获
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: '{"cudagraph_mode":"FULL_DECODE_ONLY"}'
+  applies: null
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: JSON：cudagraph_mode 枚举（FULL_DECODE_ONLY 等）
+  inputs: 是否开投机、是否要求最低 TPOT
+  algorithm: 常规取 FULL_DECODE_ONLY（只捕获 decode 段）；与 --enforce-eager 二选一
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.6 表4.6 己-5；附录A
+- id: 己-6
+  family: 己调度投机
+  name: --engram-config
+  title: Engram 条件记忆
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: '{"cpu_offload":true,"dp_shared_memory":true}'
+  applies: 模型支持 Engram（Qwen 系列样例常配）
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: JSON：cpu_offload 布尔、dp_shared_memory 布尔
+  inputs: 模型是否支持 Engram、主机内存是否充足
+  algorithm: 仅支持该特性的模型可配；cpu_offload 需主机内存 ≥ 嵌入表体积；dp_shared_memory 在多 DP 间共享一份表
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.6 表4.6 己-6；附录A
+- id: 己-7
+  family: 己调度投机
+  name: --use-replayssm
+  title: SSM 重放
+  kind: cli
+  side: 引擎
+  settable: true
+  default: null
+  example_value: null
+  applies: 含 SSM 层且开投机的模型（Kimi、GLM 部分样例）
+  restart: 引擎
+  restart_raw: 重启
+  value_domain: 布尔（部分模型专用）
+  inputs: 模型是否含 SSM 层、是否开投机
+  algorithm: 含 SSM 层且开投机时启用；关闭投机时可一并去掉
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.6 表4.6 己-7；附录A
+- id: 庚-1
+  family: 庚底座传输
+  name: --port
+  title: 底座服务端口
+  kind: master_flag
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: '50088'
+  applies: null
+  restart: 底座
+  restart_raw: 重启底座
+  value_domain: 整数端口
+  inputs: 集群端口规划
+  algorithm: 全集群唯一；与 mooncake.json 的 master_server_address 端口一致
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-1；附录A
+  scope: mooncake_master 启动参数
+  alt_example: '50099'
+- id: 庚-2
+  family: 庚底座传输
+  name: --eviction_high_watermark_ratio
+  title: 底座驱逐高水位
+  kind: master_flag
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: '0.5'
+  applies: null
+  restart: 底座
+  restart_raw: 重启底座
+  value_domain: 浮点 0.5~0.95
+  inputs: 是否有 SSD 卸载、容忍延迟
+  algorithm: 纯 DRAM 取 0.9；带 SSD 卸载取 0.5（官方样例）；与引擎侧水位同向调整
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-2；附录A
+  scope: mooncake_master 启动参数
+- id: 庚-3
+  family: 庚底座传输
+  name: --eviction_ratio
+  title: 底座驱逐比例
+  kind: master_flag
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: '0.1'
+  applies: null
+  restart: 底座
+  restart_raw: 重启底座
+  value_domain: 浮点 0.02~0.15
+  inputs: 峰值块增速、块总数、容忍等待
+  algorithm: 按丙-5 同一公式算；官方样例 0.1
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-3；附录A
+  scope: mooncake_master 启动参数
+- id: 庚-4
+  family: 庚底座传输
+  name: --default_kv_lease_ttl
+  title: 底座 KV 租约
+  kind: master_flag
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: '11000'
+  applies: null
+  restart: 底座
+  restart_raw: 重启底座
+  value_domain: 整数毫秒
+  inputs: 前缀复用间隔 P90
+  algorithm: ttl = P90 × 1.5；官方样例 11000
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-4；附录A
+  scope: mooncake_master 启动参数
+  unit: ms
+- id: 庚-5
+  family: 庚底座传输
+  name: --client_ttl
+  title: 客户端存活时长
+  kind: master_flag
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: '120'
+  applies: null
+  restart: 底座
+  restart_raw: 重启底座
+  value_domain: 整数秒
+  inputs: 实例重启频率、故障切换时长
+  algorithm: 取实例重启最长耗时 × 2；官方样例 120 秒
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-5；附录A
+  scope: mooncake_master 启动参数
+  unit: s
+- id: 庚-6
+  family: 庚底座传输
+  name: --enable_offload
+  title: 卸载总开关
+  kind: master_flag
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: 'true'
+  applies: 有 SSD 层级（三级缓存）
+  restart: 底座
+  restart_raw: 重启底座
+  value_domain: 布尔
+  inputs: 是否有 SSD 层级
+  algorithm: 有 SSD 层级才 true；纯 DRAM 池保持 false
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-6；附录A
+  scope: mooncake_master 启动参数
+- id: 庚-7
+  family: 庚底座传输
+  name: --offload_on_evict
+  title: 驱逐即落盘
+  kind: master_flag
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: 'true'
+  applies: null
+  restart: 底座
+  restart_raw: 重启底座
+  value_domain: 布尔
+  inputs: 是否要求被淘汰的块可恢复
+  algorithm: 要求冷块可恢复时 true；只做纯缓存不做持久时 false
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-7；附录A
+  scope: mooncake_master 启动参数
+- id: 庚-8
+  family: 庚底座传输
+  name: --offload_force_evict
+  title: 强制淘汰
+  kind: master_flag
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: 'false'
+  applies: null
+  restart: 底座
+  restart_raw: 重启底座
+  value_domain: 布尔
+  inputs: SSD 写满时的策略
+  algorithm: 保持 false：宁可拒绝新块也不强制丢弃未落盘的块；仅在允许丢缓存时 true
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-8；附录A
+  scope: mooncake_master 启动参数
+- id: 庚-9
+  family: 庚底座传输
+  name: metadata_server
+  title: 元数据服务模式
+  kind: config_key
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: P2PHANDSHAKE
+  applies: null
+  restart: 引擎
+  restart_raw: 重启引擎
+  value_domain: 枚举（样例值 P2PHANDSHAKE）
+  inputs: 是否部署独立元数据服务
+  algorithm: 无独立元数据服务时用 P2PHANDSHAKE；有 etcd 等外部服务时填其地址
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-9；附录A
+  scope: mooncake.json
+- id: 庚-10
+  family: 庚底座传输
+  name: protocol
+  title: 传输协议
+  kind: config_key
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: ascend
+  applies: 昇腾设备固定 ascend
+  restart: 引擎
+  restart_raw: 重启引擎
+  value_domain: 枚举（ascend 等）
+  inputs: 硬件互联类型
+  algorithm: 昇腾设备固定 ascend；不要沿用 GPU 局点的 rdma 配置
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-10；附录A
+  scope: mooncake.json
+- id: 庚-11
+  family: 庚底座传输
+  name: master_server_address
+  title: 底座地址
+  kind: config_key
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: <IP>:50088
+  applies: null
+  restart: 引擎
+  restart_raw: 重启引擎
+  value_domain: 字符串 IP:端口
+  inputs: 底座部署位置
+  algorithm: 全集群指向同一 master；与 mooncake_master --port 一致
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-11；附录A
+  scope: mooncake.json
+- id: 庚-12
+  family: 庚底座传输
+  name: global_segment_size
+  title: 全局段大小
+  kind: config_key
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: 1GB
+  applies: null
+  restart: 引擎
+  restart_raw: 重启引擎
+  value_domain: 字符串容量，或整数字节
+  inputs: 单卡/单进程可贡献的 DRAM 上限、节点 DDR 总量
+  algorithm: 每客户端贡献 = min(节点 DDR × 70% / 每节点进程数, global_segment_size)；样例 1GB 为小池，24GB 为大池
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-12；附录A
+  scope: mooncake.json
+  alt_example: 24GB
+- id: 庚-13
+  family: 庚底座传输
+  name: local_buffer_size
+  title: 本地缓冲
+  kind: config_key
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: 1GB
+  applies: null
+  restart: 引擎
+  restart_raw: 重启引擎
+  value_domain: 字符串容量或字节数
+  inputs: 迁移并发、单块大小
+  algorithm: buffer = 迁移并发 × 单块 × 2（双缓冲）；1GB 是样例值，块 128、5.5KB/token 时约 0.7MB/块，1GB 可容千余块
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-13；附录A
+  scope: mooncake.json
+  alias_env: MOONCAKE_OFFLOAD_LOCAL_BUFFER_SIZE_BYTES
+- id: 庚-14
+  family: 庚底座传输
+  name: prefer_alloc_in_same_node
+  title: 就近分配
+  kind: config_key
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: 'true'
+  applies: null
+  restart: 引擎
+  restart_raw: 重启引擎
+  value_domain: 布尔
+  inputs: 是否优先同节点分配
+  algorithm: 同节点有 DRAM 时保持 true，减少跨节点回捞；跨节点池化要求均衡时可 false
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-14；附录A
+  scope: mooncake.json
+- id: 庚-15
+  family: 庚底座传输
+  name: preferred_segment
+  title: 预分配段
+  kind: config_key
+  side: Mooncake
+  settable: true
+  default: false
+  example_value: 'false'
+  applies: null
+  restart: 引擎
+  restart_raw: 重启引擎
+  value_domain: 布尔
+  inputs: 是否预热/预留段
+  algorithm: 常规 false；需要确定性容量（SLA 场景）时 true 并配合固定段大小
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-15；附录A
+  scope: mooncake.json
+  default_basis: §4.7 庚-15 正文：「默认 false 让池子按需增长」
+- id: 庚-16
+  family: 庚底座传输
+  name: enable_ssd_offload
+  title: SSD 落盘开关
+  kind: config_key
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: 'true'
+  applies: 有三级缓存（SSD）需求
+  restart: 引擎
+  restart_raw: 重启引擎
+  value_domain: 布尔
+  inputs: 是否有本地 NVMe、SSD 容量
+  algorithm: 有三级缓存需求才 true；同时必须配 ssd_offload_path
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-16；附录A
+  scope: mooncake.json
+- id: 庚-17
+  family: 庚底座传输
+  name: ssd_offload_path
+  title: SSD 路径
+  kind: config_key
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: /nvme/xxx
+  applies: 有三级缓存（SSD）需求
+  restart: 引擎
+  restart_raw: 重启引擎
+  value_domain: 字符串绝对路径
+  inputs: 本地盘挂载点、容量
+  algorithm: 每节点一个可写目录；容量 ≥ 工作集 × 1.5；不得与其他服务共用同一目录
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-17；附录A
+  scope: mooncake.json
+- id: 庚-18
+  family: 庚底座传输
+  name: tenant_id
+  title: 租户标识
+  kind: config_key
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: <tenant>
+  applies: null
+  restart: 引擎
+  restart_raw: 重启引擎
+  value_domain: 字符串
+  inputs: 多租户隔离要求
+  algorithm: P、D 与所有节点一致；不同业务用不同 tenant 隔离
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-18；附录A
+  scope: mooncake.json
+- id: 庚-19
+  family: 庚底座传输
+  name: MOONCAKE_CONFIG_PATH
+  title: 配置文件路径
+  kind: env
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: <DIR>/mooncake.json
+  applies: null
+  restart: 引擎
+  restart_raw: 重启引擎
+  value_domain: 环境变量：绝对路径
+  inputs: 配置文件放置位置
+  algorithm: 每个 P/D 节点的启动脚本里显式 export，指向本地真实路径
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-19；附录A
+  scope: export（P/D 节点启动脚本）
+- id: 庚-20
+  family: 庚底座传输
+  name: MOONCAKE_OFFLOAD_TOTAL_SIZE_LIMIT_BYTES
+  title: 卸载总量上限
+  kind: env
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: '34359738368'
+  applies: 有 SSD 层级（三级缓存）
+  restart: 引擎
+  restart_raw: 重启引擎
+  value_domain: 环境变量：字节数（样例 32GiB）
+  inputs: 工作集大小、每节点盘容量
+  algorithm: limit = 工作集 × 1.5，且 ≤ 单盘可用空间的 70%；样例 32GiB
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-20；附录A
+  scope: export
+  unit: bytes
+  note: 按 client/rank 计的卸载上限，不是整机总量（§4.7 庚-20 正文）。
+- id: 庚-21
+  family: 庚底座传输
+  name: MOONCAKE_OFFLOAD_BUCKET_MAX_TOTAL_SIZE
+  title: 卸载桶容量
+  kind: env
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: '34359738368'
+  applies: 有 SSD 层级（三级缓存）
+  restart: 引擎
+  restart_raw: 重启引擎
+  value_domain: 环境变量：字节数
+  inputs: 桶内对象平均大小、对象数
+  algorithm: 与总量上限同量级；样例两者相等（32GiB）
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-21；附录A
+  scope: export
+  unit: bytes
+- id: 庚-22
+  family: 庚底座传输
+  name: MOONCAKE_OFFLOAD_BUCKET_EVICTION_POLICY
+  title: 桶淘汰策略
+  kind: env
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: lru
+  applies: 有 SSD 层级（三级缓存）
+  restart: 引擎
+  restart_raw: 重启引擎
+  value_domain: 枚举：lru 等
+  inputs: 访问局部性特征
+  algorithm: 通用场景 lru；前缀复用强、热点稳定的场景可考虑按频次类策略（若版本支持）
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-22；附录A
+  scope: export
+- id: 庚-23
+  family: 庚底座传输
+  name: MOONCAKE_OFFLOAD_FILE_STORAGE_PATH
+  title: 卸载文件路径
+  kind: env
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: /nvme/xxx
+  applies: 有 SSD 层级（三级缓存）
+  restart: 引擎
+  restart_raw: 重启引擎
+  value_domain: 环境变量：绝对路径
+  inputs: 本地盘挂载点
+  algorithm: 与 ssd_offload_path 指向同一块盘的不同子目录，避免冲突
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-23；附录A
+  scope: export
+- id: 庚-24
+  family: 庚底座传输
+  name: MOONCAKE_OFFLOAD_STORAGE_BACKEND_DESCRIPTOR
+  title: 存储后端描述
+  kind: env
+  side: Mooncake
+  settable: true
+  default: null
+  example_value: bucket_storage_backend
+  applies: 有 SSD 层级（三级缓存）
+  restart: 引擎
+  restart_raw: 重启引擎
+  value_domain: 枚举（样例值 bucket_storage_backend）
+  inputs: 底座版本支持的后端类型
+  algorithm: 按所装底座版本填，样例为 bucket_storage_backend；不确定时查该版本后端指南
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-24；附录A
+  scope: export
+- id: 庚-25
+  family: 庚底座传输
+  name: ock.mmc.meta_service_url
+  title: 元数据服务地址（Memcache）
+  kind: config_key
+  side: Memcache
+  settable: true
+  default: null
+  example_value: tcp://<IP>:5000
+  applies: Memcache 底座路线
+  restart: 底座
+  restart_raw: 重启底座
+  value_domain: ini 键，URL
+  inputs: MetaService 部署地址
+  algorithm: 全集群同一地址；与 config_store_url、metrics_url 成组配置
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-25；附录A
+  scope: mmc-meta.conf
+- id: 庚-26
+  family: 庚底座传输
+  name: ock.mmc.local_service.config_store_url
+  title: 配置存储地址
+  kind: config_key
+  side: Memcache
+  settable: true
+  default: null
+  example_value: tcp://<IP>:6000
+  applies: Memcache 底座路线
+  restart: 底座
+  restart_raw: 重启底座
+  value_domain: ini 键，URL
+  inputs: 配置存储服务端口
+  algorithm: 与 meta_service_url 同主机不同端口（样例 5000 / 6000）
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-26；附录A
+  scope: null
+  note: 指导书未写明该键所在的 conf 文件名。
+- id: 庚-27
+  family: 庚底座传输
+  name: ock.mmc.local_service.world_size
+  title: LocalService 规模
+  kind: config_key
+  side: Memcache
+  settable: true
+  default: null
+  example_value: '256'
+  applies: Memcache 底座路线
+  restart: 底座
+  restart_raw: 重启底座
+  value_domain: 整数：最大进程数
+  inputs: 每节点进程数 × 节点数
+  algorithm: world_size ≥ 实际接入的 LocalService 总数，留 20% 余量；改动需重启 MetaService
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-27；附录A
+  scope: null
+- id: 庚-28
+  family: 庚底座传输
+  name: ock.mmc.local_service.protocol
+  title: 底座互联协议
+  kind: config_key
+  side: Memcache
+  settable: true
+  default: null
+  example_value: device_urma
+  applies: 950DT 的 Device UB → device_urma；UBOE → device_uboe；A2 RoCE → device_rdma
+  restart: 底座
+  restart_raw: 重启底座
+  value_domain: 枚举：device_urma / device_uboe / device_rdma
+  inputs: 硬件互联类型
+  algorithm: 950DT 的 Device UB → device_urma；UBOE → device_uboe；A2 RoCE → device_rdma
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-28；附录A
+  scope: null
+  enum:
+  - device_urma
+  - device_uboe
+  - device_rdma
+- id: 庚-29
+  family: 庚底座传输
+  name: ock.mmc.local_service.dram.size
+  title: 单节点 DRAM 贡献
+  kind: config_key
+  side: Memcache
+  settable: true
+  default: null
+  example_value: 40GB
+  applies: Memcache 底座路线
+  restart: 底座
+  restart_raw: 重启底座
+  value_domain: 容量字符串
+  inputs: 节点 DDR 总量、每节点进程数、预留给 OS 与引擎的内存
+  algorithm: dram.size = 节点 DDR × 70% / 每节点 LocalService 数；嵌入式模式必须 > 0GB
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-29；附录A
+  scope: mmc-local.conf（§5.3：「mmc-local.conf 里写 dram.size 与 max.dram.size」）
+- id: 庚-30
+  family: 庚底座传输
+  name: ock.mmc.local_service.max.dram.size
+  title: 池 DRAM 上限
+  kind: config_key
+  side: Memcache
+  settable: true
+  default: null
+  example_value: 2048GB
+  applies: Memcache 底座路线
+  restart: 底座
+  restart_raw: 重启底座
+  value_domain: 容量字符串
+  inputs: 集群最大单节点贡献
+  algorithm: max.dram.size ≥ 任一 LocalService 的 dram.size；样例 2048GB
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-30；附录A
+  scope: mmc-local.conf（§5.3：「mmc-local.conf 里写 dram.size 与 max.dram.size」）
+- id: 庚-31
+  family: 庚底座传输
+  name: mmc-meta 水位
+  title: Memcache 水位
+  kind: config_key
+  side: Memcache
+  settable: true
+  default: null
+  example_value: 高 70 / 低 60
+  applies: Memcache 底座路线
+  restart: 底座
+  restart_raw: 重启底座
+  value_domain: 整数百分比
+  inputs: 池容量、容忍延迟
+  algorithm: 高水位 = 70（带 SSD）；低水位比高水位低 10；纯 DRAM 且容量充足可抬到 85/75
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-31；附录A
+  scope: mmc-meta.conf
+  note: 指导书只给出水位含义（高/低），没有写出对应的 ini 键名。
+- id: 庚-32
+  family: 庚底座传输
+  name: ubsio.disk.path; ubsio.standalone.force_new_disk
+  title: 缓存盘与重建
+  kind: config_key
+  side: Memcache
+  settable: true
+  default: null
+  example_value: <盘>; true
+  applies: Memcache 底座路线
+  restart: 底座
+  restart_raw: 重启底座
+  value_domain: ini 键：路径 + 布尔
+  inputs: 专用未挂载块设备
+  algorithm: 必须指向专用未挂载盘；force_new_disk=true 会在启动时重建布局并使旧缓存失效
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 表4.7 庚-32；附录A
+  scope: null
+  keys:
+  - ubsio.disk.path
+  - ubsio.standalone.force_new_disk
+  note: 表7.1 把它列为「可能清空缓存」的风险项，属部署参数而非调优参数。

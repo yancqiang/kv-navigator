@@ -1,0 +1,205 @@
+schema: rules/1.0
+status: not_found_in_sources
+scope: V01–V17
+summary:
+  total: 17
+  not_found_in_sources: 13
+  found_in_workspace_rule_base_outside_task_inputs: 4
+  found_ids:
+  - V03
+  - V07
+  - V14
+  - V17
+  not_found_ids:
+  - V01
+  - V02
+  - V04
+  - V05
+  - V06
+  - V08
+  - V09
+  - V10
+  - V11
+  - V12
+  - V13
+  - V15
+  - V16
+finding:
+- 任务列出的五类输入（两份指导书、场景表、硬件库、88 条 preset、59 篇官方文档）中没有任何一处按 V01–V17 编号定义门禁。
+- 项目设计文档只引用「V01–V17」这个名字，没有展开条目。
+- 工作区内只有 202612151800 规则库用同一写法实现了 4 条（builtin:site.V03/V07/V14/V17），已原样收录并标注来源在任务输入之外。
+- 旧版代码吸收评估-v1.0.md 提到旧 site.py 含「V01–V12」，但 site.py 不在工作区内，无法核对。
+- 历史设计规格 §6.5 另有一套 V01–V07，是交付物验收规则，编号含义与门禁不同，不能混用。
+- 1.0 设计中的 V01–V17 与 202612151800 的编号是否完全一致，没有文档可以证明；补齐其余 13 条前需要先确认编号出处。
+searched_files:
+- 官方配置指导书（全文重建后通读，无 V 编号）
+- 官方调参手册（全文重建后通读，无 V 编号）
+- 历史场景表
+- 硬件事实库/{chips.json,platforms.json,README.md}
+- A3 机型速查
+- 机型规格与环境说明
+- recipes/**/preset.json（88 个文件）
+- 官方文档/*.md（59 个文件）
+- 口径冻结文档
+- 总体设计文档
+- 内核说明
+- 历史规则库
+- 历史规则库/assets_baseline/02_Rule_Base/rules_v2.2/guardrails.yaml
+- 历史规则库/assets_baseline/02_Rule_Base/rule_base/param_rule/inference_param_check.yaml
+- 历史规则库/docs/旧版代码吸收评估-v1.0.md
+- 历史设计规格
+- 历史工作区的 V01–V17 记号检索
+other_numbering_not_reused:
+  doc: 历史设计规格
+  section: §6.5 验收
+  note: 该表的 V01–V07 是交付物验收规则（依赖/设备/配置等 9 组检查、失败带证据、PASS/RISK/BLOCK 退出码等），不是参数门禁。
+gates:
+- id: V01
+  status: not_found_in_sources
+  name: null
+  check: null
+  level: null
+  doc: null
+  section: null
+  note: null
+- id: V02
+  status: not_found_in_sources
+  name: null
+  check: null
+  level: null
+  doc: null
+  section: null
+  note: null
+- id: V03
+  status: found_in_workspace_rule_base_outside_task_inputs
+  name: PD 节点数校验
+  check: PD 分离时物理节点数必须等于 P/D 实例数之和，角色数量一致；同机 P/D（colocated）单节点属合法部署
+  level: P0
+  doc: 历史规则库
+  section: 历史规则库（_v03_pd_nodes 函数 docstring）；assets_baseline/02_Rule_Base/rules_v2.2/guardrails.yaml（VA01）
+  note: null
+  guardrail_statement: PD分离时物理节点数必须等于P/D节点数之和，节点角色数量必须一致
+  aliased_rule_ids:
+  - VA01
+- id: V04
+  status: not_found_in_sources
+  name: null
+  check: null
+  level: null
+  doc: null
+  section: null
+  note: null
+- id: V05
+  status: not_found_in_sources
+  name: null
+  check: null
+  level: null
+  doc: null
+  section: null
+  note: null
+- id: V06
+  status: not_found_in_sources
+  name: null
+  check: null
+  level: null
+  doc: null
+  section: null
+  note: null
+- id: V07
+  status: found_in_workspace_rule_base_outside_task_inputs
+  name: 块大小校验
+  check: block-size 必须为正数且为 2 的幂；未配置则跳过
+  level: P0
+  doc: 历史规则库
+  section: 历史规则库（_v07_block_size 函数 docstring）；assets_baseline/02_Rule_Base/rules_v2.2/guardrails.yaml（EN04）
+  note: null
+  guardrail_statement: block-size/page-size必须为正数，并符合硬件代次块大小约束
+  aliased_rule_ids:
+  - EN04
+- id: V08
+  status: not_found_in_sources
+  name: null
+  check: null
+  level: null
+  doc: null
+  section: null
+  note: null
+- id: V09
+  status: not_found_in_sources
+  name: null
+  check: null
+  level: null
+  doc: null
+  section: null
+  note: null
+- id: V10
+  status: not_found_in_sources
+  name: null
+  check: null
+  level: null
+  doc: null
+  section: null
+  note: null
+- id: V11
+  status: not_found_in_sources
+  name: null
+  check: null
+  level: null
+  doc: null
+  section: null
+  note: null
+- id: V12
+  status: not_found_in_sources
+  name: null
+  check: null
+  level: null
+  doc: null
+  section: null
+  note: null
+- id: V13
+  status: not_found_in_sources
+  name: null
+  check: null
+  level: null
+  doc: null
+  section: null
+  note: null
+- id: V14
+  status: found_in_workspace_rule_base_outside_task_inputs
+  name: KV 精度校验
+  check: TQ4 不得与 C8 叠加；基础 dtype 按模型族 kv_support 校验；其余返回 not_judged
+  level: P0
+  doc: 历史规则库
+  section: 历史规则库（_v14_kv_dtype 函数 docstring）；assets_baseline/02_Rule_Base/rules_v2.2/guardrails.yaml（VA04、EN01）
+  note: null
+  guardrail_statement: kv-cache-dtype不得越过硬件/引擎/模型兼容边界；C8与TQ4不得叠加
+  aliased_rule_ids:
+  - VA04
+  - EN01
+- id: V15
+  status: not_found_in_sources
+  name: null
+  check: null
+  level: null
+  doc: null
+  section: null
+  note: null
+- id: V16
+  status: not_found_in_sources
+  name: null
+  check: null
+  level: null
+  doc: null
+  section: null
+  note: null
+- id: V17
+  status: found_in_workspace_rule_base_outside_task_inputs
+  name: KV 峰值红线
+  check: KV 峰值/卡 不得超过池容量/卡；缺 kv_peak_gib_per_card / pool_gib_per_card 时返回 not_judged
+  level: P0
+  doc: 历史规则库
+  section: 历史规则库（_v17_kv_redline 函数 docstring）；assets_baseline/02_Rule_Base/rules_v2.2/guardrails.yaml（AI05）
+  note: null
+  guardrail_statement: 长序列提升并发前必须通过KV峰值与池容量红线校验，P/D配比按业务流量实测，不按卡数线性外推
+  aliased_rule_ids:
+  - AI05

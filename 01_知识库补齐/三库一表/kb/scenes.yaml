@@ -1,0 +1,182 @@
+schema: kb/1.0
+source:
+  path: 历史场景表
+  sha256: f677a8a1ee7706399f7f0e2d1fae01a49225dd4fc1e84d4bdb4c91759e7c68ac
+  meta_name: 业务大场景库（中级画像默认值源）
+  meta_evidence: 历史输入参数与推导方案
+scenes:
+- id: coding
+  name: AI Coding
+  io:
+    avg: 4000
+    p90: 6000
+    max: 9000
+    out: 2000
+  conc: 中
+  opt: TPOT
+  tier: L2
+  max_seq_len: 43000
+  reuse: 60
+  bench:
+    num_prompts: 500
+    num_prefixes: 100
+    cc: 4
+- id: agent
+  name: 智能体
+  io:
+    avg: 8000
+    p90: 16000
+    max: 32000
+    out: 1000
+  conc: 中
+  opt: 均衡
+  tier: L3
+  max_seq_len: 130000
+  reuse: 40
+  bench:
+    num_prompts: 500
+    num_prefixes: 100
+    cc: 8
+- id: chat
+  name: 对话
+  io:
+    avg: 2000
+    p90: 3000
+    max: 4000
+    out: 500
+  conc: 高
+  opt: TTFT
+  tier: L1
+  max_seq_len: 8192
+  reuse: 10
+  bench:
+    num_prompts: 1000
+    num_prefixes: 50
+    cc: 8
+- id: rag
+  name: RAG/文档问答
+  io:
+    avg: 8000
+    p90: 12000
+    max: 42000
+    out: 500
+  conc: 中
+  opt: 均衡
+  tier: L2
+  max_seq_len: 43000
+  reuse: 30
+  bench:
+    num_prompts: 500
+    num_prefixes: 100
+    cc: 4
+field_semantics:
+  io:
+    meaning: 输入/输出长度分布
+    unit: null
+    note: 源文件未注明单位；未在本次输入范围内核实，使用前需确认。
+  conc:
+    meaning: 并发水平定性标签
+    values:
+    - 中
+    - 高
+  opt:
+    meaning: 优化目标
+    values:
+    - TPOT
+    - TTFT
+    - 均衡
+  tier:
+    meaning: null
+    values:
+    - L1
+    - L2
+    - L3
+    note: 源文件未定义 L1/L2/L3 的含义；未在本次输入范围内核实。
+  max_seq_len:
+    meaning: 场景最大序列长度
+    unit: null
+  reuse:
+    meaning: null
+    unit: null
+    note: 字段名为 reuse（前缀复用相关）；源文件未注明单位（百分比或次数）。
+  bench:
+    meaning: 基准测试参数
+    fields:
+    - num_prompts
+    - num_prefixes
+    - cc
+defaults:
+  workload_mapping:
+    input_len_p90:
+      source_field: io.p90
+    input_len_max:
+      source_field: io.max
+    input_len_avg:
+      source_field: io.avg
+    output_len_p90:
+      source_field: io.out
+      note: 源表每个场景只有一个 out 值，未区分 P90 与最大值；此处映射到 P90。
+    output_len_max:
+      source_field: null
+      note: 源表无独立的最大输出长度字段，保持 null。
+    concurrency_normal:
+      source_field: null
+      note: 源表并发只有定性标签（conc：中/高），无数值；不得据此生成数值。
+    concurrency_peak:
+      source_field: null
+      note: 源表无峰值并发字段；bench.cc 是基准并发，不等同业务并发。
+  sla:
+    opt_target:
+      source_field: opt
+    metric_sequence_key:
+      source_field: opt
+      mapping:
+        TTFT: TTFT
+        TPOT: TPOT
+        均衡: null
+      note: 手册 §6 表6.1 只有 吞吐/TTFT/TPOT/命中率 四行；opt=均衡 无对应行，记 null。
+      doc: 推理服务KV与吞吐调参指导手册.docx
+      section: §6 表6.1
+    thresholds: null
+    note: 两份指导书与场景表均未给出绝对 SLA 数值（如 TTFT/TPOT 门限），保持 null。
+  per_scene:
+  - id: coding
+    input_len_p90: 6000
+    input_len_max: 9000
+    output_len_p90: 2000
+    output_len_max: null
+    conc_label: 中
+    concurrency_normal: null
+    concurrency_peak: null
+    opt: TPOT
+    metric_sequence_key: TPOT
+  - id: agent
+    input_len_p90: 16000
+    input_len_max: 32000
+    output_len_p90: 1000
+    output_len_max: null
+    conc_label: 中
+    concurrency_normal: null
+    concurrency_peak: null
+    opt: 均衡
+    metric_sequence_key: null
+  - id: chat
+    input_len_p90: 3000
+    input_len_max: 4000
+    output_len_p90: 500
+    output_len_max: null
+    conc_label: 高
+    concurrency_normal: null
+    concurrency_peak: null
+    opt: TTFT
+    metric_sequence_key: TTFT
+  - id: rag
+    input_len_p90: 12000
+    input_len_max: 42000
+    output_len_p90: 500
+    output_len_max: null
+    conc_label: 中
+    concurrency_normal: null
+    concurrency_peak: null
+    opt: 均衡
+    metric_sequence_key: null

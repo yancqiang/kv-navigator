@@ -1,0 +1,13 @@
+#!/bin/bash
+# MemCache MetaService（整个池只有一个，跑在第一台 Prefill 节点的容器里；配置由 00_prepare.sh 替换好）。
+set -euo pipefail
+POOL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$POOL_DIR/00_vars.sh"
+if [ -f /usr/local/Ascend/ascend-toolkit/set_env.sh ]; then
+  source /usr/local/Ascend/ascend-toolkit/set_env.sh
+fi
+{{ENV}}
+export MMC_META_CONFIG_PATH="$POOL_DIR/{{META_CONF}}"
+export PYTHONUNBUFFERED=1
+echo "[..] MetaService 启动：$MMC_META_CONFIG_PATH（metrics $P0_IP:$PORT_METRICS）"
+exec "$KV_NAVIGATOR_PY" -c 'from memcache_hybrid import MetaService; MetaService.main()'

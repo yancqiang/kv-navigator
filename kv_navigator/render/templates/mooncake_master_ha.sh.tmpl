@@ -1,0 +1,42 @@
+#!/bin/bash
+# Mooncake master（主备模式，在两台 Prefill 节点的容器里各执行一次；谁是主由 etcd 选举）。
+# 两台必须使用同一个 CLUSTER_ID 和同一组 etcd；--rpc_address 必须是本机可达 IP。
+# 先启动 etcd（01_etcd.sh）。HA + SSD 不设 --offload_on_evict=true（OpLog 下不生效），用 eager offload。
+set -euo pipefail
+POOL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$POOL_DIR/00_vars.sh"
+: "${NODE_IP:?请先 export NODE_IP=<本机业务IP>（run_node<N>.sh 会自动设置）}"
+if [ -f /usr/local/Ascend/ascend-toolkit/set_env.sh ]; then
+  source /usr/local/Ascend/ascend-toolkit/set_env.sh
+fi
+unset https_proxy http_proxy || true
+
+# etcd 必须先起
+if command -v curl >/dev/null 2>&1; then
+  if ! curl -sf "http://${ETCD_ENDPOINT%%;*}/health" >/dev/null 2>&1; then
+    echo "[BLOCK] etcd 不可达：$ETCD_ENDPOINT；请先执行 01_etcd.sh" >&2
+    exit 1
+  fi
+fi
+
+mkdir -p "$MOONCAKE_SNAPSHOT_PATH"
+export MOONCAKE_SNAPSHOT_LOCAL_PATH="$MOONCAKE_SNAPSHOT_PATH"
+
+MASTER_BIN="$(command -v mooncake_master || true)"
+if [ -z "$MASTER_BIN" ]; then
+  MASTER_BIN="$(python3 -c 'import mooncake, os; print(os.path.join(os.path.dirname(mooncake.__file__), "mooncake_master"))' 2>/dev/null || true)"
+fi
+[ -n "$MASTER_BIN" ] || { echo "[BLOCK] 镜像内未找到 mooncake_master"; exit 1; }
+
+mkdir -p "$POOL_DIR/logs"
+echo "[..] master(HA) 启动：rpc $NODE_IP:$PORT_MASTER_RPC  etcd $ETCD_ENDPOINT  cluster $CLUSTER_ID"
+exec "$MASTER_BIN" \
+  --rpc_address="$NODE_IP" \
+  --rpc_port="$PORT_MASTER_RPC" \
+  --metrics_port="$PORT_MASTER_METRICS" \
+  --snapshot_interval_seconds=600 \
+  --snapshot_chunk_object_count=1000000 \
+  --oplog_poll_interval_ms=1000 \
+  --oplog_batch_max_entries=1024 \
+  --ha_leader_lease_ttl_sec=5 \
+{{FLAGS}}

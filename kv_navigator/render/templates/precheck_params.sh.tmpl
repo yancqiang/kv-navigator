@@ -1,0 +1,35 @@
+#!/bin/bash
+# vLLM 参数预检（起服务前在本机常驻容器里执行一次）：
+# 从本包的 serve 脚本（02_*.sh / 03_*.sh）里提取所有 --参数，逐个与 `vllm serve --help` 的输出核对。
+# 有不认识的参数即 BLOCK（退出码 1），避免模型加载几十分钟后才因为参数名不存在而失败。
+set -uo pipefail
+POOL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$POOL_DIR/00_vars.sh"
+if [ -f /usr/local/Ascend/ascend-toolkit/set_env.sh ]; then
+  source /usr/local/Ascend/ascend-toolkit/set_env.sh
+fi
+FLAG_RE='(^|[[:space:]])--[a-z][a-z0-9-]+'
+
+command -v vllm >/dev/null 2>&1 || { echo "[BLOCK] 容器内没有 vllm 命令"; exit 1; }
+KNOWN="$(vllm serve --help=all 2>/dev/null || vllm serve --help 2>/dev/null || true)"
+[ -n "$KNOWN" ] || { echo "[BLOCK] 取不到 vllm serve 的帮助信息"; exit 1; }
+known_flags="$(printf '%s\n' "$KNOWN" | grep -oE "$FLAG_RE" | tr -d '[:space:]' | sort -u)"
+echo "[..] 当前 vLLM 认识 $(printf '%s\n' "$known_flags" | wc -l) 个参数"
+
+BLOCK=0
+CHECKED=0
+shopt -s nullglob
+for f in "$POOL_DIR"/02_*.sh "$POOL_DIR"/03_*.sh; do
+  while IFS= read -r fl; do
+    CHECKED=$((CHECKED + 1))
+    if ! printf '%s\n' "$known_flags" | grep -qxF -- "$fl"; then
+      echo "[BLOCK] $(basename "$f")：当前 vLLM 不认识参数 $fl"
+      BLOCK=$((BLOCK + 1))
+    fi
+  done < <(grep -oE "$FLAG_RE" "$f" | tr -d '[:space:]' | sort -u)
+done
+
+echo "----"
+echo "checked=$CHECKED block=$BLOCK"
+[ "$BLOCK" -eq 0 ] && echo "[PASS] serve 参数全部被识别"
+exit "$([ "$BLOCK" -eq 0 ] && echo 0 || echo 1)"

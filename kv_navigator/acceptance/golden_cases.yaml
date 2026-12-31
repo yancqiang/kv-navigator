@@ -1,0 +1,403 @@
+# -*- coding: utf-8 -*-
+# golden_cases.yaml — 验收判定器的"已知答案"（kv_navigator.acceptance.golden 读取）
+#
+# 预期的唯一来源：外部样例目录 `samples/README.md` 的实测基准与结论（行号写作 "README Lnn"），
+# 外加样例目录里原始文件自带的数字。**不**从判定器的输出反推预期。
+#
+# 口径差异（如实记录，不是解析错误）：
+# 1. README 的六层证据链没有"per-server MemAvailable"这一守门量；历史样例也没采主机侧快照，
+#    所以 1.0 判定对 128K/MemCache 样例的 overall 是 RISK（缺证据不判 PASS），矩阵各项仍按 README。
+# 2. "换出比 < 5%"是 1.0 新增的守门量。MemCache 样例 s3 / r50ctl 池内确有换出
+#    （s5_3520G/data/ladder_summary.csv: max_evict=343097），按该阈值判 BLOCK。
+# 3. 带 SSD 分层的 Mooncake 样例（5G/20G/50G/1M）里 DRAM→SSD 是按设计行为，换出比记 not_applicable。
+# 4. 2026-12-28 命中率口径修正：头条改 total（Δext_hits/Δprefix_cache_queries）；conditional
+#    （Δext_hits/Δext_queries，HBM miss 子集）只作辅助，单列封顶 RISK。C2–C6 的 about 已按 total 改。
+#
+# 字段说明
+#   dir / nopool_dir   相对 `sample_root`（默认 samples/）；`aisbench_root` 下的用 *aisbench:* 前缀
+#   expect             透传给 judge 的期望值（实例数、期望容量、期望活动客户端数）
+#   bench / nopool_bench  bench 字段的期望；mean_ttft_ms 按 README 取整到 ms 比较
+#   values             判定 summary 的近似值（about + abs_tol）
+#   items              各判定项的等级（PASS / RISK / BLOCK / not_available / not_applicable）
+#   overall / stopped_at  总体结论与"即停"阶段
+#   ttft_ratio_vs      可选：拿另一套 nopool 目录算 TTFT 比值（跨日期基线只作演示，见 basis）
+version: 1
+sample_root: "samples"
+aisbench_root: "samples/aisbench"
+
+templates:
+  # MemCache 组的公共预期（各用例用 <<: *mc_common 合并，再覆盖自己的字段）
+  mc_common: &mc_common
+    set: memcache_11.19
+    items:
+      W3_resource_util: PASS           # CC3 ≥ P1 且 ≥ D2（README L27 CC 资源利用率陷阱的反例）
+      W3_guard_active_clients: PASS    # mount_success=16
+      W4_stability: PASS
+      W5_ttft_ratio: BLOCK             # 目录旁无 nopool 基线
+
+cases:
+  # ------------------------------------------------------------------ 一、128K 五 case（11.13 现场）
+  - id: A0_128K_nopool_baseline
+    set: 128K_5case
+    dir: "04_样例日志_128K_5case/nopool"
+    expect: {p_instances: 1, d_instances: 1}
+    bench: {successful_requests: 500, failed_requests: 0, mean_ttft_ms: 22583}
+    values:
+      hit_rate: {about: 0.0, abs_tol: 0.0}   # 无池：external 命中恒为 0（README L201 命中率 N/A）
+    items:
+      W2_hit_rate: BLOCK                # 0% < 10%，无池理应如此
+      W4_stability: PASS
+    overall: BLOCK                      # 无池：命中率 0%、无池容量证据、TTFT 比值 1.0
+    stopped_at: null
+    basis:
+      - "README L201：nopool Mean TTFT 22583 / 成功率 500/0 / 命中率 N/A"
+
+  - id: A1_128K_mooncake_5G
+    set: 128K_5case
+    dir: "04_样例日志_128K_5case/mooncake_5G"
+    nopool_dir: "04_样例日志_128K_5case/nopool"
+    expect: {p_instances: 1, d_instances: 1, expected_active_clients: 16, pool_total_bytes: 85899345920, expected_segments: 16}
+    bench: {successful_requests: 500, failed_requests: 0, mean_ttft_ms: 7404}
+    nopool_bench: {successful_requests: 500, failed_requests: 0, mean_ttft_ms: 22583}
+    values:
+      hit_rate: {about: 0.70, abs_tol: 0.03}
+      capacity_util: {about: 0.823, abs_tol: 0.07}   # README L202 "82.3%"，与 master allocated/total 口径差约 6pp
+      ttft_ratio: {about: 0.328, abs_tol: 0.01}
+    items:
+      W1_mount_gate: PASS
+      W2_hit_rate: PASS
+      W2_capacity_util: PASS
+      W3_resource_util: PASS
+      W3_guard_swap_out_ratio: not_applicable
+      W3_guard_mem_available_bytes: not_available
+      W4_stability: PASS
+      W5_ttft_ratio: PASS
+    overall: RISK
+    stopped_at: null
+    basis:
+      - "README L202：mooncake_5G Mean TTFT 7404 / 500/0 / 命中率 ~70% / DRAM 池 82.3% / SSD offload"
+      - "README L207：有池 vs 无池 TTFT 收益 ≈ 3.1 倍（比值 ≈ 0.32）"
+      - "README L20：命中层 ≥50% → PASS；README L25：命中率必须用 pre/post 差值"
+      - "样例 master metrics：16 段 × 5GiB = 85899345920 字节"
+
+  - id: A2_128K_mooncake_20G
+    set: 128K_5case
+    dir: "04_样例日志_128K_5case/mooncake_20G"
+    nopool_dir: "04_样例日志_128K_5case/nopool"
+    expect: {p_instances: 1, d_instances: 1, expected_active_clients: 16, pool_total_bytes: 343597383680, expected_segments: 16}
+    bench: {successful_requests: 500, failed_requests: 0, mean_ttft_ms: 7374}
+    nopool_bench: {successful_requests: 500, failed_requests: 0, mean_ttft_ms: 22583}
+    values:
+      hit_rate: {about: 0.70, abs_tol: 0.03}
+      capacity_util: {about: 0.845, abs_tol: 0.07}   # README L203 "84.5%"
+      ttft_ratio: {about: 0.327, abs_tol: 0.01}
+    items:
+      W1_mount_gate: PASS
+      W2_hit_rate: PASS
+      W2_capacity_util: PASS
+      W3_resource_util: PASS
+      W3_guard_swap_out_ratio: not_applicable
+      W3_guard_mem_available_bytes: not_available
+      W4_stability: PASS
+      W5_ttft_ratio: PASS
+    overall: RISK
+    stopped_at: null
+    basis:
+      - "README L203：mooncake_20G Mean TTFT 7374 / 500/0 / 命中率 ~70% / DRAM 池 84.5%"
+      - "样例 master metrics：16 段 × 20GiB = 343597383680 字节"
+
+  - id: A3_128K_mooncake_50G
+    set: 128K_5case
+    dir: "04_样例日志_128K_5case/mooncake_50G"
+    nopool_dir: "04_样例日志_128K_5case/nopool"
+    expect: {p_instances: 1, d_instances: 1, expected_active_clients: 16, pool_total_bytes: 858993459200, expected_segments: 16}
+    bench: {successful_requests: 500, failed_requests: 0, mean_ttft_ms: 7213}
+    nopool_bench: {successful_requests: 500, failed_requests: 0, mean_ttft_ms: 22583}
+    values:
+      hit_rate: {about: 0.70, abs_tol: 0.03}
+      capacity_util: {about: 0.80, abs_tol: 0.07}   # README L204 "~80%"
+      ttft_ratio: {about: 0.32, abs_tol: 0.01}
+    items:
+      W1_mount_gate: PASS
+      W2_hit_rate: PASS
+      W2_capacity_util: PASS
+      W3_resource_util: PASS
+      W3_guard_swap_out_ratio: not_applicable
+      W3_guard_mem_available_bytes: not_available
+      W4_stability: PASS
+      W5_ttft_ratio: PASS
+    overall: RISK
+    stopped_at: null
+    basis:
+      - "README L204：mooncake_50G Mean TTFT 7213 / 500/0 / 命中率 ~70% / DRAM 池 ~80%"
+      - "00_设计/03_总体设计.md U4：TTFT 比值 7213/22583≈0.32→PASS；命中 ~70%→PASS；allocated 接近上限→PASS"
+      - "README L186 示例输出：性能层 0.32、命中层 70.2%、容量层 80.0%、稳定性 500/0"
+
+  - id: A4_128K_UCM_64G
+    set: 128K_5case
+    dir: "04_样例日志_128K_5case/UCM_64G"
+    nopool_dir: "04_样例日志_128K_5case/nopool"
+    expect: {p_instances: 1, d_instances: 1}
+    bench: {successful_requests: 500, failed_requests: 0, mean_ttft_ms: 7175}
+    nopool_bench: {successful_requests: 500, failed_requests: 0, mean_ttft_ms: 22583}
+    values:
+      hit_rate: {about: 0.69, abs_tol: 0.03}
+      ttft_ratio: {about: 0.318, abs_tol: 0.01}
+    items:
+      W1_mount_gate: not_available      # 无 master、无期望容量来源
+      W2_hit_rate: PASS
+      W2_capacity_util: not_available   # README L205 容量 N/A
+      W3_resource_util: PASS
+      W3_guard_swap_out_ratio: not_available
+      W3_guard_active_clients: not_available
+      W4_stability: PASS
+      W5_ttft_ratio: PASS
+    overall: RISK
+    stopped_at: null
+    basis:
+      - "README L205：UCM_64G Mean TTFT 7175 / 500/0 / 命中率 ~69% / 容量 N/A"
+      - "README L255：UCM mode 2 无 master 服务，metrics_post_master.log 为 0 字节（正常）→ 容量 util 无实测来源"
+
+  # ------------------------------------------------------------------ 二、1M 序列（Mooncake 100G）
+  - id: B1_1M_mooncake_100G
+    set: 1M_mooncake100G
+    dir: "05_样例日志_1M_mooncake100G"
+    expect: {p_instances: 1, d_instances: 1, expected_active_clients: 16, pool_total_bytes: 1288490188800, expected_segments: 16}
+    bench: {successful_requests: 200, failed_requests: 0, mean_ttft_ms: 46675}
+    values:
+      hit_rate: {about: 0.805, abs_tol: 0.03}
+      capacity_util: {about: 0.826, abs_tol: 0.01}
+    items:
+      W1_mount_gate: PASS
+      W2_hit_rate: PASS
+      W2_capacity_util: PASS
+      W3_resource_util: PASS
+      W3_guard_swap_out_ratio: not_applicable
+      W4_stability: PASS
+      W5_ttft_ratio: BLOCK            # 无 nopool 基线
+    overall: BLOCK
+    stopped_at: null
+    basis:
+      - "README L213-L216：1M Mean TTFT 46675 ms / 成功率 200/0 / 命中率 ~80.5% (164.7M/204.5M) / 池利用率 82.6% (1064GB/1288GB)"
+      - "README L308：方式2 1M Mooncake 100G（无 nopool，性能层 BLOCK）"
+      - "样例 master metrics：16 段 × 75GiB = 1288490188800 字节"
+
+  # ------------------------------------------------------------------ 三、MemCache 11.19（s1 / s2 / s3 / s5 阶梯）
+  # 该组目录旁没有 nopool 基线（analyze.py 的做法同样是"无 baseline → BLOCK"）。
+  # ttft_ratio_vs 用 128K 的 nopool 目录算一个演示比值：同模型/同序列档/同并发，但日期与拓扑不同，
+  # 只用来验证 RISK/PASS 两个区间的判定，不作为验收结论。
+  - id: C1_memcache_s1_320G
+    <<: *mc_common
+    dir: "07_样例日志_memcache_11.19/s1_320G"
+    expect:
+      p_instances: 1
+      d_instances: 2
+      expected_active_clients: 16
+      expected_mounts: 16
+      pool_total_gib: 320
+    bench: {successful_requests: 500, failed_requests: 0, mean_ttft_ms: 15822}
+    values:
+      hit_rate: {about: 0.323, abs_tol: 0.01}
+    items:
+      W1_mount_gate: not_available     # 只有 capacity.txt（mount 16/16），没有实测 dram_total
+      W2_hit_rate: RISK                # 32.3% 落在 10–50%
+      W2_capacity_util: not_available  # s1 目录没有 audit 日志
+      W3_resource_util: PASS
+      W3_guard_active_clients: PASS
+      W4_stability: PASS
+      W5_ttft_ratio: BLOCK
+    overall: BLOCK
+    stopped_at: null
+    ttft_ratio_vs:
+      nopool_dir: "04_样例日志_128K_5case/nopool"
+      about: 0.70
+      abs_tol: 0.02
+      level: RISK
+    basis:
+      - "README L224：s1 (320G) producer-only，Mean TTFT 15822 / 500/0 / P 命中率 32.3%"
+      - "README L231：s1 命中率低是预期的——consumer 不从池读，只有 P 侧查询命中"
+      - "README L312：方式4 MemCache s1（producer-only，命中率低是预期的）"
+
+  - id: C2_memcache_s2_800G
+    <<: *mc_common
+    dir: "07_样例日志_memcache_11.19/s2_800G"
+    expect:
+      p_instances: 1
+      d_instances: 2
+      expected_active_clients: 16
+      expected_mounts: 16
+      pool_total_gib: 800
+    bench: {successful_requests: 500, failed_requests: 0, mean_ttft_ms: 7604}
+    values:
+      # 2026-12-28 口径修正：头条改 total（Δext_hits/Δprefix_cache_queries）；conditional 为 0.7068
+      hit_rate: {about: 0.693, abs_tol: 0.01}
+      capacity_util: {about: 0.283, abs_tol: 0.03}   # README L225 DRAM 用量 226G / 800G
+    items:
+      W1_mount_gate: PASS
+      W2_hit_rate: PASS
+      W2_capacity_util: PASS
+      W3_resource_util: PASS
+      W3_guard_swap_out_ratio: PASS    # audit evict=0
+      W3_guard_active_clients: PASS
+      W4_stability: PASS
+      W5_ttft_ratio: BLOCK
+    overall: BLOCK
+    stopped_at: null
+    ttft_ratio_vs:
+      nopool_dir: "04_样例日志_128K_5case/nopool"
+      about: 0.34
+      abs_tol: 0.02
+      level: PASS
+    basis:
+      - "README L225：s2 (800G) producer async，Mean TTFT 7604 / 500/0 / P 命中率 70.7% / DRAM 226G"
+      - "s2_800G/capacity.txt：dram_pool_gib = 800，mount 16/16"
+
+  - id: C3_memcache_s3_400G
+    <<: *mc_common
+    dir: "07_样例日志_memcache_11.19/s3_400G"
+    expect:
+      p_instances: 1
+      d_instances: 2
+      expected_active_clients: 16
+      expected_mounts: 16
+      pool_total_gib: 800               # 名义容量 800GiB
+    bench: {successful_requests: 500, failed_requests: 0, mean_ttft_ms: 7759}
+    values:
+      # 2026-12-28 口径修正：头条改 total（Δext_hits/Δprefix_cache_queries）；conditional 为 0.7068
+      hit_rate: {about: 0.693, abs_tol: 0.01}
+    items:
+      W1_mount_gate: BLOCK              # audit dram_total = 400GiB ≠ 名义 800GiB：池没挂满，门禁即停
+      W2_hit_rate: PASS
+      W2_capacity_util: PASS
+      W3_guard_swap_out_ratio: BLOCK    # audit evict=343095，换出比 ≈ 16.6% > 5%
+      W4_stability: PASS
+    overall: BLOCK
+    stopped_at: W1
+    basis:
+      - "README L226：s3 (400G) P+D both load，Mean TTFT 7759 / 500/0 / P 命中率 70.7% / DRAM 375G"
+      - "README L21：s3 名义 800GiB / 有效 400GiB；s3_400G/capacity.txt 注释同"
+      - "验收说明/16_Warmup与挂载门禁_统一.md §3：MemCache 门禁判据 dram_total == EXP_DRAM"
+      - "s3_400G/audit_s3.log 末行：evict=343095、alloc_req=1840995 → 换出比 16.6%（1.0 守门量阈值 5%）"
+
+  - id: C4_memcache_s5_r50ctl
+    <<: *mc_common
+    dir: "07_样例日志_memcache_11.19/s5_3520G/r50ctl"
+    expect:
+      p_instances: 1
+      d_instances: 2
+      expected_active_clients: 16
+      expected_mounts: 16
+      pool_total_gib: 800
+    bench: {successful_requests: 500, failed_requests: 0, mean_ttft_ms: 7900}
+    values:
+      # 2026-12-28 口径修正：头条改 total（Δext_hits/Δprefix_cache_queries）；conditional 为 0.7068
+      hit_rate: {about: 0.693, abs_tol: 0.01}
+      capacity_util: {about: 0.899, abs_tol: 0.03}   # README L227 DRAM 719G / 800G
+    items:
+      W1_mount_gate: PASS
+      W2_hit_rate: PASS
+      W2_capacity_util: PASS
+      W3_guard_swap_out_ratio: BLOCK    # 池接近打满，换出比 ≈ 16.6%
+    overall: BLOCK
+    stopped_at: W3
+    basis:
+      - "README L227：s5 r50ctl (800G) 16 卡基线，Mean TTFT 7900 / 500/0 / P 命中率 70.7% / DRAM 719G"
+      - "s5_3520G/data/ladder_summary.csv：r50ctl max_evict=343097 → 换出比超 5% 守门量"
+
+  - id: C5_memcache_s5_r200
+    <<: *mc_common
+    dir: "07_样例日志_memcache_11.19/s5_3520G/r200"
+    expect:
+      p_instances: 1
+      d_instances: 2
+      expected_active_clients: 16
+      expected_mounts: 16
+      pool_total_gib: 3200
+    bench: {successful_requests: 500, failed_requests: 0, mean_ttft_ms: 7675}
+    values:
+      # 2026-12-28 口径修正：头条改 total；conditional 为 0.7137
+      hit_rate: {about: 0.698, abs_tol: 0.01}
+      capacity_util: {about: 0.262, abs_tol: 0.03}   # README L228 DRAM 839G / 3200G
+    items:
+      W1_mount_gate: PASS
+      W2_hit_rate: PASS
+      W2_capacity_util: PASS
+      W3_guard_swap_out_ratio: PASS
+    overall: BLOCK
+    stopped_at: null
+    basis:
+      - "README L228：s5 r200 (3200G)，Mean TTFT 7675 / 500/0 / P 命中率 71.4% / DRAM 839G"
+
+  - id: C6_memcache_s5_r220
+    <<: *mc_common
+    dir: "07_样例日志_memcache_11.19/s5_3520G/r220"
+    expect:
+      p_instances: 1
+      d_instances: 2
+      expected_active_clients: 16
+      expected_mounts: 16
+      pool_total_gib: 3520
+    bench: {successful_requests: 500, failed_requests: 0, mean_ttft_ms: 7633}
+    values:
+      # 2026-12-28 口径修正：头条改 total；conditional 为 0.7137
+      hit_rate: {about: 0.698, abs_tol: 0.01}
+      capacity_util: {about: 0.238, abs_tol: 0.03}   # README L229 DRAM 839G / 3520G
+    items:
+      W1_mount_gate: PASS
+      W2_hit_rate: PASS
+      W2_capacity_util: PASS
+      W3_guard_swap_out_ratio: PASS
+    overall: BLOCK
+    stopped_at: null
+    basis:
+      - "README L229：s5 r220 (3520G) 最终交付点，Mean TTFT 7633 / 500/0 / P 命中率 71.4% / DRAM 839G"
+
+  # ------------------------------------------------------------------ 四、AISBench 额外 golden（R5 MemCache / Mooncake L3）
+  # 压测引擎换成 AISBench：CSV + gsm8k.json + before/after.json 计数快照。
+  # 这两组的实际平均并发没到目标并发的 90%，按"数据可信性三查"稳定性记 not_available。
+  - id: D1_aisbench_R5_memcache_c40
+    set: aisbench
+    dir: "aisbench:R5_MemCache/bench/c40/formal"
+    expect: {p_instances: 1, d_instances: 0}
+    bench:
+      engine: aisbench
+      successful_requests: 160
+      failed_requests: 0
+      mean_ttft_ms: 7686.9
+      max_concurrency: 40
+    values:
+      hit_rate: {about: 0.8994, abs_tol: 0.0001}   # 18862080 / 20971520
+    items:
+      W2_hit_rate: PASS
+      W3_resource_util: PASS
+      W4_stability: not_available     # 实际平均并发 33.20 / 40 = 83% < 90%
+      W5_ttft_ratio: BLOCK            # 无 nopool 基线
+    overall: BLOCK
+    stopped_at: null
+    basis:
+      - "R5_MemCache/bench/c40/formal/aisbench_result.csv：total_req=160、max_cc=40、cc=33.1996、TTFT avg=7686.9"
+      - "R5_MemCache/bench/c40/formal/stage.log：ALL_PODS external 89.94% = 18862080/20971520"
+      - "验收说明/23_池化典配与加池SOP.md §5.3：R5 外部命中率 89.94%"
+
+  - id: D2_aisbench_mooncake_L3_c200
+    set: aisbench
+    dir: "aisbench:Mooncake_L3/bench/c200/formal"
+    expect: {p_instances: 1, d_instances: 0}
+    bench:
+      engine: aisbench
+      successful_requests: 1000
+      failed_requests: 0
+      mean_ttft_ms: 92784.7
+      max_concurrency: 200
+    values:
+      hit_rate: {about: 0.8994, abs_tol: 0.0001}   # 117888000 / 131072000
+    items:
+      W2_hit_rate: PASS
+      W3_resource_util: PASS
+      W4_stability: not_available     # 实际平均并发 179.92 / 200 = 89.96% < 90%
+      W5_ttft_ratio: BLOCK
+    overall: BLOCK
+    stopped_at: null
+    basis:
+      - "Mooncake_L3/bench/c200/formal/aisbench_result.csv：total_req=1000、max_cc=200、cc=179.9184、TTFT avg=92784.7"
+      - "Mooncake_L3/bench/c200/formal/stage.log：ALL_PODS external 89.94% = 117888000/131072000"

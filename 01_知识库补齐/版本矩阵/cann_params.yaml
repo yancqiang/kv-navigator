@@ -1,0 +1,351 @@
+schema: version-matrix/1.0
+scope: cann
+versions: [baseline]
+# 版本维度说明（详见 report_cann_kv.md）：
+# - CANN 版本阈值：KV Pool 语义要求 CANN >= 9.1.0（kvpool_envcheck rules.json CANN-001）。
+# - HDK 版本阈值：A2/A3 >= 25.5.0，A5(950PR/950DT) >= 25.6.0（rules.json HDK-001，按 硬件x后端）。
+# - 本地 CANN 源码树 为部分模块的开源源码树（非全量、无统一版本号），逐项版本核对不可行，
+#   因此每个 env 的 versions 一律写 {baseline: present}，基线 = 语料快照（88 recipes + 池化典配 + 59 篇官方文档）。
+# - 仅有 ASCEND_RT_VISIBLE_DEVICES 在本地源码中核到读取点；其余 evidence 为 docs/recipes/baselines。
+params:
+  - name: "ASCEND_RT_VISIBLE_DEVICES"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "NPU 可见性；池化/多进程部署必设。语料 55/88 recipes 使用"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash-Vision-Exp/ascend_950dt_8x/preset.json"]
+      baselines: []
+      docs: ["官方文档/Cohere-Transcribe.md"]
+      source: "CANN 源码树/runtime/src/tsd/tsdclient/src/client_manager.cpp（本地源码核到读取点）"
+  - name: "ASCEND_VISIBLE_DEVICES"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现（91 次），recipes 未用"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/Cohere-Transcribe.md"]
+      source: "unknown（本地 cann 源码未核到，禁止猜）"
+  - name: "ASCEND_ENABLE_USE_FABRIC_MEM"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "fabric 内存启用；与 ASCEND_GLOBAL_RESOURCE_CONFIG 配套。池化 P/D 脚本均设 1"
+    evidence:
+      recipes: ["recipes/GLM-5.3-Flash/ascend_a3_w8a8_memcache_pd/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh", "池化典配/mooncake_C8时延优先_standalone/03_d.sh"]
+      docs: ["官方文档/GLM5.3-Flash.md"]
+      source: "unknown（本地 cann 源码未核到，禁止猜）"
+  - name: "ASCEND_GLOBAL_RESOURCE_CONFIG"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "JSON：fabric_memory.max_capacity / comm_resource_config.protocol_desc(hccs:device)"
+    evidence:
+      recipes: ["recipes/GLM-5.3-Flash/ascend_a3_w8a8_memcache_pd/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/DeepSeek-V4-Flash.md"]
+      source: "unknown（本地 cann 源码未核到，禁止猜）"
+  - name: "ASCEND_LOCAL_COMM_RES"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "本机通信资源预占"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_deepinfer/preset.json"]
+      baselines: []
+      docs: ["官方文档/DeepSeek-V4.1-Flash.md"]
+      source: "unknown（本地 cann 源码未核到，禁止猜）"
+  - name: "ASCEND_LOCAL_COMM_RES_PATH"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/MiniMax-M3.1-Flash.md"]
+      source: "unknown（本地 cann 源码未核到，禁止猜）"
+  - name: "ASCEND_BUFFER_POOL"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: ""
+    evidence:
+      recipes: ["recipes/Qwen3.8-27B/ascend_950dt_4p1d/preset.json"]
+      baselines: []
+      docs: ["官方文档/Qwen3.8-27B.md"]
+      source: "unknown（本地 cann 源码未核到，禁止猜）"
+  - name: "ASCEND_CONNECT_TIMEOUT"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: ""
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Pro/ascend_a2_w4a8_multinode_dep/preset.json"]
+      baselines: []
+      docs: ["官方文档/DeepSeek-V4-Pro.md"]
+      source: "unknown（本地 cann 源码未核到，禁止猜）"
+  - name: "ASCEND_TRANSFER_TIMEOUT"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "池化典配 P/D 脚本均设 600000"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Pro/ascend_a2_w4a8_multinode_dep/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/DeepSeek-V4-Pro.md"]
+      source: "unknown（本地 cann 源码未核到，禁止猜）"
+  - name: "ASCEND_PROCESS_LOG_PATH"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/GLM5.2.md"]
+      source: "unknown（本地 cann 源码未核到，禁止猜）"
+  - name: "ASCEND_REPO"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现（镜像安装辅助变量）"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/Hy4.md"]
+      source: "unknown（本地 cann 源码未核到，禁止猜）"
+  - name: "ACL_OP_INIT_MODE"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: ""
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Pro/ascend_a2_w4a8_multinode_dep/preset.json"]
+      baselines: []
+      docs: ["官方文档/DeepSeek-V4-Pro.md"]
+      source: "unknown（本地 cann 源码未核到，禁止猜）"
+  - name: "PYTORCH_NPU_ALLOC_CONF"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典型值 expandable_segments:True；77/88 recipes 使用"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash-Vision-Exp/ascend_950dt_8x/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/DeepSeek-V4.1-Flash.md"]
+      source: "unknown（torch-npu 层 env，本地 cann 源码未核到，禁止猜）"
+  - name: "TASK_QUEUE_ENABLE"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "task-schedule 特性开关；28/88 recipes + 全部池化典配 P/D 脚本设 1"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash-Vision-Exp/ascend_950dt_8x/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/DeepSeek-V4.1-Flash.md"]
+      source: "unknown（vllm-ascend/torch-npu 层 env，本地 cann 源码未核到，禁止猜）"
+  - name: "CPU_AFFINITY_CONF"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "CPU 亲和性配置；3 recipes + 文档"
+    evidence:
+      recipes: ["recipes/GLM5.3/ascend_a2_w8a8c8_colocated/preset.json"]
+      baselines: []
+      docs: ["官方文档/Dots3-Note.md"]
+      source: "unknown（vllm-ascend 层 env，本地 cann 源码未核到，禁止猜）"
+  - name: "HCCL_BUFFSIZE"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "75/88 recipes 使用；池化典配 P=3072 / D=2048"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash-Vision-Exp/ascend_950dt_8x/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/DeepSeek-V4.1-Flash.md"]
+      source: "CANN 源码树/hccl（本地源码树仅 tests/examples 命中，src 未核到读取点，标注 unknown）"
+  - name: "HCCL_BUFFSIZE_EP"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: ""
+    evidence:
+      recipes: ["recipes/Qwen3.8-Flash-Next/ascend_910c_pd/preset.json"]
+      baselines: []
+      docs: ["官方文档/Qwen3.8-2.4T-A95B.md"]
+      source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"
+  - name: "HCCL_CONNECT_TIMEOUT"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "35/88 recipes 使用"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash/ascend_a3_w8a8_pd/preset.json"]
+      baselines: []
+      docs: ["官方文档/DeepSeek-V4.1-Flash.md"]
+      source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"
+  - name: "HCCL_EXEC_TIMEOUT"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "26/88 recipes 使用"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash/ascend_a3_w8a8_pd/preset.json"]
+      baselines: []
+      docs: ["官方文档/DeepSeek-V4.1-Flash.md"]
+      source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"
+  - name: "HCCL_TRANSFER_TIMEOUT"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅 1 recipe"
+    evidence:
+      recipes: ["recipes/GLM5.3/ascend_a3_w8a8c8_colocated/preset.json"]
+      baselines: []
+      docs: ["官方文档/GLM5.2.md"]
+      source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"
+  - name: "HCCL_RDMA_TIMEOUT"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/DeepSeek-V4-Pro.md"]
+      source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"
+  - name: "HCCL_DFS_CONFIG"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "DFS 特性配置 JSON"
+    evidence:
+      recipes: ["recipes/GLM5.3/ascend_950dt_w8a8c8_colocated/preset.json"]
+      baselines: []
+      docs: ["官方文档/GLM5.2.md"]
+      source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"
+  - name: "HCCL_ALGO"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: ""
+    evidence:
+      recipes: ["recipes/GLM-5.2/ascend_a5_w8a8c8_mxfp8_pd/preset.json"]
+      baselines: []
+      docs: ["官方文档/GLM5.2.md"]
+      source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"
+  - name: "HCCL_IF_IP"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "51/88 recipes 使用"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash/ascend_a3_w8a8_pd/preset.json"]
+      baselines: []
+      docs: ["官方文档/DeepSeek-V4.1-Flash.md"]
+      source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"
+  - name: "HCCL_IF_BASE_PORT"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: ""
+    evidence:
+      recipes: ["recipes/Kimi-K3.1-Pro/ascend_a3_w4a8_8p8d/preset.json"]
+      baselines: []
+      docs: ["官方文档/Kimi-K3.1-Pro.md"]
+      source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"
+  - name: "HCCL_SOCKET_IFNAME"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "48/88 recipes 使用"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash/ascend_a3_w8a8_pd/preset.json"]
+      baselines: []
+      docs: ["官方文档/DeepSeek-V4.1-Flash.md"]
+      source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"
+  - name: "HCCL_INTRA_ROCE_ENABLE"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "RoCE 组网跨机场景"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_a2_memcache_pool/preset.json"]
+      baselines: []
+      docs: ["官方文档/DeepSeek-V4.1-Flash.md"]
+      source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"
+  - name: "HCCL_INTRA_PCIE_ENABLE"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/Qwen3.8-2.4T-A95B.md"]
+      source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"
+  - name: "HCCL_NPU_SOCKET_PORT_RANGE"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "池化典配 P=30000-30100 / D=30200-30300，避免与 KV 端口冲突"
+    evidence:
+      recipes: ["recipes/GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/DeepSeek-V4-Pro.md"]
+      source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"
+  - name: "HCCL_HOST_SOCKET_PORT_RANGE"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: ""
+    evidence:
+      recipes: ["recipes/GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd/preset.json"]
+      baselines: []
+      docs: ["官方文档/DeepSeek-V4-Pro.md"]
+      source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"
+  - name: "HCCL_OP_EXPANSION_MODE"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典型值 AIV；61/88 recipes + 池化典配"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash-Vision-Exp/ascend_950dt_8x/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/DeepSeek-V4.1-Flash.md"]
+      source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"

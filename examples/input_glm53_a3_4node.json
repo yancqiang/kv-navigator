@@ -1,0 +1,13 @@
+{
+  "cluster": "glm53-a3-4n",
+  "server_type": "A3",
+  "nodes": [{"host": "192.0.2.10"}, {"host": "192.0.2.11"}, {"host": "192.0.2.12"}, {"host": "192.0.2.13"}],
+  "model": "GLM-5.3",
+  "weight_path": "/models/GLM-5.3",
+  "deploy_mode": "colocated",
+  "scene": "coding",
+  "backend": "memcache",
+  "level": 2,
+  "per_npu_dram_gb": 40,
+  "nic": "enp162s0f0"
+}

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KV Navigator · 选择界面方案</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--muted:#94a3b8;--brand:#3b82f6;--pass:#22c55e;--hover:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+h1{font-size:22px;margin:0 0 6px;font-weight:700}
+.sub{color:var(--muted);font-size:13px;margin:0 0 36px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,320px));gap:20px;max-width:1100px;width:100%}
+a{display:block;text-decoration:none;color:inherit}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px;transition:all .2s ease;cursor:pointer;position:relative;overflow:hidden}
+.card:hover{border-color:var(--hover);transform:translateY(-2px);box-shadow:0 8px 24px rgba(37,99,235,.15)}
+.card .icon{font-size:32px;margin-bottom:10px}
+.card h2{font-size:17px;margin:0 0 8px;font-weight:600}
+.card p{font-size:13px;color:var(--muted);margin:0 0 14px;line-height:1.5}
+.tag{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600;margin-right:6px}
+.tag.rec{background:rgba(59,130,246,.15);color:var(--brand)}
+.foot{color:var(--muted);font-size:12px;margin-top:32px;text-align:center}
+.foot a{color:var(--muted);display:inline}
+.foot a:hover{color:var(--txt)}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>KV Navigator <span style="color:var(--muted);font-size:14px;font-weight:400">选择界面方案</span></h1>
+<p class="sub">三个方案功能完全相同，只是交互方式不同。点击进入体验，选择器会记住你上次选的方案。</p>
+<div class="grid">
+  <a href="/a">
+    <div class="card">
+      <div class="icon">🧭</div>
+      <h2>A · 分步向导</h2>
+      <p>一步一步引导填写：基础设施 → 模型 → 高级设置 → 方案确认 → 下载三件套。适合第一次使用。</p>
+      <span class="tag rec">首次使用推荐</span>
+    </div>
+  </a>
+  <a href="/b">
+    <div class="card">
+      <div class="icon">⚡</div>
+      <h2>B · 智能单页</h2>
+      <p>左边填表单、右边实时看结果。输入变化 0.5 秒自动更新，不需要点"生成"。适合天天用的人。</p>
+      <span class="tag rec">快速操作</span>
+    </div>
+  </a>
+  <a href="/c">
+    <div class="card">
+      <div class="icon">🖥️</div>
+      <h2>C · 工作台</h2>
+      <p>三栏布局：左边集群和表单，中间 Tab 切换方案/脚本/验收/对比。适合管理多个部署任务的专业用户。</p>
+      <span class="tag rec">专业用户</span>
+    </div>
+  </a>
+</div>
+<p class="foot">三个方案共用同一套后端和内核，生成的部署脚本完全相同。</p>
+<script>
+// 记住上次选的方案：下次双击 exe 直接跳到上次选的
+const url=new URLSearchParams(location.search);
+const last=localStorage.getItem('kv_navigator_scheme');
+if(!url.has('stay')&&last&&['a','b','c'].includes(last)){location.href='/'+last;}
+document.querySelectorAll('.grid a').forEach(a=>{
+  a.addEventListener('click',()=>{const m=a.href.match(/\/([abc])$/);if(m)localStorage.setItem('kv_navigator_scheme',m[1]);});
+});
+</script>
+</body>
+</html>

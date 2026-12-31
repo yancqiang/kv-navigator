@@ -1,0 +1,1265 @@
+schema: version-matrix/1.0
+scope: kv-pool
+# versions 约定：
+# - baseline = mooncake 仓库（mooncake 上游@HEAD 760913b，无任何 tag）与 memcache 仓库
+#   （memcache 上游@HEAD e5a22fd，无任何 tag）的当前基线；
+# - v0.23.0 / v0.30.0 / v0.32.0rc1 / v0.34.0rc1 = vllm-ascend 上游 tag，仅用于 connector_name / connector_key；
+# - mooncake json 字段与 master flag：仓库无 tag，只有单基线（见各项 note）。
+# MemCache 依赖版本阈值（kvpool_envcheck rules.json）：memfabric-hybrid >= 1.3.0（DEP-MEMCACHE-001），
+# memcache-hybrid >= 1.3.0（DEP-MEMCACHE-002）；Mooncake：mooncake-transfer-engine-npu >= 0.3.11.post1
+# （A3 + HDK>=26.0.0 除外，DEP-MOONCAKE-001）、glibc >= 2.35（DEP-MOONCAKE-002）。
+versions: [baseline, v0.23.0, v0.30.0, v0.32.0rc1, v0.34.0rc1]
+params:
+  # ---------- MemCache：ock.mmc.* 配置键（mmc-local/mmc-meta.conf） ----------
+  - name: "ock.mmc.meta_service_url"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "MetaService 控制面地址；P 上跑，P/D 都指向 P"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-local-p.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.local_service.config_store_url"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "TcpConfigStore；P/D 必须同一个"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-local-p.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.local_service.protocol"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "语料典型值 device_sdma（大页要求见KV 卸载配置说明）"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-local-p.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.local_service.world_size"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "全局 rank 空间（典配=256），不是 NPU 数"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-local-p.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.local_service.dram.size"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "每 rank 贡献 DRAM；recipes 以字符串拼接形式出现（ock.mmc.local_service.+dram/hbm+.size）"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_a3_memcache_pool/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-local-p.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.local_service.max.dram.size"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "P/D 一致性上限（192GB），不是总池上限"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-local-p.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.local_service.hbm.size"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "recipes 以字符串拼接形式出现；典配=0GB"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_a3_memcache_pool/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-local-p.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.local_service.max.hbm.size"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/*.md（ock.mmc 键扫描命中）"]
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.local_service.storage.enabled"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "DRAM-only 必须 false；15 recipes + 典配"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_memcache_pcp8/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-local-p.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.local_service.hcom_url"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/*.md（ock.mmc 键扫描命中）"]
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.client.read_thread_pool.size"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配=8"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-local-p.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.client.write_thread_pool.size"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配=8"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-local-p.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.client.aggregate.io"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配=true"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-local-p.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.client.aggregate.num"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配=122"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-local-p.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.log_level"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配=info"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-local-p.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.log_output_target"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/*.md（ock.mmc 键扫描命中）"]
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.meta_service.config_store_url"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "MetaService 侧（mmc-meta.conf）"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-meta.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.meta_service.metrics_url"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "http://0.0.0.0:8000"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-meta.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.meta_service.storage.metadata_mode"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配值 aggregated；风险项：该键名未在 memcache 仓库 HEAD 中 grep 命中，仅 docs/zh/memcache_*_api.md 有 metadata_mode=aggregated/separated 语义说明（见 report 风险清单 R2）"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-meta.conf"]
+      docs: []
+      source: "unknown（memcache 仓库未核到该完整键名，语义旁证：memcache 上游@HEAD docs/zh/memcache_python_api.md）"
+  - name: "ock.mmc.meta.lease_ttl_ms"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配=10000"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-meta.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.meta.ha.enable"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现（MetaService 主备）"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/*.md（ock.mmc 键扫描命中）"]
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.evict_threshold_high"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配=90"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-meta.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.evict_threshold_low"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配=80"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-meta.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  - name: "ock.mmc.storage.prefetch.enabled"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配=false"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/configs/mmc-meta.conf"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd"
+  # ---------- MemCache：env + MetaService 启动 ----------
+  - name: "MMC_LOCAL_CONFIG_PATH"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "指向 mmc-local.conf；16 recipes + 典配"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd（MMC_LOCAL_CONFIG_PATH 命中）"
+  - name: "MMC_META_CONFIG_PATH"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "指向 mmc-meta.conf"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/01_meta.sh"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd（MMC_META_CONFIG_PATH 命中）"
+  - name: "MMC_LOCAL_SERVICE_ROLE"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配 P 侧 writer"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd（MMC_LOCAL_SERVICE_ROLE 命中，对应 ock.mmc.local_service.role）"
+  - name: "MMC_LOCAL_SERVICE_BACKEND_ID"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配=P 节点 IP"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd（MMC_LOCAL_SERVICE_BACKEND_ID 命中）"
+  - name: "MEMCACHE_HYBRID_HOME_PATH"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "/usr/local/memcache_hybrid/latest；配合 LD_LIBRARY_PATH 注入 lib"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/memcache_C8时延优先/01_meta.sh", "池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: []
+      source: "memcache 上游@HEAD e5a22fd（MEMCACHE_HYBRID_HOME_PATH 命中）"
+  # ---------- Mooncake：mooncake json 字段（MOONCAKE_CONFIG_PATH 指向的文件） ----------
+  - name: "metadata_server"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "语料值 P2PHANDSHAKE（standalone 用 master 地址）"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_mooncake_pool/preset.json"]
+      baselines: ["池化典配/mooncake_C8时延优先_standalone/configs/mooncake_P.json"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（mooncake-wheel/mooncake/mooncake_store_service.py:75，无 tag 单基线）"
+  - name: "protocol"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "语料值 ascend"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_mooncake_pool/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/configs/mooncake_v2.json"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（mooncake_store_service.py:78）"
+  - name: "master_server_address"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "standalone master 地址 <ip>:50099"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_mooncake_pool/preset.json"]
+      baselines: ["池化典配/mooncake_C8时延优先_standalone/configs/mooncake_P.json"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（mooncake_store_service.py:80）"
+  - name: "global_segment_size"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配 P=12.5GB / D=0GB"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_mooncake_pool/preset.json"]
+      baselines: ["池化典配/mooncake_C8时延优先_standalone/configs/mooncake_P.json"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（mooncake_store_service.py:76）"
+  - name: "local_buffer_size"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配 P=1GB / D=0GB"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_mooncake_pool/preset.json"]
+      baselines: ["池化典配/mooncake_C8时延优先_standalone/configs/mooncake_P.json"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（mooncake_store_service.py:77）"
+  - name: "mode"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "语料值 embedded（embedded 传输模式）；standalone 目录无此键"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/mooncake_C8时延优先/configs/mooncake_P.json"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（mooncake_store_service.py:288 data.get(\"mode\")）"
+  - name: "device_name"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "语料值空串"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_mooncake_pool/preset.json"]
+      baselines: []
+      docs: ["官方文档/*.md（device_name 命中 8 处）"]
+      source: "mooncake 上游@HEAD 760913b（mooncake_store_service.py:79）"
+  - name: "enable_ssd_offload"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "P 侧 SSD offload 开关；standalone 不设"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/mooncake_C8时延优先/configs/mooncake_P.json"]
+      docs: ["官方文档/DeepSeek-V4-Flash.md"]
+      source: "mooncake 上游@HEAD 760913b（docs/source/api-reference/python/mooncake-store.md:1085）"
+  - name: "enable_ssd_prefetch"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "SSD 预取开关"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/mooncake_C8时延优先/configs/mooncake_P.json"]
+      docs: ["官方文档/GLM5.3-Flash.md"]
+      source: "mooncake 上游@HEAD 760913b（mooncake-store/include/pyclient.h:619）"
+  - name: "ssd_offload_path"
+    kind: config_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "SSD offload 目录"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/mooncake_C8时延优先/configs/mooncake_P.json"]
+      docs: ["官方文档/DeepSeek-V4-Flash.md"]
+      source: "mooncake 上游@HEAD 760913b（mooncake-store/include/pyclient.h:342、docs mooncake-store.md:1086）"
+  # ---------- Mooncake：mooncake_master 启动 flag ----------
+  - name: "--rpc_address"
+    kind: master_flag
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配 0.0.0.0"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/mooncake_C8时延优先_standalone/01_master.sh"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（mooncake-store/src/master.cpp:205 DEFINE_string(rpc_address)）"
+  - name: "--rpc_port"
+    kind: master_flag
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配 50099；recipes 用 50088。注意同文件还有已弃用的 --port（deprecated, use rpc_port）"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_mooncake_pool/preset.json"]
+      baselines: ["池化典配/mooncake_C8时延优先_standalone/01_master.sh"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（master.cpp:203 DEFINE_int32(rpc_port)；:131 --port 标注 deprecated）"
+  - name: "--metrics_port"
+    kind: master_flag
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配 9003；recipes 用 19003"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_mooncake_pool/preset.json"]
+      baselines: ["池化典配/mooncake_C8时延优先_standalone/01_master.sh"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（master.cpp:139）"
+  - name: "--cluster_id"
+    kind: master_flag
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配 mooncake_c8_lat_standalone 等；客户端 etcd 发现用"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/mooncake_C8时延优先_standalone/01_master.sh"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（master.cpp:377）"
+  - name: "--eviction_high_watermark_ratio"
+    kind: master_flag
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配 0.85"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/mooncake_C8时延优先_standalone/01_master.sh"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（master.cpp:163）"
+  - name: "--eviction_ratio"
+    kind: master_flag
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配 0.1"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/mooncake_C8时延优先_standalone/01_master.sh"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（master.cpp:161）"
+  - name: "--default_kv_lease_ttl"
+    kind: master_flag
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "毫秒；典配 5000，recipes 300000（五分钟 layerwise 读租约）"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_mooncake_pool/preset.json"]
+      baselines: ["池化典配/mooncake_C8时延优先_standalone/01_master.sh"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（master.cpp:145）"
+  - name: "--put_start_release_timeout_sec"
+    kind: master_flag
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配 1800"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/mooncake_C8时延优先_standalone/01_master.sh"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（master.cpp:434）"
+  - name: "--client_ttl"
+    kind: master_flag
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "秒；典配 300"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/mooncake_C8时延优先_standalone/01_master.sh"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（master.cpp:350）"
+  - name: "--enable_metric_reporting"
+    kind: master_flag
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配 true"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/mooncake_C8时延优先_standalone/01_master.sh"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（master.cpp:136）"
+  - name: "--enable_offload"
+    kind: master_flag
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "SSD offload 部署用（mooncake_C8时延优先 非 standalone 目录）"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/mooncake_C8时延优先/01_master.sh"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（master.cpp:239）"
+  - name: "--offload_on_evict"
+    kind: master_flag
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: ""
+    evidence:
+      recipes: []
+      baselines: ["池化典配/mooncake_C8时延优先/01_master.sh"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（master.cpp:240）"
+  - name: "--enable_disk_eviction"
+    kind: master_flag
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: ""
+    evidence:
+      recipes: []
+      baselines: ["池化典配/mooncake_C8时延优先/01_master.sh"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（master.cpp:438）"
+  - name: "--offload_force_evict"
+    kind: master_flag
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/*.md（--offload_force_evict 命中 1 处）"]
+      source: "mooncake 上游@HEAD 760913b（master.cpp:242）"
+  # ---------- Mooncake/MC：env ----------
+  - name: "MOONCAKE_CONFIG_PATH"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "指向 mooncake json；1 recipe + 全部 mooncake 典配；MemCache 典配复用为 mooncake_v2.json"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_mooncake_pool/preset.json"]
+      baselines: ["池化典配/mooncake_C8时延优先_standalone/02_p.sh", "池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（docs vllm 集成文档使用；解析点未逐行核对）"
+  - name: "MC_TRANSFER_TIMEOUT"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "传输超时；典配 4 处 P/D 脚本"
+    evidence:
+      recipes: ["recipes/GLM5.3/ascend_a3_w8a8c8_memcache/preset.json"]
+      baselines: ["池化典配/mooncake_C8时延优先_standalone/02_p.sh"]
+      docs: []
+      source: "unknown（mooncake/vllm-ascend 仓库均未核到，禁止猜）"
+  - name: "MOONCAKE_OFFLOAD_TOTAL_SIZE_LIMIT_BYTES"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配 26843545600（25GiB/worker×16）"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/mooncake_C8时延优先/02_p.sh"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（docs/source/deployment/object-storage-offload.md）"
+  - name: "MOONCAKE_OFFLOAD_BUCKET_MAX_TOTAL_SIZE"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配 26843545600"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/mooncake_C8时延优先/02_p.sh"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（docs/source/deployment/ssd/ssd-offload.md）"
+  - name: "MOONCAKE_OFFLOAD_BUCKET_EVICTION_POLICY"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/*.md（16 处）"]
+      source: "mooncake 上游@HEAD 760913b（docs/source/deployment/ssd/ssd-offload.md）"
+  - name: "MOONCAKE_OFFLOAD_LOCAL_BUFFER_SIZE_BYTES"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/*.md（14 处）"]
+      source: "mooncake 上游@HEAD 760913b（docs/source/deployment/ssd/ssd-offload.md）"
+  - name: "MOONCAKE_OFFLOAD_STORAGE_BACKEND_DESCRIPTOR"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "典配 bucket_storage_backend"
+    evidence:
+      recipes: []
+      baselines: ["池化典配/mooncake_C8时延优先/02_p.sh"]
+      docs: []
+      source: "mooncake 上游@HEAD 760913b（docs/source/api-reference/python/mooncake-store.md）"
+  - name: "MOONCAKE_OFFLOAD_FILE_STORAGE_PATH"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/*.md（2 处）"]
+      source: "mooncake 上游@HEAD 760913b（docs/source/api-reference/python/mooncake-store.md）"
+  - name: "MOONCAKE_LIB_DIRS"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "注入 LD_LIBRARY_PATH；仅官方文档语料出现"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/*.md（32 处）"]
+      source: "unknown（mooncake 仓库未核到，禁止猜）"
+  - name: "MOONCAKE_MASTER_IP"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/*.md（12 处）"]
+      source: "unknown（mooncake 仓库未核到，禁止猜）"
+  - name: "MOONCAKE_MASTER"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/*.md（7 处）"]
+      source: "unknown（mooncake 仓库未核到；.github/workflows/ci.yml 有同名但语义无关，禁止猜）"
+  - name: "MOONCAKE_CONFIG_DIR"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/*.md（9 处）"]
+      source: "unknown（mooncake 仓库未核到，禁止猜）"
+  - name: "MOONCAKE_GLOBAL_SEGMENT_SIZE"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现（json 字段同名 env 形式）"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/*.md（9 处）"]
+      source: "mooncake 上游@HEAD 760913b（docs/source/deployment/integrations/sglang/hicache-integration-v1.md）"
+  - name: "MOONCAKE_SSD_PATH"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/*.md（2 处）"]
+      source: "unknown（mooncake 仓库未核到，禁止猜）"
+  - name: "MOONCAKE_TORCH_AND_TORCH_NPU_LIBRARY_DIRECTORIES"
+    kind: env
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅官方文档语料出现（1 处）"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/*.md（1 处）"]
+      source: "unknown（mooncake 仓库未核到，禁止猜）"
+  # ---------- 连接器名称（kv_connector 取值；版本按 vllm-ascend tag） ----------
+  - name: "MultiConnector"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "四 tag 均以 AscendMultiConnector 覆盖上游注册；典配 P/D 均以其组合 MooncakeConnectorV2 + AscendStoreConnector"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash/ascend_a3_w8a8_pd/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/*.md（50 处）"]
+      source: "vllm-ascend 上游 vllm_ascend/distributed/kv_transfer/__init__.py（四个 tag 均注册）"
+  - name: "MooncakeConnectorV1"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "映射 kv_p2p/mooncake_connector.MooncakeConnector"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: ["官方文档/*.md"]
+      source: "vllm-ascend 上游 kv_transfer/__init__.py（四 tag 均注册）"
+  - name: "MooncakeConnectorV2"
+    kind: connector_key
+    versions: {v0.23.0: absent, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "v0.23.0 无；v0.30.0/v0.32.0rc1 映射 kv_p2p/mooncake/connector.MooncakeConnector；v0.34.0rc1 改映射 mooncake_sfa/connector.MooncakeSFACompatibleConnector（实现类更换，配置名保留）"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash/ascend_a3_w8a8_pd/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/*.md"]
+      source: "vllm-ascend 上游 kv_transfer/__init__.py：v0.30.0:144、v0.32.0rc1:316、v0.34.0rc1:498（mooncake_sfa）"
+  - name: "MooncakeHybridConnector"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: ""
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash/ascend_a3_w8a8_pd/preset.json"]
+      baselines: []
+      docs: ["官方文档/*.md（14 处）"]
+      source: "vllm-ascend 上游 kv_transfer/__init__.py（四 tag 均注册）"
+  - name: "AscendStoreConnector"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "KV 池化入口；另有别名 MooncakeConnectorStoreV1 同实现"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/*.md（44+16 处）"]
+      source: "vllm-ascend 上游 kv_pool/ascend_store/ascend_store_connector.py + kv_transfer/__init__.py（四 tag 均注册）"
+  - name: "PreemptOffloadConnector"
+    kind: connector_key
+    versions: {v0.23.0: absent, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "v0.23.0 未注册（该 tag 仅有 RecomputeCPUOffloadConnector/SimpleCPUOffloadConnector 覆盖）"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache/preset.json"]
+      baselines: []
+      docs: ["官方文档/*.md（2 处）"]
+      source: "vllm-ascend 上游 kv_transfer/__init__.py：v0.30.0:214 注册，v0.23.0 无"
+  - name: "HiSparseConnector"
+    kind: connector_key
+    versions: {v0.23.0: absent, v0.30.0: absent, v0.32.0rc1: absent, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "仅 v0.34.0rc1 注册（条件注册：上游存在 HiSparseConnector 时覆盖）"
+    evidence:
+      recipes: ["recipes/GLM5.3/ascend_950dt_w8a8c8_memcache_1m/preset.json"]
+      baselines: []
+      docs: []
+      source: "vllm-ascend 上游 v0.34.0rc1 kv_transfer/__init__.py:483（前三 tag 无）"
+  # ---------- kv-transfer-config 顶层/嵌套键（版本按 vllm-ascend tag；上游字段标注） ----------
+  - name: "kv_connector"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "上游 vLLM KVTransferConfig 字段"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash/ascend_a3_w8a8_pd/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/*.md"]
+      source: "上游 vLLM 字段；vllm-ascend 侧注册表 kv_transfer/__init__.py（四 tag）"
+  - name: "kv_role"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "kv_producer / kv_consumer"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash/ascend_a3_w8a8_pd/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/*.md"]
+      source: "上游 vLLM 字段；vllm-ascend 各连接器读取（四 tag）"
+  - name: "kv_connector_extra_config"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "嵌套结构；MultiConnector 下为 connectors 列表，列表项再各自带 kv_connector/kv_role/kv_connector_extra_config"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash/ascend_a3_w8a8_pd/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/*.md"]
+      source: "上游 vLLM 字段；vllm-ascend 读取点覆盖四 tag"
+  - name: "connectors"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "MultiConnector 的子连接器列表键；典配与 19 recipes 使用"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/*.md（66 处）"]
+      source: "vllm-ascend 上游 ascend_multi_connector.py（四 tag 均存在该文件与解析）"
+  - name: "kv_port"
+    kind: connector_key
+    versions: {v0.23.0: unknown, v0.30.0: unknown, v0.32.0rc1: unknown, v0.34.0rc1: unknown}
+    renamed_to: null
+    replaced_by: null
+    note: "上游 vLLM KVTransferConfig 字段（vllm-ascend 源码不读取）；典配 P=18080 / D=18081；46 recipes 使用。语料证据充分但版本维度未对上游仓库核对"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash/ascend_a3_w8a8_pd/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/*.md（218 处）"]
+      source: "unknown（上游 vLLM 字段，本地无上游仓库可核）"
+  - name: "kv_connector_module_path"
+    kind: connector_key
+    versions: {baseline: present}
+    renamed_to: null
+    replaced_by: null
+    note: "上游 vLLM KVTransferConfig 字段；仅 1 recipe 使用（GLM5.3 memcache_1m）"
+    evidence:
+      recipes: ["recipes/GLM5.3/ascend_950dt_w8a8c8_memcache_1m/preset.json"]
+      baselines: []
+      docs: []
+      source: "unknown（上游 vLLM 字段，本地无上游仓库可核）"
+  - name: "engine_id"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "mooncake 连接器族读取；28 recipes"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash/ascend_a3_w8a8_pd/preset.json"]
+      baselines: []
+      docs: ["官方文档/*.md（68 处）"]
+      source: "vllm-ascend 上游 kv_p2p/mooncake_connector.py 等（四 tag 均有 engine_id 引用）"
+  - name: "kv_load_failure_policy"
+    kind: connector_key
+    versions: {v0.23.0: absent, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "v0.34.0rc1 mooncake_sfa/config.py 要求 SFA consumer 必须 'fail'"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache/preset.json"]
+      baselines: []
+      docs: ["官方文档/*.md（16 处）"]
+      source: "vllm-ascend 上游 v0.34.0rc1 mooncake_sfa/config.py:41、mooncake/pull_scheduler.py:724、platform.py:1397（v0.23.0 无命中）"
+  # ---------- MooncakeConnectorV2 / mooncake 连接器族 inner extra_config ----------
+  - name: "use_layerwise"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "layerwise 传输开关；AscendStore 与 Mooncake 连接器均读"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/*.md（54 处）"]
+      source: "vllm-ascend 上游 ascend_store_connector.py / mooncake_sfa/connector.py:38（四 tag）"
+  - name: "use_ascend_direct"
+    kind: connector_key
+    versions: {v0.23.0: unknown, v0.30.0: unknown, v0.32.0rc1: unknown, v0.34.0rc1: unknown}
+    renamed_to: null
+    replaced_by: null
+    note: "风险项：四个 tag 的 vllm_ascend 源码均未命中（仅 docs/recipes/examples/baselines 出现），疑似由 Mooncake NPU 客户端层消费；典配值 false；禁止猜语义（见 report 风险清单 R3）"
+    evidence:
+      recipes: ["recipes/GLM-5.2/ascend_a2_w8a8c8_pd/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/GLM5.2.md", "官方文档/GLM5.3-Flash.md"]
+      source: "unknown（vllm-ascend 四 tag 均未核到读取点）"
+  - name: "prefill"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "P 侧并行拓扑声明 {dp_size, tp_size, pp_size, pcp_size, dcp_size}"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash/ascend_a3_w8a8_pd/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/*.md（164 处）"]
+      source: "vllm-ascend 上游 kv_p2p/mooncake_connector.py:2068(v0.23.0)/:2271(v0.34.0rc1) get_from_extra_config(\"prefill\")"
+  - name: "decode"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "D 侧并行拓扑声明"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash/ascend_a3_w8a8_pd/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/*.md（165 处）"]
+      source: "vllm-ascend 上游 mooncake_connector.py:2281(v0.34.0rc1) get_from_extra_config(\"decode\")"
+  - name: "dp_size"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "prefill/decode 的子键"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash/ascend_a3_w8a8_pd/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/*.md（325 处）"]
+      source: "vllm-ascend 上游 分布式源码四 tag 均大量引用（24-27 处/版本）"
+  - name: "tp_size"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "prefill/decode 的子键"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash/ascend_a3_w8a8_pd/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/*.md（325 处）"]
+      source: "vllm-ascend 上游 四 tag 均引用（292-568 处/版本）"
+  - name: "pp_size"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "prefill/decode 的子键"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4-Flash/ascend_a3_w8a8_pd/preset.json"]
+      baselines: []
+      docs: ["官方文档/*.md（170 处）"]
+      source: "vllm-ascend 上游 四 tag 均引用（82-197 处/版本）"
+  - name: "pcp_size"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "prefill/decode 的子键；典配 prefill.pcp_size=16"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_deepinfer/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/*.md（76 处）"]
+      source: "vllm-ascend 上游 四 tag 均引用（85-246 处/版本）"
+  - name: "dcp_size"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "prefill/decode 的子键；DP 容器并行"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_deepinfer/preset.json"]
+      baselines: []
+      docs: ["官方文档/*.md（30 处）"]
+      source: "vllm-ascend 上游 四 tag 均引用（109-284 处/版本）"
+  - name: "transfer_backend"
+    kind: connector_key
+    versions: {v0.23.0: absent, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "mooncake 连接器族传输后端（v0.30.0 起）"
+    evidence:
+      recipes: ["recipes/GLM-5.3-Flash/ascend_a3_w8a8_memcache_pd/preset.json"]
+      baselines: []
+      docs: []
+      source: "vllm-ascend 上游 mooncake/connector.py / ascend_multi_connector.py / ec cpu/worker.py（v0.23.0 无命中，v0.30.0+ 有）"
+  - name: "pull_transfer_mode"
+    kind: connector_key
+    versions: {v0.23.0: absent, v0.30.0: absent, v0.32.0rc1: absent, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "MooncakePullConnector 的拉取模式（request/batch）"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_a2_memcache_pool/preset.json"]
+      baselines: []
+      docs: ["官方文档/DeepSeek-V4.1-Flash.md"]
+      source: "vllm-ascend 上游 v0.34.0rc1 kv_p2p/mooncake/pull_worker.py:98,170"
+  - name: "transfer_max_workers"
+    kind: connector_key
+    versions: {v0.23.0: absent, v0.30.0: absent, v0.32.0rc1: absent, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "传输并发 worker 数"
+    evidence:
+      recipes: ["recipes/Kimi-K3.1-Pro/ascend_a3_w4a8_8p8d/preset.json"]
+      baselines: []
+      docs: []
+      source: "vllm-ascend 上游 v0.34.0rc1（5 处命中；前三 tag 无）"
+  - name: "kv_buffer_device"
+    kind: connector_key
+    versions: {v0.23.0: unknown, v0.30.0: unknown, v0.32.0rc1: unknown, v0.34.0rc1: unknown}
+    renamed_to: null
+    replaced_by: null
+    note: "风险项：vllm_ascend 源码四 tag 均无（仅 tutorials/recipes 出现，HiSparse/Hi4/MiniMax/Qwen 教程用），疑似 HiSparseConnector 或上游层读取；见 report 风险清单 R4"
+    evidence:
+      recipes: ["recipes/Qwen3.8-27B/ascend_950dt_4p1d/preset.json"]
+      baselines: []
+      docs: ["官方文档/Hy4.md", "官方文档/MiniMax-M3.md"]
+      source: "unknown（vllm-ascend 四 tag 均未核到读取点）"
+  - name: "memfabric_transfer_protocol"
+    kind: connector_key
+    versions: {v0.23.0: absent, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "MemFabric 传输协议选择"
+    evidence:
+      recipes: ["recipes/GLM-5.3-Flash/ascend_a3_w8a8_memcache_pd/preset.json"]
+      baselines: []
+      docs: []
+      source: "vllm-ascend 上游 v0.30.0+ kv_p2p/mooncake/transport.py、utils/memfabric_transfer_engine.py（v0.23.0 无）"
+  - name: "pp_layer_partition"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "PP 层切分；mooncake 连接器族 + ascend_store 读取"
+    evidence:
+      recipes: ["recipes/GLM-5.2/ascend_a2_w8a8c8_pd/preset.json"]
+      baselines: []
+      docs: ["官方文档/*.md（58 处）"]
+      source: "vllm-ascend 上游 四 tag 均命中（9-10 处/版本：mooncake_connector/mooncake_hybrid/ascend_store pool_worker）"
+  # ---------- AscendStoreConnector inner extra_config ----------
+  - name: "backend"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "memcache | mooncake（默认 mooncake）；17 recipes"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/*.md（61 处）"]
+      source: "vllm-ascend 上游 ascend_store_connector.py:90(v0.23.0)/:116(v0.30.0)/:132(v0.32.0rc1)/:185(v0.34.0rc1)"
+  - name: "lookup_rpc_port"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "P=0 / D=1（0=自身不监听 lookup RPC，由对端发起点查）；典配与 16 recipes"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/*.md（53 处）"]
+      source: "vllm-ascend 上游 四 tag 均命中（pool_scheduler/lookup_key：4 处/版本）"
+  - name: "enable_lookup"
+    kind: connector_key
+    versions: {v0.23.0: absent, v0.30.0: absent, v0.32.0rc1: absent, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: "consumer_is_to_load"
+    note: "v0.34.0rc1 由 consumer_is_to_load 改名而来；仅 v0.34.0rc1 读取"
+    evidence:
+      recipes: ["recipes/GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd/preset.json"]
+      baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
+      docs: ["官方文档/*.md（4 处）"]
+      source: "vllm-ascend 上游 v0.34.0rc1 ascend_store_connector.py:181 \"consumer_is_to_load has been replaced by enable_lookup\""
+  - name: "save_decode_cache"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "D 侧落盘解码 KV；layerwise 路径不支持（v0.32.0rc1+ 显式校验）"
+    evidence:
+      recipes: ["recipes/DeepSeek-V4.1-Flash/ascend_a2_memcache_pool/preset.json"]
+      baselines: ["池化典配/mooncake_C8时延优先_standalone/03_d.sh"]
+      docs: ["官方文档/*.md（1 处）"]
+      source: "vllm-ascend 上游 v0.23.0 pool_scheduler.py:96 / v0.32.0rc1 ascend_store_connector.py:136 / v0.34.0rc1 ascend_store_connector.py:183"
+  - name: "consumer_is_to_put"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: absent}
+    renamed_to: null
+    replaced_by: "save_decode_cache"
+    note: "v0.34.0rc1 显式报错 \"consumer_is_to_put has been replaced by save_decode_cache\"，旧配置在 v0.34.0rc1 直接抛 ValueError"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: []
+      source: "vllm-ascend 上游 v0.34.0rc1 ascend_store_connector.py:179；v0.23.0-v0.32.0rc1 均读取"
+  - name: "consumer_is_to_load"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: absent}
+    renamed_to: null
+    replaced_by: "enable_lookup"
+    note: "v0.34.0rc1 报错 \"consumer_is_to_load has been replaced by enable_lookup\""
+    evidence:
+      recipes: []
+      baselines: []
+      docs: []
+      source: "vllm-ascend 上游 v0.34.0rc1 ascend_store_connector.py:181；v0.23.0-v0.32.0rc1 pool_scheduler 读取"
+  - name: "memcache_dp_init_barrier"
+    kind: connector_key
+    versions: {v0.23.0: absent, v0.30.0: present, v0.32.0rc1: absent, v0.34.0rc1: absent}
+    renamed_to: null
+    replaced_by: null
+    note: "仅 v0.30.0 读取（memcache DP 初始化屏障，默认 true），后续 tag 移除；语料未使用"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: []
+      source: "vllm-ascend 上游 v0.30.0 ascend_store_connector.py:115、backend/memcache_backend.py"
+  - name: "load_async"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "异步加载开关；affects requires_mamba_state_copy_after_load"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: []
+      source: "vllm-ascend 上游 ascend_multi_connector.py + ascend_store_connector.py（四 tag）"
+  - name: "discard_partial_chunks"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "默认 true；语料未显式使用（源码默认值）"
+    evidence:
+      recipes: []
+      baselines: []
+      docs: []
+      source: "vllm-ascend 上游 config_data/pool_scheduler（四 tag）"
+  # ---------- layerwise / 其他连接器键 ----------
+  - name: "layerwise_prefetch_layers"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "layerwise 预取层数"
+    evidence:
+      recipes: ["recipes/GLM5.3/ascend_950dt_w8a8c8_memcache/preset.json"]
+      baselines: []
+      docs: ["官方文档/*.md（5 处）"]
+      source: "vllm-ascend 上游 ascend_store/layerwise/pool_worker.py + layerwise_cache_layout.py（四 tag；v0.23.0 1 处）"
+  - name: "layerwise_independent_layers"
+    kind: connector_key
+    versions: {v0.23.0: absent, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "独立缓冲层（默认 [0]，all=禁用跨层复用）"
+    evidence:
+      recipes: ["recipes/GLM5.3/ascend_950dt_w8a8c8_memcache_1m/preset.json"]
+      baselines: []
+      docs: []
+      source: "vllm-ascend 上游 v0.30.0+（v0.23.0 无命中）；v0.34.0rc1 docs layerwise_and_sparse_kv_cache_offloading"
+  - name: "layerwise_num_shared_buffers"
+    kind: connector_key
+    versions: {v0.23.0: absent, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "共享缓冲数（默认=cache 层数）"
+    evidence:
+      recipes: ["recipes/GLM5.3/ascend_950dt_w8a8c8_memcache_1m/preset.json"]
+      baselines: []
+      docs: []
+      source: "vllm-ascend 上游 v0.30.0+（v0.23.0 无命中）"
+  - name: "use_scheduler_lookup"
+    kind: connector_key
+    versions: {v0.23.0: absent, v0.30.0: absent, v0.32.0rc1: absent, v0.34.0rc1: absent}
+    renamed_to: null
+    replaced_by: null
+    note: "四个 tag 均无；main HEAD(d74134525) 的 ascend_store/layerwise/pool_scheduler.py:89-99 读取——晚于 v0.34.0rc1 的新键；语料 1 recipe 使用（见 report 风险清单 R5）"
+    evidence:
+      recipes: ["recipes/GLM5.3/ascend_950dt_w8a8c8_memcache/preset.json"]
+      baselines: []
+      docs: []
+      source: "vllm-ascend 上游 main@d74134525 layerwise/pool_scheduler.py:89（四 tag 无）"
+  - name: "cpu_bytes_to_use_per_rank"
+    kind: connector_key
+    versions: {v0.23.0: present, v0.30.0: present, v0.32.0rc1: present, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "CPU offload 每 rank 配额（PreemptOffloadConnector 等）"
+    evidence:
+      recipes: ["recipes/Kimi-K3.1-Pro/ascend_a3_w4a8_8p8d/preset.json"]
+      baselines: []
+      docs: ["官方文档/*.md（1 处）"]
+      source: "vllm-ascend 上游 kv_pool/kv_offload/preempt_offload/preempt_offload_connector.py（四 tag）"
+  - name: "host_pool_gib"
+    kind: connector_key
+    versions: {v0.23.0: absent, v0.30.0: absent, v0.32.0rc1: absent, v0.34.0rc1: present}
+    renamed_to: null
+    replaced_by: null
+    note: "HiSparseConnector 主机池 GiB（PCP>1 时按 worker 预算）"
+    evidence:
+      recipes: ["recipes/GLM5.3/ascend_950dt_w8a8c8_memcache_1m/preset.json"]
+      baselines: []
+      docs: []
+      source: "vllm-ascend 上游 v0.34.0rc1 docs/source/user_guide/feature_guide/hisparse.md:168 + tests（前三 tag 无）"

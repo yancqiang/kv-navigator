@@ -1,0 +1,25 @@
+#!/bin/bash
+# Mooncake master（单实例，只在第一台 Prefill 节点的容器里执行；plan.master_ha=false 时使用）。
+# 单 master 是单点：master 所在节点故障时池不可用，直到重新启动。
+set -euo pipefail
+POOL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$POOL_DIR/00_vars.sh"
+: "${NODE_IP:?请先 export NODE_IP=<本机业务IP>（run_node<N>.sh 会自动设置）}"
+if [ -f /usr/local/Ascend/ascend-toolkit/set_env.sh ]; then
+  source /usr/local/Ascend/ascend-toolkit/set_env.sh
+fi
+unset https_proxy http_proxy || true
+
+MASTER_BIN="$(command -v mooncake_master || true)"
+if [ -z "$MASTER_BIN" ]; then
+  MASTER_BIN="$(python3 -c 'import mooncake, os; print(os.path.join(os.path.dirname(mooncake.__file__), "mooncake_master"))' 2>/dev/null || true)"
+fi
+[ -n "$MASTER_BIN" ] || { echo "[BLOCK] 镜像内未找到 mooncake_master"; exit 1; }
+
+mkdir -p "$POOL_DIR/logs"
+echo "[..] master(单实例) 启动：rpc $NODE_IP:$PORT_MASTER_RPC  cluster $CLUSTER_ID"
+exec "$MASTER_BIN" \
+  --rpc_address="$NODE_IP" \
+  --rpc_port="$PORT_MASTER_RPC" \
+  --metrics_port="$PORT_MASTER_METRICS" \
+{{FLAGS}}

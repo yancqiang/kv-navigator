@@ -1,0 +1,344 @@
+schema: rules/1.0
+sources:
+  guide:
+    file: 推理服务KV参数完整配置指导书.docx
+    path: 官方配置指导书
+    version: V3.0 2026 年 12 月
+    sha256: da88ecc3630accbd4081d99916b64e09a9c4e67994eaf33f90c1a4fe27974882
+  manual:
+    file: 推理服务KV与吞吐调参指导手册.docx
+    path: 官方调参手册
+    version: V3.0 2026 年 12 月
+    sha256: 3b0d9180e4abaabaa6d089eaf1f6133b7e3b9ad535080c9edb6fc9c43cf40685
+locked_prerequisites:
+- 模型名称与架构（层数、注意力类型、KV 头数、精度档）
+- 推理引擎名称与版本
+- AI 硬件与单卡显存
+- 站点网络规划（是否 PD 分离与 P:D 配比）
+- 前缀缓存已启用
+- 两级 DRAM 与三级 SSD 缓存已部署
+restart_levels:
+- level: 一级
+  restart: 底座
+  restart_object: 底座进程，引擎不动
+  params:
+  - --eviction_ratio
+  - --eviction_high_watermark_ratio
+  - --default_kv_lease_ttl
+  - Memcache 池水位 70/60
+- level: 二级
+  restart: 引擎
+  restart_object: vLLM 进程
+  params:
+  - --max-num-seqs
+  - --max-num-batched-tokens
+  - --kv-cache-dtype
+  - --attention_config.indexer_kv_dtype
+  - --block-size
+  - --speculative-config
+  - --enable-chunked-prefill
+  - --async-scheduling
+  - --compilation-config
+  - use_layerwise
+- level: 三级
+  restart: 改部署
+  restart_object: 进程编排与启动脚本
+  params:
+  - --prefill-context-parallel-size
+  - --decode-context-parallel-size
+  - --cp-kv-cache-interleave-size
+  - kv_connector
+  - kv_role
+  - 连接器内 dp_size/tp_size
+not_a_knob:
+- 模型架构
+- PD 配比
+- --enable-prefix-caching 开关本身
+- 水位 0.90→0.91
+actions:
+- order: 1
+  name: 并发批规模
+  benefit: 吞吐
+  params:
+  - --max-num-seqs
+  - --max-num-batched-tokens
+  param_ids:
+  - 甲-2
+  - 甲-4
+  algorithm: --max-num-seqs = min(0.90~0.95 × ⌊S/occ⌋, G)；--max-num-batched-tokens 按档 4096/8192/16384/32768
+  precondition: 只在“池子够但利用率低”时启用。判据：块利用率低于 60%，而抢占数为 0
+  stop_condition: 抢占数 > 0 或 TPOT P99 恶化 > 10%
+  fallback: 抬批预算后 TPOT 的 P99 恶化超过 10% 即回退一档；抢占数出现即下调并发
+  restart: 引擎
+  section: §3 表3.1 第1行；§4.1
+- order: 2
+  name: KV 精度压缩
+  benefit: 吞吐、TPOT
+  params:
+  - --kv-cache-dtype
+  - --attention_config.indexer_kv_dtype
+  param_ids:
+  - 乙-1
+  - 乙-2
+  algorithm: 两参数同档：A2 → int8；A3/A5/950DT → fp8；改后并发按新 occ 重算
+  precondition: 当“容量不够”或“TPOT 被带宽卡住”时优先启用；两者常常同时成立
+  stop_condition: 答案一致率下降 > 2%
+  fallback: 下降超过 2% 即回退；卡型不支持时不要硬配，会静默降级为 bf16
+  restart: 引擎
+  section: §3 表3.1 第2行；§4.2
+- order: 3
+  name: 投机解码
+  benefit: TPOT、decode 吞吐
+  params:
+  - --speculative-config
+  - --enforce-eager
+  - --compilation-config
+  param_ids:
+  - 己-3
+  - 己-4
+  - 己-5
+  algorithm: method 按模型（dspark / deepseek_mtp），num_speculative_tokens 取 3 或 5；单序列 ×(1+n) 后重算并发
+  precondition: decode 密集、TPOT 不达标、且容量有余量
+  stop_condition: 抢占数由 0 变正
+  fallback: 抢占数从零变正即下调 n；TPOT 达标后不再加 n，改为调批规模
+  restart: 引擎
+  section: §3 表3.1 第3行；§4.3
+- order: 4
+  name: 卸载搬运内部旋钮
+  benefit: 受限场景吞吐、命中率
+  params:
+  - local_buffer_size
+  - MOONCAKE_OFFLOAD_LOCAL_BUFFER_SIZE_BYTES
+  - --eviction_ratio
+  - --default_kv_lease_ttl
+  - --offload_on_evict
+  - --eviction_high_watermark_ratio
+  param_ids:
+  - 庚-13
+  - 丙-5
+  - 丙-7
+  - 庚-7
+  - 丙-6
+  algorithm: buffer = 并发×块×2；ratio = r×T/B（0.02~0.10）；ttl = P90×1.5；offload_on_evict=true
+  precondition: 三级缓存已启用但有效吞吐上不去、回捞比高、或换出比高
+  stop_condition: 换出比 < 5% 或回捞比 > 10%
+  fallback: 换出比低于 5% 就不要再加缓冲；回捞比高于 10% 先查回热与租约，而不是加盘
+  restart: 底座
+  section: §3 表3.1 第4行；§4.4
+- order: 5
+  name: 逐层卸载
+  benefit: 长上下文吞吐
+  params:
+  - use_layerwise
+  - layerwise_prefetch_layers
+  param_ids:
+  - 丁-6
+  - 丁-7
+  algorithm: P 侧 use_layerwise=true，预取深度 = ⌈搬运/单层计算⌉，下限 3；仅 > 128K
+  precondition: 长上下文装不下、且已经走两级以上缓存；仅 > 128K 且并发高
+  stop_condition: TTFT 恶化且吞吐不升
+  fallback: TTFT 明显恶化且吞吐不升即降深度或只在长请求上启用；≤128K 一律关
+  restart: 引擎
+  section: §3 表3.1 第5行；§4.5
+- order: 6
+  name: 预填序列并行
+  benefit: TTFT
+  params:
+  - --prefill-context-parallel-size
+  - --cp-kv-cache-interleave-size
+  param_ids:
+  - 戊-5
+  - 戊-7
+  algorithm: k = ⌈TTFT实测/目标⌉ 取 2 的幂且 ≤ 8，须 TP×DP×PCP = 卡数；interleave = block 或 2×block；仅 > 64K
+  precondition: 仅输入 > 64K 且 TTFT 不达标
+  stop_condition: 4→8 改善 < 15%
+  fallback: 4 抬到 8 改善不足 15% 即停在 4；短序列开启属负收益
+  restart: 改部署
+  section: §3 表3.1 第6行；§4.6
+- order: 7
+  name: 切片预填 + 异步调度
+  benefit: TTFT、TPOT 稳定
+  params:
+  - --enable-chunked-prefill
+  - --async-scheduling
+  - --compilation-config
+  param_ids:
+  - 己-1
+  - 己-2
+  - 己-5
+  algorithm: 三项同开：chunked + async + cudagraph_mode=FULL_DECODE_ONLY；批预算按档
+  precondition: 长 prompt 与短请求混流、时延抖动大
+  stop_condition: TPOT P99 或 TTFT P99 未收敛
+  fallback: 未收敛即调批预算；与 --enforce-eager 同配会失效，二者只能留一个
+  restart: 引擎
+  section: §3 表3.1 第7行；§4.7
+- order: 8
+  name: 解码序列并行
+  benefit: TPOT（超长）
+  params:
+  - --decode-context-parallel-size
+  param_ids:
+  - 戊-6
+  algorithm: 仅 > 128K 且 TPOT 不达标：8（950DT）/ 16（A3）；256K 官方样例仍取 1
+  precondition: 超长上下文、TPOT 已被精度与投机压过一轮仍不达标；仅 > 128K
+  stop_condition: 改善 < 10%
+  fallback: 改善不足 10% 即关闭（跨卡同步抬抖动）
+  restart: 改部署
+  section: §3 表3.1 第8行；§4.8
+- order: 9
+  name: 块大小与前缀粒度
+  benefit: 命中率、吞吐
+  params:
+  - --block-size
+  param_ids:
+  - 丙-1
+  algorithm: 命中率 < 30% 且短前缀 → 32；通用 128K → 128；块数 > 400 万 → 768；与 interleave 对齐
+  precondition: 命中率低、或块表过大时
+  stop_condition: 命中率与块数不同向
+  fallback: 不同向即回退；改它必须同时复核命中率、块表、搬运粒度三项
+  restart: 引擎
+  section: §3 表3.1 第9行；§4.9
+- order: 10
+  name: 稀疏注意力（专项）
+  benefit: 专项长文
+  params:
+  - features.hisparse
+  - HiSparseConnector
+  param_ids:
+  - 丁-12
+  algorithm: 仅超长且注意力集中时 true；须专项验证，不进默认
+  precondition: 只在专项验证立项时
+  stop_condition: 精度或吞吐任一未验证通过
+  fallback: 即回退；不得作为通用优化项写进交付配置
+  restart: null
+  section: §3 表3.1 第10行；§4.10
+  note: restart：手册未说明该项的重启对象。
+- order: 11
+  name: 驱逐与租约微调
+  benefit: 命中率（小幅）
+  params:
+  - --eviction_ratio
+  - --eviction_high_watermark_ratio
+  - --default_kv_lease_ttl
+  param_ids:
+  - 丙-5
+  - 丙-6
+  - 丙-7
+  algorithm: ratio = r×T/B；高水位 = 1−ratio−余量；ttl = P90×1.5（均为底座侧参数）
+  precondition: 仅用于观测到频繁驱逐或频繁回捞时做小幅校正
+  stop_condition: 换出比 < 5% 且命中率稳定
+  fallback: 即停止；不要用 0.90→0.91 这种量级当优化
+  restart: 底座
+  section: §3 表3.1 第11行；§4.11
+metric_sequences:
+  note: 指标不达标时按步序执行，每类带停止条件。表6.1 原文第三步写作「--block-size 与命中率」「池容量（global_segment_size / dram.size）」，这里只拆出其中的参数名。
+  doc: 推理服务KV与吞吐调参指导手册.docx
+  section: §6 表6.1
+  sequences:
+  - metric: tokens 吞吐
+    stop_condition: 抢占数 > 0 或 TPOT P99 恶化 > 10%
+    raw_steps:
+    - --max-num-seqs / --max-num-batched-tokens
+    - --kv-cache-dtype + --attention_config.indexer_kv_dtype
+    - local_buffer_size、--eviction_ratio
+    ordered_steps:
+    - step: 1
+      params:
+      - --max-num-seqs
+      - --max-num-batched-tokens
+    - step: 2
+      params:
+      - --kv-cache-dtype
+      - --attention_config.indexer_kv_dtype
+    - step: 3
+      params:
+      - local_buffer_size
+      - --eviction_ratio
+  - metric: TTFT
+    stop_condition: 达标或 PCP 抬档改善 < 15%
+    raw_steps:
+    - --enable-chunked-prefill + --async-scheduling
+    - --prefill-context-parallel-size
+    - --block-size 与命中率
+    ordered_steps:
+    - step: 1
+      params:
+      - --enable-chunked-prefill
+      - --async-scheduling
+    - step: 2
+      params:
+      - --prefill-context-parallel-size
+    - step: 3
+      params:
+      - --block-size
+  - metric: TPOT
+    stop_condition: 达标或抢占数上升
+    raw_steps:
+    - --kv-cache-dtype
+    - --speculative-config
+    - --decode-context-parallel-size
+    ordered_steps:
+    - step: 1
+      params:
+      - --kv-cache-dtype
+    - step: 2
+      params:
+      - --speculative-config
+    - step: 3
+      params:
+      - --decode-context-parallel-size
+  - metric: 命中率
+    stop_condition: 命中率 > 60% 或换出比 < 5%
+    raw_steps:
+    - --block-size
+    - --default_kv_lease_ttl 与 local_buffer_size
+    - 池容量（global_segment_size / dram.size）
+    ordered_steps:
+    - step: 1
+      params:
+      - --block-size
+    - step: 2
+      params:
+      - --default_kv_lease_ttl
+      - local_buffer_size
+    - step: 3
+      params:
+      - global_segment_size
+      - dram.size
+convergence:
+  doc: 推理服务KV与吞吐调参指导手册.docx
+  section: §6
+  rules:
+  - id: R1
+    rule: 主目标进门限
+  - id: R2
+    rule: 相邻指标回退不超过 2%
+  - id: R3
+    rule: 四个守门量（抢占数、换出比、回捞比、块利用率）无一项越界
+  - id: R4
+    rule: 连续两次单变量调整收益都低于 3%，说明该类旋钮用尽，换下一类
+  applies: R1–R3 三条同时满足才算该类收敛。
+hitrate_symptoms:
+  doc: 推理服务KV与吞吐调参指导手册.docx
+  section: §5.2 表5.1
+  rows:
+  - symptom: 命中率长期低于 30%
+    cause: 块粒度过粗，前缀对不上
+    action: --block-size 降到 32
+    verify: 命中率上升且块数可控
+  - symptom: 命中率忽高忽低
+    cause: 租约过短，热块被提前回收
+    action: --default_kv_lease_ttl 按 P90×1.5 上调
+    verify: 波动收敛
+  - symptom: 命中率正常但吞吐不涨
+    cause: 命中仍在远端，搬运没跟上
+    action: local_buffer_size / MOONCAKE_OFFLOAD_LOCAL_BUFFER_SIZE_BYTES 加大
+    verify: 回捞比下降、TTFT 下降
+  - symptom: 热点前缀反复被驱逐
+    cause: 水位偏高、无钉住手段
+    action: --eviction_high_watermark_ratio 下调 + 提高租约
+    verify: 该前缀命中接近 100%
+  - symptom: 换出率高且命中下降
+    cause: 池子不足
+    action: 扩池（global_segment_size / dram.size）或降水位
+    verify: 换出比 < 5%

@@ -1,0 +1,35 @@
+# build / dist
+dist*/
+build/
+*.spec
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.exe
+
+# runtime outputs
+runs/
+bundle/
+kv_navigator_home/
+kv_navigator/_data/
+*.log
+
+# python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+
+# external samples: keep only the README
+samples/*
+!samples/README.md
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

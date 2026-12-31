@@ -1,0 +1,42 @@
+{
+  "schema": "model-facts/1",
+  "models": {
+    "GLM-5.2": {
+      "num_hidden_layers": 78,
+      "num_kv_heads": null,
+      "num_experts": null,
+      "is_mla": null,
+      "is_moe": null,
+      "min_block_size": null,
+      "source": "官方配置里的层切分之和"
+    },
+    "GLM5.3": {
+      "num_hidden_layers": 78,
+      "num_kv_heads": null,
+      "num_experts": null,
+      "is_mla": null,
+      "is_moe": null,
+      "min_block_size": null,
+      "source": "官方配置里的层切分之和"
+    },
+    "Kimi-K3": {
+      "num_hidden_layers": 93,
+      "num_kv_heads": null,
+      "num_experts": null,
+      "is_mla": null,
+      "is_moe": null,
+      "min_block_size": null,
+      "source": "官方配置里的层切分之和"
+    },
+    "Kimi-K3.1-Pro": {
+      "num_hidden_layers": 93,
+      "num_kv_heads": null,
+      "num_experts": null,
+      "is_mla": null,
+      "is_moe": null,
+      "min_block_size": null,
+      "source": "官方配置里的层切分之和"
+    }
+  },
+  "note": "只有 num_hidden_layers 有依据（取自官方配置的层切分）；其余字段待整理，缺值时相关规则只提示“未核对”"
+}

@@ -1,0 +1,400 @@
+schema: kb/1.0
+hardware:
+- id: A2
+  name: Atlas A2
+  physical_cards_per_node: null
+  logical_npus_per_node: null
+  default_host_mem_gb: null
+  hbm_gb_per_card: null
+  source: []
+  note: 指定来源（07_A2服务器速查.md、01_环境与版本消歧.md、hardware-db）均未给出 A2 每机卡数、逻辑 NPU 数、主机内存与单卡 HBM。 hardware-db chips.json 中
+    910B 系列 memory_size_gb 为 Ascend910B1/B2/B3=64.0、Ascend910B4/B4-1=32.0、Ascend910B/B2C=null，无法判定哪一个对应现场的 A2，故不取值。
+  unverified:
+  - physical_cards_per_node
+  - logical_npus_per_node
+  - default_host_mem_gb
+  - hbm_gb_per_card
+- id: A3
+  name: Atlas A3
+  physical_cards_per_node: 8
+  logical_npus_per_node: 16
+  default_host_mem_gb: 3072
+  hbm_gb_per_card: 128
+  hbm_gb_per_logical_npu: 64
+  hbm_total_gb_per_node: 1024
+  source:
+  - file: A3 机型速查
+    section: 一、集群总览 表（每台物理卡数 / 每台逻辑 NPU / 总 HBM）
+    quote: 每台物理卡数 8 张 Ascend910（双芯片封装）；每台逻辑 NPU 16 个；每逻辑 NPU 64GB，单机 1024GB
+  - file: 机型规格与环境说明
+    section: 页首要点 / §NPU 硬件
+    quote: A3 卡数：每台 8 张物理卡 / 16 个逻辑 NPU，每逻辑 64GB，单机 1024GB
+  - file: A3 机型速查
+    section: §4.2 宿主机内存与共享内存（3.0T 机型）
+    quote: 物理内存 3.0T 全机可用；/dev/shm 2.0T 包含在 3.0T 内
+  note: hbm_gb_per_card=128 为推算值（每张物理卡 2 个 die × 每逻辑 64GB），文档直接给出的是每逻辑 NPU 64GB。default_host_mem_gb=3072 来自「3.0T
+    机型」，并非所有 A3 机型；项目口径另提到「A3 2T」机型，使用前需按现场采集值覆盖。
+  unverified: []
+- id: A5
+  name: Atlas A5
+  physical_cards_per_node: null
+  logical_npus_per_node: null
+  default_host_mem_gb: null
+  hbm_gb_per_card: 96
+  source:
+  - file: 机型规格与环境说明
+    section: 「用户可选路径」第 2 条
+    quote: A5 96GB/卡：TP8 时有 ~34GB 给 KV，不改代码
+  note: 每机卡数：来源只提到「TP8」，没有明写每机卡数，不取值。主机内存：来源未给出。
+  unverified:
+  - physical_cards_per_node
+  - logical_npus_per_node
+  - default_host_mem_gb
+hardware_db_chips_910_series:
+  Ascend910_5591:
+    memory_size_gb: 32.0
+    ddr_rate: 112
+  Ascend910_9362:
+    memory_size_gb: 32.0
+    ddr_rate: 32
+  Ascend910_9372:
+    memory_size_gb: 64.0
+    ddr_rate: 32
+  Ascend910_9381:
+    memory_size_gb: 64.0
+    ddr_rate: 32
+  Ascend910_9382:
+    memory_size_gb: 64.0
+    ddr_rate: 32
+  Ascend910_9391:
+    memory_size_gb: 64.0
+    ddr_rate: 32
+  Ascend910_9392:
+    memory_size_gb: 64.0
+    ddr_rate: 32
+  Ascend910_950z:
+    memory_size_gb: 16.0
+    ddr_rate: 4
+  Ascend910_9572:
+    memory_size_gb: 96.0
+    ddr_rate: 80
+  Ascend910_9574:
+    memory_size_gb: 84.0
+    ddr_rate: 70
+  Ascend910_9575:
+    memory_size_gb: 96.0
+    ddr_rate: 61
+  Ascend910_9576:
+    memory_size_gb: 64.0
+    ddr_rate: 61
+  Ascend910_9577:
+    memory_size_gb: 84.0
+    ddr_rate: 54
+  Ascend910_9578:
+    memory_size_gb: 56.0
+    ddr_rate: 54
+  Ascend910_9579:
+    memory_size_gb: 128.0
+    ddr_rate: 31
+  Ascend910_957b:
+    memory_size_gb: 112.0
+    ddr_rate: 27
+  Ascend910_957c:
+    memory_size_gb: 84.0
+    ddr_rate: 27
+  Ascend910_957d:
+    memory_size_gb: 96.0
+    ddr_rate: 23
+  Ascend910_9581:
+    memory_size_gb: 144.0
+    ddr_rate: 80
+  Ascend910_9582:
+    memory_size_gb: 96.0
+    ddr_rate: 80
+  Ascend910_9584:
+    memory_size_gb: 84.0
+    ddr_rate: 70
+  Ascend910_9587:
+    memory_size_gb: 84.0
+    ddr_rate: 54
+  Ascend910_9588:
+    memory_size_gb: 56.0
+    ddr_rate: 54
+  Ascend910_9589:
+    memory_size_gb: 128.0
+    ddr_rate: 31
+  Ascend910_958a:
+    memory_size_gb: 96.0
+    ddr_rate: 31
+  Ascend910_958b:
+    memory_size_gb: 112.0
+    ddr_rate: 27
+  Ascend910_9591:
+    memory_size_gb: 144.0
+    ddr_rate: 80
+  Ascend910_9592:
+    memory_size_gb: 96.0
+    ddr_rate: 80
+  Ascend910_9599:
+    memory_size_gb: 128.0
+    ddr_rate: 31
+  Ascend910A:
+    memory_size_gb: null
+    ddr_rate: 32
+  Ascend910B:
+    memory_size_gb: null
+    ddr_rate: 32
+  Ascend910B1:
+    memory_size_gb: 64.0
+    ddr_rate: 32
+  Ascend910B2:
+    memory_size_gb: 64.0
+    ddr_rate: 32
+  Ascend910B2C:
+    memory_size_gb: null
+    ddr_rate: 32
+  Ascend910B3:
+    memory_size_gb: 64.0
+    ddr_rate: 32
+  Ascend910B4-1:
+    memory_size_gb: 32.0
+    ddr_rate: 32
+  Ascend910B4:
+    memory_size_gb: 32.0
+    ddr_rate: 32
+  Ascend910PremiumA:
+    memory_size_gb: null
+    ddr_rate: 32
+  Ascend910ProA:
+    memory_size_gb: null
+    ddr_rate: 32
+  Ascend910ProB:
+    memory_size_gb: null
+    ddr_rate: 32
+hardware_db_bandwidth_gbps:
+  note: 键名为 hardware-db platforms.json 的原始平台键，按键名中的 A2/A3 归组；A5 无含 A5 的键。
+  A2_keys:
+    200I-A2-aarch64:
+      d2d: 30.88
+    200I-A2-x86_64:
+      d2d: 30.88
+    200I-DK-A2-aarch64:
+      d2d: 25.0
+    200I-DK-A2-x86_64:
+      d2d: 25.0
+    300I-A2-aarch64:
+      d2d: 737.0
+      d2d.w: 656.0
+      d2h: 24.5
+      h2d: 23.5
+    300I-A2-x86_64:
+      d2d: 737.0
+      d2d.w: 656.0
+      d2h: 24.5
+      h2d: 23.5
+    300T-A2-aarch64:
+      d2d: 737.0
+      d2d.w: 656.0
+      d2h: 24.5
+      h2d: 23.5
+      p2p.unidirectional: 16.7
+      p2p.unidirectional.w: 14.7
+      p2p.bidirectional: 28.5
+      p2p.bidirectional.w: 24.5
+    300T-A2-x86_64:
+      d2d: 737.0
+      d2d.w: 656.0
+      d2h: 24.5
+      h2d: 23.5
+      p2p.unidirectional: 16.7
+      p2p.unidirectional.w: 14.7
+      p2p.bidirectional: 28.5
+      p2p.bidirectional.w: 24.5
+    500-A2-aarch64:
+      d2d: 45.0
+    500-A2-x86_64:
+      d2d: 45.0
+    800I-A2-2UP-Duo-aarch64:
+      d2d: 286.72
+      d2h: 10.88
+      h2d: 11.48
+    800I-A2-2UP-Duo-hccs-aarch64:
+      p2p.unidirectional: 16.8
+      p2p.bidirectional: 30.24
+    800I-A2-2UP-Duo-pcie-aarch64:
+      p2p.unidirectional: 10.08
+      p2p.bidirectional: 19.55
+    800I-A2-64G-1500-aarch64:
+      d2d: 1382.0
+      d2d.w: 1228.0
+    800I-A2-64G-1600-aarch64:
+      d2d: 1474.0
+      d2d.w: 1312.0
+    800I-A2-64G-aarch64:
+      d2h: 24.5
+      h2d: 23.5
+      p2p.unidirectional: 19.6
+      p2p.unidirectional.w: 13.4
+      p2p.bidirectional: 36.2
+      p2p.bidirectional.w: 25.4
+    800I-A2-aarch64:
+      d2d: 737.0
+      d2d.w: 656.0
+      d2h: 24.5
+      h2d: 23.5
+      p2p.unidirectional: 18.0
+      p2p.unidirectional.w: 13.4
+      p2p.bidirectional: 30.0
+      p2p.bidirectional.w: 25.4
+    900-POD-A2-Ascend 910 B1-1500-aarch64:
+      d2d: 1382.0
+      d2d.w: 1228.0
+    900-POD-A2-Ascend 910 B1-1600-aarch64:
+      d2d: 1474.0
+      d2d.w: 1312.0
+    900-POD-A2-Ascend 910 B1-1800-aarch64:
+      d2d: 1658.0
+      d2d.w: 1474.0
+    900-POD-A2-Ascend 910 B2-1500-aarch64:
+      d2d: 1382.0
+      d2d.w: 1228.0
+    900-POD-A2-Ascend 910 B2-1600-aarch64:
+      d2d: 1474.0
+      d2d.w: 1312.0
+    900-POD-A2-Ascend 910 B3-1500-aarch64:
+      d2d: 1382.0
+      d2d.w: 1228.0
+    900-POD-A2-Ascend 910 B3-1600-aarch64:
+      d2d: 1474.0
+      d2d.w: 1312.0
+    900-POD-A2-Ascend 910 B4-aarch64:
+      d2d: 737.0
+      d2d.w: 656.0
+    900-POD-A2-Ascend 910 B4-x86_64:
+      d2d: 737.0
+      d2d.w: 656.0
+    900-POD-A2-aarch64:
+      d2h: 24.5
+      h2d: 23.5
+      p2p.unidirectional: 19.6
+      p2p.unidirectional.w: 18.018
+      p2p.bidirectional: 36.2
+      p2p.bidirectional.w: 30.492
+    900-POD-A2-x86_64:
+      d2h: 24.5
+      h2d: 23.5
+      p2p.unidirectional: 19.6
+      p2p.bidirectional: 36.2
+      p2p.unidirectional.w: 18.018
+      p2p.bidirectional.w: 30.492
+  A3_keys:
+    900_POD_A3-800I-aarch64:
+      d2d: 1474.0
+      d2d.w: 1312.0
+      d2h: 292.0
+      h2d: 446.0
+    900_POD_A3-800I-device-aarch64:
+      d2h: 39.77
+      h2d: 57.23
+    900_POD_A3-800I-hccs-aarch64:
+      p2p.unidirectional: 155.0
+      p2p.unidirectional.w: 133.28
+      p2p.bidirectional: 266.0
+      p2p.bidirectional.w: 235.2
+    900_POD_A3-800I-sio-aarch64:
+      p2p.unidirectional: 180.0
+      p2p.unidirectional.w: 180.0
+      p2p.bidirectional: 288.0
+      p2p.bidirectional.w: 288.0
+    900_POD_A3-900-aarch64:
+      d2d: 1474.0
+      d2d.w: 1312.0
+      d2h: 292.0
+      h2d: 446.0
+    900_POD_A3-900-device-aarch64:
+      d2h: 39.77
+      h2d: 57.23
+    900_POD_A3-900-hccs-aarch64:
+      p2p.unidirectional: 155.0
+      p2p.unidirectional.w: 133.28
+      p2p.bidirectional: 290.0
+      p2p.bidirectional.w: 235.2
+    900_POD_A3-900-sio-aarch64:
+      p2p.unidirectional: 180.0
+      p2p.unidirectional.w: 180.0
+      p2p.bidirectional: 288.0
+      p2p.bidirectional.w: 288.0
+    900_POD_A3-9000-aarch64:
+      d2d: 1474.0
+      d2d.w: 1312.0
+      d2h: 180.0
+      h2d: 252.0
+    900_POD_A3-9000-device-aarch64:
+      d2h: 39.77
+      h2d: 55.29
+    900_POD_A3-9000-hccs-aarch64:
+      p2p.unidirectional: 134.4
+      p2p.unidirectional.w: 114.24
+      p2p.bidirectional: 228.48
+      p2p.bidirectional.w: 201.6
+    900_POD_A3-9000-sio-aarch64:
+      p2p.unidirectional: 180.0
+      p2p.unidirectional.w: 180.0
+      p2p.bidirectional: 288.0
+      p2p.bidirectional.w: 288.0
+    900_POD_A3-AX-device-x86_64:
+      d2h: 24.5
+      h2d: 23.5
+    900_POD_A3-AX-hccs-x86_64:
+      p2p.unidirectional: 155.0
+      p2p.unidirectional.w: 133.28
+      p2p.bidirectional: 266.0
+      p2p.bidirectional.w: 235.2
+    900_POD_A3-AX-sio-x86_64:
+      p2p.unidirectional: 180.0
+      p2p.unidirectional.w: 180.0
+      p2p.bidirectional: 288.0
+      p2p.bidirectional.w: 288.0
+    900_POD_A3-AX-x86_64:
+      d2d: 1474.0
+      d2d.w: 1312.0
+      d2h: 24.5
+      h2d: 23.5
+  A5_or_950_keys: {}
+recipe_label_crosswalk:
+  note: 对 88 条 preset.json 的统计：recipe 目录名中的 a2/a3/a5 标签与 preset 的 hardware 字段的对应条数。它只说明命名习惯，不证明机型的物理规格。
+  pairs:
+  - dir_label: (目录名无 a2/a3/a5 标签)
+    preset_hardware: None
+    count: 6
+  - dir_label: (目录名无 a2/a3/a5 标签)
+    preset_hardware: ascend_910b
+    count: 8
+  - dir_label: (目录名无 a2/a3/a5 标签)
+    preset_hardware: ascend_910c
+    count: 5
+  - dir_label: (目录名无 a2/a3/a5 标签)
+    preset_hardware: ascend_950dt
+    count: 16
+  - dir_label: (目录名无 a2/a3/a5 标签)
+    preset_hardware: ascend_950pr
+    count: 1
+  - dir_label: (目录名无 a2/a3/a5 标签)
+    preset_hardware: ascend_950pr_8x
+    count: 4
+  - dir_label: a2
+    preset_hardware: ascend_910b
+    count: 16
+  - dir_label: a3
+    preset_hardware: ascend_910c
+    count: 19
+  - dir_label: a5
+    preset_hardware: ascend_950dt
+    count: 13
+hardware_db_source:
+  path: 硬件事实库
+  files:
+    chips.json: 1a6b529501e40108280bf9dec59e6ac1abe4c90728d7712de4189be256d7bbc4
+    platforms.json: 071d42ba68f145daa4522759e2817eddc8b28fd207d1afb9e7bf97de2c8aaccb
+    README.md: 6f15f4f882814ae9552da71d619b15dd5b4ead03aabe38b5dd65ea24b9f0aec9
+  note: README「与 hardware_info.json 的映射」：card_count / chip_count 为系统级配置，由 npu-smi 采集，数据库内没有每机卡数。

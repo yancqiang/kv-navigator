@@ -1,0 +1,18 @@
+#!/bin/bash
+# MemCache standalone Provider（每台一个，跑在本机常驻容器里；容量来自 Provider 自己的配置文件，
+# 与 vLLM 客户端用的 mmc-local.conf 不是同一份）。必须在 MetaService 之后、vLLM 之前启动。
+set -euo pipefail
+POOL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$POOL_DIR/00_vars.sh"
+if [ -f /usr/local/Ascend/ascend-toolkit/set_env.sh ]; then
+  source /usr/local/Ascend/ascend-toolkit/set_env.sh
+fi
+{{ENV}}
+# Provider 用贡献容量的配置，覆盖上面 env 里的客户端配置路径
+export MMC_LOCAL_CONFIG_PATH="$POOL_DIR/{{PROVIDER_CONF}}"
+# Provider 只见逻辑设备 0：配置里 ubsio.standalone.device_count={{DEVICE_COUNT}}，入口脚本 store.init(device_id=0, init_bm=True)
+export ASCEND_RT_VISIBLE_DEVICES=0
+export PYTHONUNBUFFERED=1
+mkdir -p "$POOL_DIR/logs"
+echo "[..] Provider 启动：$MMC_LOCAL_CONFIG_PATH（$PER_NODE_DRAM_GB GiB，设备 $ASCEND_RT_VISIBLE_DEVICES）"
+exec "$KV_NAVIGATOR_PY" -u "$POOL_DIR/{{PROVIDER_PY}}"

@@ -1,0 +1,605 @@
+schema: kb/1.0
+source:
+  path: 官方文档/*.md
+  file_count: 59
+counting_rule:
+  has_command: 任一 fenced code block 内出现行首 docker run 或 vllm serve
+  flags_count: fenced code block 内出现的不同长参数（--xxx）个数
+  flag_occurrences: fenced code block 内长参数出现总次数
+  engines: 正文（不区分大小写）是否出现 vllm / sglang 字样
+summary:
+  total: 59
+  with_command: 31
+  without_command: 28
+  discontinued_stub: 27
+docs:
+- file: Cohere-Transcribe.md
+  has_command: true
+  docker_run_blocks: 1
+  vllm_serve_blocks: 2
+  code_blocks: 7
+  engines:
+  - vllm
+  flags_count: 13
+  flag_occurrences: 21
+  note: null
+- file: DeepSeek-R1.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: DeepSeek-V3.1.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: DeepSeek-V3.2.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: DeepSeek-V4-Flash.md
+  has_command: true
+  docker_run_blocks: 3
+  vllm_serve_blocks: 17
+  code_blocks: 51
+  engines:
+  - vllm
+  flags_count: 62
+  flag_occurrences: 606
+  note: null
+- file: DeepSeek-V4-Pro.md
+  has_command: true
+  docker_run_blocks: 3
+  vllm_serve_blocks: 18
+  code_blocks: 68
+  engines:
+  - vllm
+  flags_count: 58
+  flag_occurrences: 751
+  note: null
+- file: DeepSeek-V4.1-Flash.md
+  has_command: true
+  docker_run_blocks: 3
+  vllm_serve_blocks: 15
+  code_blocks: 69
+  engines:
+  - vllm
+  flags_count: 66
+  flag_occurrences: 623
+  note: null
+- file: DeepSeekOCR2.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Dots3-Note.md
+  has_command: true
+  docker_run_blocks: 1
+  vllm_serve_blocks: 3
+  code_blocks: 24
+  engines:
+  - vllm
+  flags_count: 36
+  flag_occurrences: 79
+  note: null
+- file: GLM4.x.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: GLM5.2.md
+  has_command: true
+  docker_run_blocks: 3
+  vllm_serve_blocks: 32
+  code_blocks: 95
+  engines:
+  - vllm
+  flags_count: 64
+  flag_occurrences: 1190
+  note: null
+- file: GLM5.3-Flash.md
+  has_command: true
+  docker_run_blocks: 3
+  vllm_serve_blocks: 10
+  code_blocks: 50
+  engines:
+  - vllm
+  flags_count: 61
+  flag_occurrences: 398
+  note: null
+- file: GLM5.md
+  has_command: true
+  docker_run_blocks: 3
+  vllm_serve_blocks: 15
+  code_blocks: 33
+  engines:
+  - vllm
+  flags_count: 58
+  flag_occurrences: 462
+  note: null
+- file: Gemma4.md
+  has_command: true
+  docker_run_blocks: 0
+  vllm_serve_blocks: 4
+  code_blocks: 14
+  engines:
+  - vllm
+  flags_count: 12
+  flag_occurrences: 29
+  note: null
+- file: HY4-Flash.md
+  has_command: true
+  docker_run_blocks: 1
+  vllm_serve_blocks: 3
+  code_blocks: 15
+  engines:
+  - vllm
+  flags_count: 58
+  flag_occurrences: 114
+  note: null
+- file: Hunyuan-A13B-Instruct.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Hy3-preview.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Hy4-preview.md
+  has_command: true
+  docker_run_blocks: 1
+  vllm_serve_blocks: 3
+  code_blocks: 12
+  engines:
+  - vllm
+  flags_count: 25
+  flag_occurrences: 57
+  note: null
+- file: Hy4.md
+  has_command: true
+  docker_run_blocks: 1
+  vllm_serve_blocks: 2
+  code_blocks: 11
+  engines:
+  - vllm
+  flags_count: 63
+  flag_occurrences: 123
+  note: null
+- file: InternVL3.5.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Kimi-K2-Thinking.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Kimi-K2.5.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Kimi-K2.6.md
+  has_command: true
+  docker_run_blocks: 2
+  vllm_serve_blocks: 5
+  code_blocks: 15
+  engines:
+  - vllm
+  flags_count: 51
+  flag_occurrences: 169
+  note: null
+- file: Kimi-K3.1-Pro.md
+  has_command: true
+  docker_run_blocks: 4
+  vllm_serve_blocks: 14
+  code_blocks: 48
+  engines:
+  - vllm
+  flags_count: 90
+  flag_occurrences: 646
+  note: null
+- file: Kimi-K3.md
+  has_command: true
+  docker_run_blocks: 6
+  vllm_serve_blocks: 18
+  code_blocks: 45
+  engines:
+  - vllm
+  flags_count: 71
+  flag_occurrences: 610
+  note: null
+- file: LLaVA-OneVision-Qwen2-0.5B-OV.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: MiniMax-M2.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: MiniMax-M3.1-Flash.md
+  has_command: true
+  docker_run_blocks: 3
+  vllm_serve_blocks: 21
+  code_blocks: 85
+  engines:
+  - vllm
+  flags_count: 88
+  flag_occurrences: 737
+  note: null
+- file: MiniMax-M3.md
+  has_command: true
+  docker_run_blocks: 2
+  vllm_serve_blocks: 22
+  code_blocks: 79
+  engines:
+  - vllm
+  flags_count: 77
+  flag_occurrences: 672
+  note: null
+- file: Minitron-8B-Base.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Mixtral-8x7B-Instruct-v0.1.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: PaddleOCR-VL.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Qwen-VL-Dense.md
+  has_command: true
+  docker_run_blocks: 3
+  vllm_serve_blocks: 3
+  code_blocks: 19
+  engines:
+  - vllm
+  flags_count: 37
+  flag_occurrences: 75
+  note: null
+- file: Qwen2.5-Math-RM-72B.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Qwen3-235B-A22B.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Qwen3-30B-A3B.md
+  has_command: true
+  docker_run_blocks: 3
+  vllm_serve_blocks: 5
+  code_blocks: 21
+  engines:
+  - vllm
+  flags_count: 37
+  flag_occurrences: 101
+  note: null
+- file: Qwen3-ASR-1.7B.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Qwen3-Coder-30B-A3B.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Qwen3-Dense.md
+  has_command: true
+  docker_run_blocks: 3
+  vllm_serve_blocks: 8
+  code_blocks: 24
+  engines:
+  - vllm
+  flags_count: 37
+  flag_occurrences: 133
+  note: null
+- file: Qwen3-Embedding.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Qwen3-Next.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Qwen3-Omni-30B-A3B-Thinking.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Qwen3-Reranker.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Qwen3-VL-235B-A22B-Instruct.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Qwen3-VL-30B-A3B-Instruct.md
+  has_command: true
+  docker_run_blocks: 3
+  vllm_serve_blocks: 2
+  code_blocks: 13
+  engines:
+  - vllm
+  flags_count: 30
+  flag_occurrences: 56
+  note: null
+- file: Qwen3-VL-Embedding.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Qwen3-VL-Reranker.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: Qwen3.5-27B-Qwen3.6-27B.md
+  has_command: true
+  docker_run_blocks: 4
+  vllm_serve_blocks: 5
+  code_blocks: 17
+  engines:
+  - vllm
+  flags_count: 29
+  flag_occurrences: 106
+  note: null
+- file: Qwen3.5-397B-A17B.md
+  has_command: true
+  docker_run_blocks: 3
+  vllm_serve_blocks: 10
+  code_blocks: 35
+  engines:
+  - vllm
+  flags_count: 52
+  flag_occurrences: 283
+  note: null
+- file: Qwen3.5-Dense.md
+  has_command: true
+  docker_run_blocks: 3
+  vllm_serve_blocks: 3
+  code_blocks: 13
+  engines:
+  - vllm
+  flags_count: 17
+  flag_occurrences: 52
+  note: null
+- file: Qwen3.6-35B-A3B.md
+  has_command: true
+  docker_run_blocks: 4
+  vllm_serve_blocks: 7
+  code_blocks: 33
+  engines:
+  - vllm
+  flags_count: 37
+  flag_occurrences: 155
+  note: null
+- file: Qwen3.8-2.4T-A95B.md
+  has_command: true
+  docker_run_blocks: 2
+  vllm_serve_blocks: 4
+  code_blocks: 11
+  engines:
+  - vllm
+  flags_count: 36
+  flag_occurrences: 106
+  note: null
+- file: Qwen3.8-27B.md
+  has_command: true
+  docker_run_blocks: 4
+  vllm_serve_blocks: 8
+  code_blocks: 24
+  engines:
+  - vllm
+  flags_count: 37
+  flag_occurrences: 181
+  note: null
+- file: Qwen3.8-Flash-Next.md
+  has_command: true
+  docker_run_blocks: 6
+  vllm_serve_blocks: 27
+  code_blocks: 100
+  engines:
+  - vllm
+  flags_count: 60
+  flag_occurrences: 745
+  note: null
+- file: Qwen4-35B-A3B.md
+  has_command: true
+  docker_run_blocks: 3
+  vllm_serve_blocks: 9
+  code_blocks: 27
+  engines:
+  - vllm
+  flags_count: 55
+  flag_occurrences: 277
+  note: null
+- file: SigLIP2.md
+  has_command: true
+  docker_run_blocks: 1
+  vllm_serve_blocks: 2
+  code_blocks: 14
+  engines:
+  - vllm
+  flags_count: 15
+  flag_occurrences: 19
+  note: null
+- file: Step-5-Preview.md
+  has_command: true
+  docker_run_blocks: 1
+  vllm_serve_blocks: 6
+  code_blocks: 27
+  engines:
+  - vllm
+  flags_count: 55
+  flag_occurrences: 179
+  note: null
+- file: gpt-oss-120b.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: 已停止支持的模型说明页（无代码块，指向历史版本文档）
+- file: index.md
+  has_command: false
+  docker_run_blocks: 0
+  vllm_serve_blocks: 0
+  code_blocks: 0
+  engines:
+  - vllm
+  flags_count: 0
+  flag_occurrences: 0
+  note: null

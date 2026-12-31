@@ -1,0 +1,598 @@
+schema: rules/1.0
+sources:
+  guide:
+    file: 推理服务KV参数完整配置指导书.docx
+    path: 官方配置指导书
+    version: V3.0 2026 年 12 月
+    sha256: da88ecc3630accbd4081d99916b64e09a9c4e67994eaf33f90c1a4fe27974882
+  manual:
+    file: 推理服务KV与吞吐调参指导手册.docx
+    path: 官方调参手册
+    version: V3.0 2026 年 12 月
+    sha256: 3b0d9180e4abaabaa6d089eaf1f6133b7e3b9ad535080c9edb6fc9c43cf40685
+level_basis: 指导书没有给约束标注级别。这里的 level 按文档写明的违反现象归纳：起不来 / 直接拒绝 / 启动报错 / 数据可能被清空且无法恢复的运行前提 → BLOCK；照样能跑但数值或吞吐不对 → RISK。文档没有描述违反现象的条目记为
+  RISK，并在 note 里注明。
+evidence_note: evidence 是指导书对违反现象的描述：出自表6.1 的为逐字引用，出自各参数讲解段落的为紧缩转写；为 null 表示文档没有描述违反现象。
+kinds:
+  equality: 取值必须满足的等式或不等式
+  mutual_exclusion: 两项不能同时成立
+  requires: 开启一项必须同时满足另一项
+  alignment: 两处或多处写法必须保持一致
+  forbidden: 明确禁止的写法或取值
+constraints:
+- id: C01
+  kind: equality
+  name: 拓扑乘积 = 总卡数
+  fields:
+  - 戊-1
+  - 戊-2
+  - 戊-4
+  - 戊-5
+  - 戊-6
+  - 戊-8
+  expr: P 侧 TP*DP*PP*PCP == total_cards；D 侧 TP*DP*PP*DCP == total_cards
+  level: BLOCK
+  msg: 并行度乘积必须等于总卡数
+  evidence: 起不来，或空卡不用
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §6 表6.1 第1行；表4.5 戊-8
+  note: null
+- id: C02
+  kind: equality
+  name: KV 头数可被 TP 整除
+  fields:
+  - 戊-1
+  expr: num_kv_heads % TP == 0
+  level: RISK
+  msg: KV 头数必须能被张量并行度整除，否则会复制头
+  evidence: 头复制，KV 占用凭空放大
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §6 表6.1 第2行
+  note: null
+- id: C03
+  kind: alignment
+  name: 主精度与索引精度同档
+  fields:
+  - 乙-1
+  - 乙-2
+  expr: kv_cache_dtype_tier == indexer_kv_dtype_tier
+  level: BLOCK
+  msg: --kv-cache-dtype 与 --attention_config.indexer_kv_dtype 必须同档
+  evidence: 检索质量跳变或启动失败
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §6 表6.1 第3行
+  note: A3 样例两者分别写 fp8 与 int8（表4.2 乙-2），与「同档」规则存在张力，见 README。
+- id: C04
+  kind: forbidden
+  name: 精度与卡型匹配
+  fields:
+  - 乙-1
+  - 乙-2
+  - 乙-5
+  expr: 'kv dtype ∈ {A2: [bfloat16, int8], A3/A5: [bfloat16, int8, fp8], 950DT: [bfloat16, int8, fp8, HiF8, MXFP8]}'
+  level: BLOCK
+  msg: KV 精度不得超出卡型支持的档位
+  evidence: 静默降级为 bf16，容量没变
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §6 表6.1 第4行；表4.2 乙-5
+  note: 2026-12-24 从 RISK 升级为 BLOCK——静默降级意味着用户意图被无声忽略，应在生成阶段拦截而非运行时静默降级
+- id: C05
+  kind: equality
+  name: 并发不超可承载
+  fields:
+  - 甲-2
+  - 甲-1
+  - 甲-8
+  expr: max_num_seqs <= floor(S / occ)
+  level: RISK
+  msg: --max-num-seqs 不得超过按池子与单序列占用算出的可承载数
+  evidence: 抢占数非零，TTFT 抖
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §6 表6.1 第5行
+  note: null
+- id: C06
+  kind: alignment
+  name: 连接器拓扑声明 = 实际并行度
+  fields:
+  - 丁-4
+  - 戊-1
+  - 戊-2
+  expr: connector.prefill.{dp_size,tp_size} == P 侧实际 {DP,TP}；decode 同理
+  level: RISK
+  msg: kv_connector_extra_config 内的 dp_size/tp_size 必须逐字等于两侧实际并行度
+  evidence: 不报错但吞吐只有理论值一小部分
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §6 表6.1 第6行；表4.4 丁-4
+  note: null
+- id: C07
+  kind: alignment
+  name: 块大小与交错粒度对齐
+  fields:
+  - 戊-7
+  - 丙-1
+  expr: cp_kv_cache_interleave_size ∈ {block_size, 2*block_size}
+  level: RISK
+  msg: --cp-kv-cache-interleave-size 必须等于 --block-size 或其整数倍
+  evidence: 拼接错位或传输量翻倍
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §6 表6.1 第7行
+  note: null
+- id: C08
+  kind: mutual_exclusion
+  name: PP 与 PCP 互斥
+  fields:
+  - 戊-4
+  - 戊-5
+  expr: not (PP > 1 and PCP > 1)
+  level: BLOCK
+  msg: 流水线并行与预填序列并行不能同时大于 1
+  evidence: 当前实现直接拒绝
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §6 表6.1 第8行；§4.5 戊-4
+  note: 文档称其为硬互斥，不是建议。
+- id: C09
+  kind: mutual_exclusion
+  name: 图捕获与立即执行互斥
+  fields:
+  - 己-5
+  - 己-4
+  expr: not (compilation_config.cudagraph_mode set and enforce_eager == true)
+  level: BLOCK
+  msg: --compilation-config 的图模式与 --enforce-eager 只能留一个
+  evidence: 配置被忽略或报错
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §6 表6.1 第9行；表4.6 己-4
+  note: null
+- id: C10
+  kind: alignment
+  name: 本地缓冲的两种写法一致
+  fields:
+  - 庚-13
+  expr: mooncake.json local_buffer_size == MOONCAKE_OFFLOAD_LOCAL_BUFFER_SIZE_BYTES（换算为字节后）
+  level: RISK
+  msg: local_buffer_size 与 MOONCAKE_OFFLOAD_LOCAL_BUFFER_SIZE_BYTES 是同一件事的两种写法，两处必须一致
+  evidence: null
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §5.3
+  note: 表6.1 没有单列这一条；出自 §5.3 的说明段。
+- id: C11
+  kind: requires
+  name: 本地缓冲从显存余量扣
+  fields:
+  - 庚-13
+  - 甲-1
+  expr: local_buffer_bytes <= 显存余量（随 --gpu-memory-utilization 变化）
+  level: RISK
+  msg: 本地缓冲要计入显存余量
+  evidence: 压力下 OOM
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §6 表6.1 第10行
+  note: null
+- id: C12
+  kind: requires
+  name: 三侧开关成套
+  fields:
+  - 丁-11
+  - 庚-16
+  - 庚-6
+  expr: features.kv_offload == true → enable_ssd_offload == true → mooncake_master --enable_offload == true
+  level: RISK
+  msg: 引擎侧 features.kv_offload、mooncake.json enable_ssd_offload、mooncake_master --enable_offload 必须成套打开
+  evidence: 开关假开，命中率不涨
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §6 表6.1 第11行；§4.7 庚-6、庚-16
+  note: null
+- id: C13
+  kind: mutual_exclusion
+  name: 逐层卸载与旁路池化不叠加
+  fields:
+  - 丁-6
+  - 丁-8
+  expr: not (use_layerwise == true and tiered_pooling_mode == async_bypass)
+  level: RISK
+  msg: use_layerwise=true 与 tiered_pooling_mode=async_bypass 在官方样例里是替代关系，不叠加
+  evidence: null
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §6 互斥段；表4.4 丁-8
+  note: 依据是官方样例的共现规律，文档没有说实现会拒绝。
+- id: C14
+  kind: mutual_exclusion
+  name: 稀疏注意力与全量精确注意力任务互斥
+  fields:
+  - 丁-12
+  expr: features.hisparse == true → 任务允许精度回归
+  level: RISK
+  msg: 全量精确注意力任务不得开启稀疏注意力
+  evidence: 精度不允许
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §6 互斥段
+  note: null
+- id: C15
+  kind: requires
+  name: 连接器类型与角色成对
+  fields:
+  - 丁-2
+  - 丁-3
+  expr: kv_connector set → kv_role ∈ {kv_producer, kv_consumer}
+  level: RISK
+  msg: kv_connector 与 kv_role 必须成对出现
+  evidence: 只配类型不配角色会退化为单机
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.4 丁-3
+  note: null
+- id: C16
+  kind: requires
+  name: 传输配置两侧都写
+  fields:
+  - 丁-1
+  expr: P 侧与 D 侧都配置 --kv-transfer-config
+  level: RISK
+  msg: 只配一侧时引擎静默退化为单机模式
+  evidence: 静默退化为单机模式——不报错、不生效
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.4 丁-1
+  note: null
+- id: C17
+  kind: forbidden
+  name: 逐层卸载两个键不得写在 additional-config
+  fields:
+  - 丁-6
+  - 丁-7
+  expr: use_layerwise 与 layerwise_prefetch_layers 只能出现在 --kv-transfer-config 的 AscendStoreConnector 子键内
+  level: RISK
+  msg: use_layerwise / layerwise_prefetch_layers 不在 --additional-config 里
+  evidence: 写在 additional-config 里不报错、也不生效
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §1.3 第一处
+  note: null
+- id: C18
+  kind: forbidden
+  name: 查不到实现的键名不得使用
+  fields: []
+  expr: promotion_on_hit / max_concurrency / offload_cap_ratio 不得出现
+  level: RISK
+  msg: promotion_on_hit、max_concurrency、offload_cap_ratio 在本地知识库里查不到对应实现
+  evidence: null
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §1.3 第二处
+  note: 替代写法：命中回热由租约控制，并发热度由连接器声明体现，容量比例由 MOONCAKE_OFFLOAD_TOTAL_SIZE_LIMIT_BYTES 与池水位控制。
+- id: C19
+  kind: forbidden
+  name: 短序列不得开长上下文专项
+  fields:
+  - 戊-5
+  - 戊-6
+  - 丁-6
+  - 丁-12
+  expr: context ≤ 32K → PCP == 1 and DCP == 1 and use_layerwise == false and features.hisparse == false
+  level: RISK
+  msg: 长度 ≤ 32K 时预填/解码序列并行取 1、逐层卸载关闭、稀疏注意力关闭
+  evidence: 净损失，TTFT 与吞吐同时变差
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §3.3 表3.2 第1行
+  note: null
+- id: C20
+  kind: forbidden
+  name: 上下文上限不得直接填模型理论值
+  fields:
+  - 甲-3
+  expr: max_model_len 按 F05 计算，不等于模型声明上限
+  level: RISK
+  msg: --max-model-len 不得直接填模型理论值
+  evidence: 块表按最大长度预留元数据，凭空吃掉一块池子
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.1 甲-3
+  note: null
+- id: C21
+  kind: forbidden
+  name: 权重精度不得手改
+  fields:
+  - 乙-3
+  expr: --quantization 与 checkpoint 量化格式一致
+  level: RISK
+  msg: --quantization 必须按 checkpoint 原样填
+  evidence: null
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.2 乙-3
+  note: null
+- id: C22
+  kind: forbidden
+  name: 指定卡型上禁用的状态缓存精度
+  fields:
+  - 乙-4
+  expr: hardware ∈ {Atlas 300I Duo, Atlas 200I Pro} → mamba_ssm_cache_dtype == float16
+  level: BLOCK
+  msg: Atlas 300I Duo / 200I Pro 上状态缓存精度只能用 float16
+  evidence: 启动即报类型不支持
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.2 乙-4
+  note: null
+- id: C23
+  kind: forbidden
+  name: TP 不得超过单机卡数
+  fields:
+  - 戊-1
+  expr: TP <= 单机卡数
+  level: RISK
+  msg: 张量并行度不得超过单机卡数
+  evidence: null
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.5 戊-1
+  note: 文档未描述违反后的现象。
+- id: C24
+  kind: equality
+  name: 专家数可被 EP 整除
+  fields:
+  - 戊-3
+  expr: num_experts % EP == 0
+  level: RISK
+  msg: 专家并行度须整除专家数
+  evidence: 专家数少于卡数时会出现空卡
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.5 戊-3
+  note: null
+- id: C25
+  kind: equality
+  name: 批预算不小于两个块
+  fields:
+  - 甲-4
+  - 丙-1
+  expr: max_num_batched_tokens 是 2 的幂 且 >= 2 * block_size
+  level: RISK
+  msg: --max-num-batched-tokens 须为 2 的幂且不低于 2 个块
+  evidence: null
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.1 甲-4
+  note: 文档未描述违反后的现象。
+- id: C26
+  kind: equality
+  name: 块大小不低于模型要求
+  fields:
+  - 丙-1
+  expr: block_size >= 模型要求的块大小下限
+  level: RISK
+  msg: --block-size 不得低于模型要求的下限（如语音类要求 128）
+  evidence: null
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.1 丙-1
+  note: 手册 §4.9 提到部分模型硬性要求 ≥128。
+- id: C27
+  kind: alignment
+  name: master 端口两处一致
+  fields:
+  - 庚-1
+  - 庚-11
+  expr: mooncake_master --port == master_server_address 的端口
+  level: BLOCK
+  msg: mooncake_master --port 必须与 mooncake.json 的 master_server_address 端口一致
+  evidence: 客户端一直重连、池子起不来
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.7 庚-1；庚-11
+  note: null
+- id: C28
+  kind: alignment
+  name: master 地址与租户全集群一致
+  fields:
+  - 庚-11
+  - 庚-18
+  expr: 所有 P/D 节点的 master_server_address 相同；tenant_id 逐字相同
+  level: RISK
+  msg: P、D 与所有节点必须指向同一 master，tenant_id 必须一致
+  evidence: 各建各的池、互相看不到块，命中率异常偏低
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §4.7 庚-11、庚-18
+  note: null
+- id: C29
+  kind: forbidden
+  name: 昇腾设备不得沿用 rdma 协议配置
+  fields:
+  - 庚-10
+  expr: hardware 为昇腾 → protocol == "ascend"
+  level: RISK
+  msg: 昇腾设备 mooncake.json 的 protocol 固定为 ascend
+  evidence: 协议写 rdma 会走不到设备侧通道，带宽掉一个数量级
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.7 庚-10
+  note: null
+- id: C30
+  kind: requires
+  name: Memcache 三个 URL 成组配置
+  fields:
+  - 庚-25
+  - 庚-26
+  expr: meta_service_url、config_store_url、metrics_url 同时配置
+  level: RISK
+  msg: ock.mmc.meta_service_url 须与 config_store_url、metrics_url 成组配置
+  evidence: 漏一个都会半通不通
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.7 庚-25
+  note: metrics_url 的具体键名指导书未给出。
+- id: C31
+  kind: alignment
+  name: Memcache 水位用整数百分比
+  fields:
+  - 庚-31
+  expr: Memcache 路线水位为整数百分比（如 70/60）；Mooncake 路线为 0~1 浮点（如 0.5/0.9）
+  level: RISK
+  msg: 两条路线的水位写法不同，不能照抄
+  evidence: 两套写法照抄必错
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §1.3 第四处
+  note: null
+- id: C32
+  kind: requires
+  name: SSD 落盘开关必须配路径
+  fields:
+  - 庚-16
+  - 庚-17
+  expr: enable_ssd_offload == true → ssd_offload_path 已配置
+  level: RISK
+  msg: 开启 enable_ssd_offload 必须同时配置 ssd_offload_path
+  evidence: null
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.7 庚-16
+  note: 文档未描述违反后的现象。
+- id: C33
+  kind: equality
+  name: 池 DRAM 上限不低于任一成员贡献
+  fields:
+  - 庚-30
+  - 庚-29
+  expr: max.dram.size >= max(dram.size of all LocalService)
+  level: BLOCK
+  msg: ock.mmc.local_service.max.dram.size 不得小于任一 LocalService 的 dram.size
+  evidence: 直接拒绝该成员接入
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.7 庚-30
+  note: null
+- id: C34
+  kind: equality
+  name: LocalService 规模不小于实际成员数
+  fields:
+  - 庚-27
+  expr: world_size >= LocalService 总数（建议留 20% 余量）
+  level: BLOCK
+  msg: ock.mmc.local_service.world_size 不得小于实际接入的 LocalService 总数
+  evidence: 后加入的进程被拒绝，部分卡不参与池化
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.7 庚-27
+  note: null
+- id: C35
+  kind: forbidden
+  name: SSD 目录不得与其他服务共用
+  fields:
+  - 庚-17
+  - 庚-23
+  expr: ssd_offload_path 每个服务独占；MOONCAKE_OFFLOAD_FILE_STORAGE_PATH 与它位于同一块盘的不同子目录
+  level: RISK
+  msg: ssd_offload_path 不得与其他服务共用同一目录
+  evidence: 互相覆盖段索引，缓存错乱甚至读到别人的块
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.7 庚-17；庚-23
+  note: null
+- id: C36
+  kind: forbidden
+  name: 生产环境不得随意重建缓存盘
+  fields:
+  - 庚-32
+  expr: 生产环境 ubsio.standalone.force_new_disk != true（除非已确认可丢热数据）
+  level: RISK
+  msg: ubsio.disk.path 必须指向专用未挂载盘；force_new_disk=true 会重建布局并清空整池热数据
+  evidence: 一次重启丢掉整池热数据
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §7 表7.1 最后一行；表4.7 庚-32
+  note: null
+- id: C37
+  kind: requires
+  name: 改精度后必须重算并发
+  fields:
+  - 乙-1
+  - 甲-2
+  expr: --kv-cache-dtype 变更 → --max-num-seqs 按新 occ 重新计算
+  level: RISK
+  msg: 改 KV 精度后必须同轮重算并发上限
+  evidence: 精度调了吞吐没动（块利用率长期偏低）
+  doc: 推理服务KV与吞吐调参指导手册.docx
+  section: §7 第一反例
+  note: null
+- id: C38
+  kind: requires
+  name: 开投机后必须下调并发
+  fields:
+  - 己-3
+  - 甲-2
+  expr: --speculative-config 开启 → --max-num-seqs 按 occ × (1+n) 重算并下调
+  level: RISK
+  msg: 开启投机解码后必须同步下调 --max-num-seqs
+  evidence: 抢占数从零变正，吞吐下降
+  doc: 推理服务KV与吞吐调参指导手册.docx
+  section: §7 第五反例
+  note: null
+- id: C39
+  kind: requires
+  name: 三级缓存开启时必须设置本地缓冲
+  fields:
+  - 庚-13
+  expr: 三级缓存启用 → local_buffer_size 与 MOONCAKE_OFFLOAD_LOCAL_BUFFER_SIZE_BYTES 均显式设置
+  level: RISK
+  msg: 三级缓存开启后不能沿用默认的小缓冲
+  evidence: 带宽跑不满，有效吞吐与未启用接近
+  doc: 推理服务KV与吞吐调参指导手册.docx
+  section: §7 第三反例
+  note: null
+- id: C40
+  kind: forbidden
+  name: 容量富余时不得开卸载
+  fields:
+  - 丁-11
+  expr: 需求 <= HBM × 0.6 → features.kv_offload == false
+  level: RISK
+  msg: 容量富余时不要开启 features.kv_offload
+  evidence: 多一层状态机，TTFT 抖动上升而吞吐不变
+  doc: 推理服务KV与吞吐调参指导手册.docx
+  section: §7 第四反例
+  note: null
+- id: C41
+  kind: requires
+  name: SSM 重放依赖投机开启
+  fields:
+  - 己-7
+  - 己-3
+  expr: --use-replayssm == true → --speculative-config 已开启
+  level: RISK
+  msg: 关闭投机时应一并去掉 --use-replayssm
+  evidence: 白占内存
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.6 己-7
+  note: null
+- id: C42
+  kind: requires
+  name: Engram 卸载需要足够主机内存且模型支持
+  fields:
+  - 己-6
+  expr: engram_config.cpu_offload == true → 主机内存 >= 嵌入表体积 且 模型支持 Engram
+  level: RISK
+  msg: --engram-config 只对支持该特性的模型可配
+  evidence: null
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.6 己-6
+  note: 文档未描述违反后的现象。
+- id: C43
+  kind: mutual_exclusion
+  name: 池后端不可混用
+  fields:
+  - 丁-5
+  expr: 同一池的 backend 只能为 mooncake 或 memcache 之一
+  level: RISK
+  msg: Mooncake 与 Memcache 后端不可混用同一池
+  evidence: null
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.4 丁-5
+  note: 文档未描述违反后的现象。
+- id: C44
+  kind: alignment
+  name: 驱逐水位与驱逐比例联动
+  fields:
+  - 丙-5
+  - 丙-6
+  - 庚-2
+  - 庚-3
+  expr: 高水位 = 1 − 驱逐比例 − 余量；底座水位与引擎侧阈值同向调整
+  level: RISK
+  msg: 改驱逐比例后须同步复核高水位
+  evidence: null
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.3 丙-6；表4.7 庚-2
+  note: 文档未描述违反后的现象。
+- id: C45
+  kind: alignment
+  name: 连接器角色与实例角色一致
+  fields:
+  - 丁-3
+  expr: P 侧 kv_role == kv_producer；D 侧 kv_role == kv_consumer
+  level: RISK
+  msg: kv_role 必须与实例的 P/D 角色一致
+  evidence: P 侧等 D 侧、D 侧等 P 侧，服务起不来或首请求超时
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.4 丁-3
+  note: null

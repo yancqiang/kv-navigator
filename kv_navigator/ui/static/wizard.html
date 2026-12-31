@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KV Navigator V__KV_NAVIGATOR_VERSION__ · 方案 A · 分步向导</title>
+<script src="/static/tuning.js?v=__KV_NAVIGATOR_VERSION__"></script>
+<script src="/static/model_picker.js?v=__KV_NAVIGATOR_VERSION__"></script>
+<style>
+:root{--bg:#0f131a;--bg2:#141a22;--panel:#181f29;--panel2:#1d2531;--line:#28323f;--line2:#37455a;
+--txt:#d9e1ec;--muted:#8d99ad;--dim:#5f6b7e;--acc:#4f8cff;--acc2:#2dd4bf;
+--pass:#3fb950;--warn:#d4a017;--block:#f85149;
+--mono:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:13.5px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--txt);background:var(--bg)}
+a{color:var(--acc);text-decoration:none;cursor:pointer}
+h1,h2,h3{margin:0;font-weight:600}
+input,select,textarea{width:100%;font:inherit;color:var(--txt);background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+.ipbad{border-color:var(--block)!important;background:#2b1a1a!important}
+textarea{min-height:76px;resize:vertical;font-family:var(--mono);font-size:12.5px}
+label{display:block;font-size:11.5px;color:var(--muted);margin:9px 0 3px}
+label .req{color:var(--block)}
+button{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--line2);background:#232c3a}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+button.primary:hover{background:#3d7bef}
+button.danger{color:var(--block)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.mono{font-family:var(--mono);font-size:12px}
+.muted{color:var(--muted)}
+.topbar{display:flex;align-items:center;gap:14px;background:var(--bg2);border-bottom:1px solid var(--line);padding:10px 18px}
+.topbar h1{font-size:15px}
+.topbar .ver{color:var(--dim);font-size:11.5px}
+.topbar .sp{flex:1}
+.scheme{display:flex;gap:2px;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.scheme a{padding:4px 12px;font-size:12px;color:var(--muted)}
+.scheme a.on{background:var(--acc);color:#fff}
+.scheme a:not(.on):hover{background:var(--panel2);color:var(--txt)}
+.layout{display:grid;grid-template-columns:250px 1fr;height:calc(100vh - 45px)}
+/* 左侧：集群列表 */
+.side{background:var(--bg2);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.side h2{font-size:12px;color:var(--dim);padding:12px 14px 6px;letter-spacing:.5px}
+.newrow{display:flex;gap:6px;padding:4px 12px 10px;border-bottom:1px solid var(--line)}
+.newrow input{padding:5px 8px;font-size:12.5px}
+.newrow button{padding:5px 10px;font-size:12.5px;white-space:nowrap}
+.clist{flex:1;overflow-y:auto;padding:8px}
+.citem{border:1px solid transparent;border-radius:7px;padding:7px 9px;margin:3px 0;cursor:pointer}
+.citem:hover{background:var(--panel)}
+.citem.on{border-color:var(--acc);background:#182437}
+.citem .nm{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+.citem .sub{font-size:11px;color:var(--dim);margin-top:2px}
+.citem .ops{float:right;visibility:hidden}
+.citem:hover .ops{visibility:visible}
+.citem .ops button{padding:1px 7px;font-size:11px;border-radius:5px}
+.archhead{font-size:11px;color:var(--dim);padding:10px 14px 4px;border-top:1px solid var(--line);margin-top:8px}
+/* 主区：步骤 */
+.main{display:flex;flex-direction:column;overflow:hidden}
+.steps{display:flex;gap:0;padding:16px 26px 6px;align-items:center}
+.stepit{display:flex;align-items:center;flex:0 0 auto}
+.stepit .bub{width:26px;height:26px;border-radius:50%;border:2px solid var(--line2);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);background:var(--bg2)}
+.stepit span{margin-left:7px;font-size:12.5px;color:var(--muted)}
+.stepit.on .bub{border-color:var(--acc);background:var(--acc);color:#fff}
+.stepit.on span{color:var(--txt);font-weight:600}
+.stepit.done .bub{border-color:var(--pass);color:var(--pass)}
+.stepit.done span{color:var(--muted)}
+.stepbar{flex:1;height:2px;background:var(--line);margin:0 10px;min-width:24px}
+.stepbar.done{background:var(--acc)}
+.stage{flex:1;overflow-y:auto;padding:10px 26px 20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:16px 18px;margin-bottom:14px}
+.card>h2{font-size:12px;color:var(--dim);letter-spacing:.5px;margin-bottom:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.nav{display:flex;gap:10px;align-items:center;padding:12px 0 4px}
+.nav .sp{flex:1}
+.errbox{border:1px solid #7a3b3b;background:#2c1a1a;color:#f3b8b4;border-radius:7px;padding:8px 12px;margin:8px 0;font-size:12.5px}
+.okbox{border:1px solid #2f5d3f;background:#15241b;color:#a9e5b8;border-radius:7px;padding:8px 12px;margin:8px 0;font-size:12.5px}
+.sumline{font-size:15px;font-weight:600;margin:2px 0 6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin-top:10px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--bg2)}
+.kpi b{display:block;font-size:17px;font-weight:600}
+.kpi small{color:var(--dim);font-size:11px}
+.pill{display:inline-block;padding:0 8px;border-radius:10px;font-size:11px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+.pill.p-PASS{color:var(--pass);border-color:#2f5d3f;background:#15241b}
+.pill.p-WARN{color:var(--warn);border-color:#6d5518;background:#292215}
+.pill.p-BLOCK{color:var(--block);border-color:#7a3b3b;background:#2c1a1a}
+.gates{margin:8px 0 0;padding:0;list-style:none}
+.gates li{padding:7px 11px;border-radius:6px;margin:5px 0;font-size:12.5px;border:1px solid}
+.gates .lv{font-weight:700;margin-right:6px}
+.g-PASS{background:#12241a;border-color:#2f5d3f;color:#a9e5b8}
+.g-RISK{background:#292215;border-color:#6d5518;color:#e7c979}
+.g-BLOCK{background:#2c1a1a;border-color:#7a3b3b;color:#f3b8b4}
+table.data{width:100%;border-collapse:collapse;font-size:12.5px}
+table.data th{color:var(--dim);font-weight:600;text-align:left;padding:5px 9px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--bg2)}
+table.data td{padding:5px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tblwrap{overflow-x:auto;margin-top:6px}
+.wd-step{border:1px solid var(--line);border-radius:8px;margin:8px 0;background:var(--bg2)}
+.wd-head{display:flex;align-items:center;gap:8px;padding:7px 11px;border-bottom:1px solid var(--line)}
+.wd-head b{font-family:var(--mono);font-size:12px}
+.wd-step ul{margin:4px 0;padding:2px 11px 8px 30px;color:var(--muted)}
+.wd-step li{font-size:12px;padding:1px 0}
+.wd-step li a{font-family:var(--mono);font-size:11.5px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:0 0 auto}
+.d-PASS{background:var(--pass)}.d-WARN{background:var(--warn)}.d-BLOCK{background:var(--block)}
+.d-—,.d-na{background:var(--line2)}
+.rail{display:flex;gap:4px;align-items:center}
+.rail i{width:16px;height:4px;border-radius:2px;background:var(--line);display:block}
+.rail i.on{background:var(--acc)}
+.rail i.done{background:var(--pass)}
+.viewer{position:fixed;inset:0;background:rgba(5,8,12,.72);display:none;align-items:center;justify-content:center;z-index:50}
+.viewer.on{display:flex}
+.vbox{width:min(920px,92vw);height:80vh;background:var(--panel);border:1px solid var(--line2);border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+.vhead{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line)}
+.vhead b{font-family:var(--mono);font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vbody{flex:1;overflow:auto;margin:0;padding:12px 14px;font-family:var(--mono);font-size:12px;line-height:1.55;white-space:pre;color:#c8d3e2}
+.sm{font-size:12px;padding:4px 10px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1>KV Navigator <span class="ver">V__KV_NAVIGATOR_VERSION__ · 方案 A · 分步向导</span></h1>
+  <span class="pill" id="curCluster">未选择集群</span>
+  <span class="rail" id="curRail" title="集群状态机 S0–S7"></span>
+  <div class="sp"></div>
+  <div class="scheme">
+    <a class="on">A 分步向导</a><a href="/b?token=" onclick="this.href='/b?token='+encodeURIComponent(TOKEN)">B 智能单页</a><a href="/c?token=" onclick="this.href='/c?token='+encodeURIComponent(TOKEN)">C 工作台</a>
+    <button class="sm" style="margin-left:8px" onclick="exitApp()">退出程序</button>
+  </div>
+</div>
+<div class="layout">
+  <aside class="side">
+    <h2>集群工作目录</h2>
+    <div class="newrow">
+      <input id="newName" placeholder="新集群名称">
+      <button class="primary sm" onclick="createCluster()">新建</button>
+    </div>
+    <div class="clist" id="clist"></div>
+    <div id="archBox" hidden><div class="archhead">已归档</div><div class="clist" id="archList" style="padding-top:2px"></div></div>
+  </aside>
+  <main class="main">
+    <div class="steps" id="stepsBar"></div>
+    <div class="stage">
+      <!-- 步骤 1：基础设施 -->
+      <div class="card" id="step1">
+        <h2>第 1 步 · 基础设施</h2>
+        <label>服务器代次 <span class="req">*</span></label>
+        <select id="f_server_type"><option value="A3">A3（910C · 单机 16 逻辑 NPU）</option><option value="A2">A2（910B · 单机 8 逻辑 NPU）</option><option value="A5">A5（950 系列 · 单机 8 逻辑 NPU）</option></select>
+        <div class="grid2">
+          <div id="mmBox" hidden><label>机型 <span class="req">*</span>（服务器代次为 A5 时选择）</label><select id="f_machine"><option value="">— 请选择 —</option></select></div>
+          <div><label>每台卡数 <span class="req">*</span>（每台分给这个引擎的物理卡数）</label><input id="f_cards" type="number" min="1" max="8" value="8"></div>
+        </div>
+        <label>服务器 IP（每行一台；可写 <span class="mono">IP,内存GB</span>）<span class="req">*</span></label>
+        <textarea id="f_nodes" placeholder="192.0.2.10&#10;192.0.2.11, 2048"></textarea>
+        <label>部署形态 <span class="req">*</span></label>
+        <select id="f_deploy"><option value="pd">PD 分离（P/D 分节点）</option><option value="colocated">合并部署（单引擎）</option></select>
+        <div id="pdBox" hidden>
+          <div class="grid2">
+            <div><label>P 节点 IP（每行一台；留空自动按官方 recipe 台数拆分上面的服务器列表）</label><textarea id="f_p" placeholder="留空自动拆分；如 192.0.2.10"></textarea></div>
+            <div><label>D 节点 IP（每行一台；留空自动拆分）</label><textarea id="f_d" placeholder="留空自动拆分；如 192.0.2.12"></textarea></div>
+          </div>
+        </div>
+        <div class="errbox" id="err1" hidden></div>
+      </div>
+      <!-- 步骤 2：模型 -->
+      <div class="card" id="step2" hidden>
+        <h2>第 2 步 · 模型</h2>
+        <label>模型（厂家 → 模型 → 量化；也可手动输入）<span class="req">*</span></label>
+        <div id="recipePicker"></div>
+        <select id="f_model_sel" hidden><option value="">—</option></select>
+        <input type="hidden" id="f_recipe_id"><input type="hidden" id="f_quant_tag">
+        <input id="f_model" style="margin-top:6px" placeholder="手动输入，如 GLM-5.3 / Qwen3.8-27B / DeepSeek-V4.1-Flash">
+        <label>权重路径 <span class="req">*</span></label>
+        <input id="f_weight" class="mono" placeholder="/data/weights/GLM-5.3-w8a8c8">
+        <label>使用场景 <span class="req">*</span></label>
+        <select id="f_scene"><option value="coding">AI Coding</option><option value="agent">智能体</option><option value="chat">对话</option><option value="rag">RAG / 文档问答</option></select>
+        <div id="imgBox"><label id="imgLabel">推理镜像</label><input id="f_image" class="mono" placeholder="如 quay.io/ascend/vllm-ascend:v0.34.0rc1"></div>
+        <div id="nicBox"><label id="nicLabel">业务网卡</label><input id="f_nic" class="mono" placeholder="如 enp189s0f0"></div>
+        <div class="errbox" id="err2" hidden></div>
+      </div>
+      <!-- 步骤 3：高级设置 -->
+      <div class="card" id="step3" hidden>
+        <h2>第 3 步 · 基础高级设置（全部有默认值，可不改）</h2>
+        <div class="grid2">
+          <div><label>KV 池后端</label><select id="f_backend"><option value="memcache">MemCache（默认）</option><option value="mooncake">Mooncake</option></select></div>
+          <div><label>目标并发（默认按场景）</label><input id="f_conc" type="number" placeholder="按场景默认"></div>
+          <div><label>压测机 IP（验收脚本需要）</label><input id="f_bench" class="mono" placeholder="如 192.0.2.30"></div>
+          <div><label>TTFT P90 目标（ms）</label><input id="f_ttft" type="number" value="3000"></div>
+          <div><label>TPOT P90 目标（ms）</label><input id="f_tpot" type="number" value="50"></div>
+        </div>
+        <label>集群名（写进方案；留空自动生成）</label>
+        <input id="f_cname" class="mono" placeholder="默认自动生成">
+      </div>
+      <!-- 步骤 4：性能调优（参数由共享脚本 tuning.js 按参数定义表渲染，页面不写输入框） -->
+      <div class="card" id="step4" hidden>
+        <h2>第 4 步 · 性能调优（差异驱动）</h2>
+        <p class="muted" style="margin:4px 0 8px">按命中的官方配置预填，只默认展开与本场景相关的参数组，其余折叠；每项旁边有一句话说明。有拦截级问题时不能进入下一步。</p>
+        <div id="kv-navigator-tuning" data-mode="wizard"></div>
+      </div>
+      <!-- 步骤 5：结果确认 -->
+      <div id="step5" hidden>
+        <div class="card">
+          <h2>第 5 步 · 结果确认</h2>
+          <div id="genState" class="muted">正在生成方案…</div>
+          <div id="planOut" hidden>
+            <div class="sumline" id="summary"></div>
+            <div class="kpis" id="kpis"></div>
+            <h2 style="margin-top:14px">门禁检查</h2><ul class="gates" id="gates"></ul>
+            <h2 style="margin-top:14px">实例拓扑</h2><div class="tblwrap"><table class="data" id="inst"><thead><tr><th>实例</th><th>角色</th><th>节点</th><th>IP</th><th>端口</th><th>NPU</th><th>来源</th></tr></thead><tbody></tbody></table></div>
+            <h2 style="margin-top:14px">依据溯源</h2><div class="tblwrap"><table class="data" id="src"><thead><tr><th>字段</th><th>值</th><th>来源</th></tr></thead><tbody></tbody></table></div>
+            <h2 style="margin-top:14px">与官方配置的差异项</h2><div id="diffBox"></div>
+          </div>
+          <div class="errbox" id="err5" hidden></div>
+        </div>
+      </div>
+      <!-- 步骤 6：下载 -->
+      <div class="card" id="step6" hidden>
+        <h2>第 6 步 · 下载三件套</h2>
+        <p class="muted" style="margin:6px 0 10px">先点「生成三件套」把环境检查 / 部署 / 验收脚本渲染到当前集群的工作目录（02/03/04），再下载 ZIP。解压后先跑 01 里的环境检查。</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button onclick="downloadYaml()">下载 plan.yaml</button>
+          <button class="primary" id="btnBundle" onclick="genBundle()">生成三件套（渲染到集群工作目录）</button>
+          <button id="btnZip" onclick="downloadBundle()">下载三件套 ZIP</button>
+        </div>
+        <div id="bundleNote" class="muted" style="margin-top:8px"></div>
+        <h2 style="margin-top:16px">集群工作目录</h2>
+        <div id="workdir"></div>
+      </div>
+      <div class="nav">
+        <button id="btnPrev" onclick="goStep(cur-1)">← 上一步</button>
+        <button class="primary" id="btnNext" onclick="nextStep()">下一步 →</button>
+        <div class="sp"></div>
+        <span class="muted" id="navHint"></span>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="viewer" id="viewer" onclick="if(event.target===this)closeViewer()">
+  <div class="vbox">
+    <div class="vhead"><b id="viewerTitle"></b><button class="sm" onclick="closeViewer()">关闭</button></div>
+    <pre class="vbody" id="viewerBody"></pre>
+  </div>
+</div>
+<script>
+'use strict';
+localStorage.setItem('kv_navigator_scheme','a');
+/* token：URL 优先并按端口记忆（手动输 127.0.0.1:端口 也能用上次 token） */
+const _tk='kv_navigator_token_'+location.port,_tu=new URLSearchParams(location.search).get('token');
+if(_tu)localStorage.setItem(_tk,_tu);
+const TOKEN=_tu||localStorage.getItem(_tk)||'';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const v=id=>($(id)?$(id).value:'');
+function q(p){return p+(p.includes('?')?'&':'?')+'token='+encodeURIComponent(TOKEN)}
+
+// 心跳：每 5 秒向服务端报一次活；关页面瞬间发告别请求，最多 15 秒后工具自动退出
+setInterval(()=>{fetch(q('/api/heartbeat')).catch(()=>{})},5000);
+addEventListener('beforeunload',()=>{try{fetch(q('/api/heartbeat')).catch(()=>{})}catch(e){}});
+
+async function exitApp(){
+  if(!confirm('退出程序？（浏览器页面可保留；下次双击 exe 或 _data 里的「打开界面.url」重新进入）'))return;
+  try{await api('/api/shutdown',{});}catch(e){}
+  document.body.innerHTML='<div style="background:#10141a;color:#dbe2ec;font:15px/1.7 sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center"><div><h2>程序已退出</h2><p style="color:#94a3b8">本页面可以关闭了。下次双击 exe 或 _data 目录里的「打开界面.url」重新进入。</p></div></div>';
+}
+async function api(path,body,method){
+  const opt=body!==undefined?{method:method||'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:(method?{method}:{});
+  const r=await fetch(q(path),opt);
+  const ct=r.headers.get('Content-Type')||'';
+  const j=ct.includes('json')?await r.json().catch(()=>null):null;
+  if(!r.ok)throw new Error((j&&(j.error||j.errors&&j.errors.join('; ')))||('HTTP '+r.status));
+  return j!==null?j:r;
+}
+const S_LABEL={S0:'已创建',S1:'信息录入',S2:'方案生成',S3:'环境检查就绪',S4:'部署脚本就绪',S5:'验收脚本就绪',S6:'交付完成',S7:'已归档'};
+const S_ORDER=['S0','S1','S2','S3','S4','S5','S6','S7'];
+const STEP_KEYS=['plan','envcheck','deploy','acceptance'];
+let META=null,CL=null,cur=1,PLAN=null,BUSY=false;
+const STEPS=['基础设施','模型','高级设置','性能调优','结果确认','下载三件套'];
+let KT=null;   // 性能调优共享脚本实例（TuningPanel.create）
+let KP=null;   // 三级模型/配方选择共享组件（ModelPicker.create）
+
+/* ---------- meta ---------- */
+async function loadMeta(){
+  META=await api('/api/meta');
+  buildModelSel();
+}
+function buildModelSel(){
+  const sel=$('f_model_sel');if(!sel)return;
+  sel.innerHTML='<option value="">— 从知识库选择（厂家 / 模型 / 量化）—</option>';
+  (META.model_tree||[]).forEach(v=>{
+    const og=document.createElement('optgroup');og.label=(v.label||v.vendor)+' · '+v.recipes+' recipe';
+    v.models.forEach(m=>m.variants.forEach(x=>{
+      const o=document.createElement('option');o.value=x.name;
+      o.textContent=m.display+(x.display&&x.display!=='bf16/原版'?'（'+x.display+'）':'')+' · '+x.recipes+' recipe';
+      og.appendChild(o);
+    }));
+    sel.appendChild(og);
+  });
+  sel.value=v('f_model');  // 已手输的模型名若正好是某个选项则选中它
+  const mm=$('f_machine');
+  if(mm&&META.machine_models){mm.innerHTML='<option value="">— 请选择（留空按官方配置自动匹配）—</option>'+META.machine_models.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');mm.value=v('f_machine');}
+}
+$('f_model_sel').addEventListener('change',()=>{if(v('f_model_sel')){$('f_model').value=v('f_model_sel');if(KT)KT.baseChanged();}});   // 下拉赋值不走 f_model 的 input 监听，要显式触发重新预览（D5）
+$('f_model').addEventListener('input',()=>{$('f_model_sel').value='';});
+/* 基础信息（代次、机型、每台卡数、模型、部署形态、池底座、镜像等）变化：调优区重新预览命中，保留已改过的值 */
+['f_server_type','f_cards','f_machine','f_nodes','f_deploy','f_p','f_d','f_model','f_weight','f_backend','f_image','f_nic'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',()=>{if(KT)KT.baseChanged();});});
+
+/* ---------- 表单 ---------- */
+function applyInputs(inp){
+  if(!inp)return;
+  const map={server_type:'f_server_type',machine_model:'f_machine',cards_per_node:'f_cards',nodes_text:'f_nodes',deploy_mode:'f_deploy',pd_p_text:'f_p',pd_d_text:'f_d',model:'f_model',weight_path:'f_weight',scene:'f_scene',backend:'f_backend',image:'f_image',nic:'f_nic',concurrency:'f_conc',bench_host:'f_bench',cluster:'f_cname'};
+  for(const k in map){if(inp[k]!==undefined&&inp[k]!==null&&$(map[k]))$(map[k]).value=inp[k];}
+  if($('f_model_sel'))$('f_model_sel').value=inp.model||'';
+  if(KP)KP.applyInput(inp);
+  if(KT)KT.applyInput(inp);   // 调优参数（tuning）与其他参数（raw_args）由共享脚本回填
+  if(inp.sla){$('f_ttft').value=inp.sla.ttft_p90||3000;$('f_tpot').value=inp.sla.tpot_p90||50;}
+  syncForm();
+}
+function planBody(){
+  const b={server_type:v('f_server_type'),cards_per_node:+v('f_cards')||8,nodes_text:v('f_nodes'),deploy_mode:v('f_deploy'),model:v('f_model'),weight_path:v('f_weight'),scene:v('f_scene'),backend:v('f_backend')};
+  if(v('f_server_type')==='A5'&&v('f_machine'))b.machine_model=v('f_machine');
+  if(v('f_deploy')==='pd'){b.pd_p_text=v('f_p');b.pd_d_text=v('f_d');}
+  if(v('f_image'))b.image=v('f_image');
+  if(v('f_nic'))b.nic=v('f_nic');
+  if(v('f_conc'))b.concurrency=+v('f_conc');
+  if(v('f_bench'))b.bench_host=v('f_bench');
+  if(v('f_cname'))b.cluster=v('f_cname');
+  if(v('f_recipe_id'))b.recipe_id=v('f_recipe_id');
+  if(v('f_quant_tag'))b.quant_tag=v('f_quant_tag');
+  // 缓存层级、每台 NPU 池容量、租约时长、固态盘等在"性能调优"步由共享脚本渲染，随 tuning 提交
+  if(KT)Object.assign(b,KT.read());
+  if(v('f_ttft')||v('f_tpot'))b.sla={ttft_p90:+v('f_ttft')||3000,tpot_p90:+v('f_tpot')||50};
+  return b;
+}
+function missingFields(){
+  const miss=[];
+  if(!v('f_server_type'))miss.push('服务器代次');
+  if(!v('f_nodes').trim())miss.push('服务器 IP');
+  if(!v('f_deploy'))miss.push('部署形态');
+  if(!v('f_model').trim())miss.push('模型名');
+  if(!v('f_weight').trim())miss.push('权重路径');
+  if(!v('f_scene'))miss.push('使用场景');
+  if((v('f_server_type')==='A2'||v('f_server_type')==='A5')&&!v('f_image').trim())miss.push('推理镜像（'+v('f_server_type')+' 必填）');
+  if(v('f_server_type')==='A2'&&!v('f_nic').trim())miss.push('业务网卡（A2 必填）');
+  return miss;
+}
+function syncForm(){
+  $('pdBox').hidden=v('f_deploy')!=='pd';
+  $('mmBox').hidden=v('f_server_type')!=='A5';   // 机型只在代次为 A5 时出现
+  // 镜像/网卡三个代次都显示（U07 三页一致）：A2/A5 镜像必填、A3 留空用已测锚点；A2 网卡必填、A3/A5 选填
+  const st=v('f_server_type');
+  $('imgLabel').innerHTML=(st==='A2'||st==='A5')?`推理镜像 <span class="req">*</span>（${st} 必填）`:'推理镜像（A3 可留空：留空用已测锚点）';
+  $('nicLabel').innerHTML=st==='A2'?'业务网卡 <span class="req">*</span>（A2 必填）':`业务网卡（${st} 选填：官方配置用到网卡名时请填写）`;
+}
+$('f_deploy').addEventListener('change',syncForm);
+$('f_server_type').addEventListener('change',syncForm);
+
+/* ---------- IPv4 校验 ---------- */
+const IP_RE=/^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+const ipOK=s=>IP_RE.test(s);
+function lineIPErrors(text){const out=[];String(text||'').split(/\r?\n/).forEach((ln,i)=>{ln=ln.trim();if(!ln)return;
+  const ps=ln.replace(/，/g,',').split(',').map(x=>x.trim()).filter(x=>x);
+  if(ps.length===2&&ipOK(ps[0])&&/^\d+$/.test(ps[1]))return;  /* 「IP,内存GB」合法 */
+  const bad=ps.filter(p=>!ipOK(p));if(bad.length)out.push('第 '+(i+1)+' 行不是合法 IPv4：'+bad.join('、'));});return out;}
+function collectIPErrors(withBench=true){const out=[];
+  const add=(id,label)=>lineIPErrors(v(id)).forEach(x=>out.push(label+x));
+  add('f_nodes','服务器 IP ');add('f_p','P 节点 IP ');add('f_d','D 节点 IP ');
+  if(withBench)String(v('f_bench')||'').replace(/，/g,',').split(',').map(x=>x.trim()).filter(Boolean).forEach(x=>{if(!ipOK(x))out.push('压测机 IP 不是合法 IPv4：'+x);});
+  return out;}
+function bindIPCheck(id){const el=$(id);if(!el)return;
+  el.addEventListener('blur',()=>{const e=lineIPErrors(el.value);el.classList.toggle('ipbad',e.length>0);el.title=e.length?e.join('；'):'';});
+  el.addEventListener('input',()=>el.classList.remove('ipbad'));}
+['f_nodes','f_p','f_d'].forEach(bindIPCheck);
+(function(){const fb=$('f_bench');if(!fb)return;
+  fb.addEventListener('blur',()=>{const bad=fb.value.replace(/，/g,',').split(',').map(x=>x.trim()).filter(Boolean).filter(x=>!ipOK(x));
+    fb.classList.toggle('ipbad',bad.length>0);fb.title=bad.length?'不是合法 IPv4：'+bad.join('、'):'';});
+  fb.addEventListener('input',()=>fb.classList.remove('ipbad'));})();
+
+/* ---------- 步骤条 ---------- */
+function renderSteps(){
+  $('stepsBar').innerHTML=STEPS.map((s,i)=>{
+    const n=i+1;
+    const cls=n===cur?'on':(n<cur?'done':'');
+    const bar=n<STEPS.length?`<div class="stepbar${n<cur?' done':''}"></div>`:'';
+    return `<div class="stepit ${cls}"><div class="bub">${n<cur?'✓':n}</div><span>${s}</span></div>${bar}`;
+  }).join('');
+  for(let i=1;i<=6;i++){if($('step'+i))$('step'+i).hidden=(i!==cur);}
+  $('btnPrev').disabled=cur<=1;
+  $('btnNext').style.display=cur>=6?'none':'';
+  $('btnNext').disabled=cur===4&&!!KT&&KT.blocked();   // 调优步有拦截级问题时不能继续
+  $('navHint').textContent=cur<5?`第 ${cur} / 6 步`:cur===5?'确认无误后进入下一步':'';
+}
+function goStep(n){
+  cur=Math.max(1,Math.min(6,n));renderSteps();window.scrollTo(0,0);
+  if(cur===4&&KT)KT.enter();     // 进入调优步：预览命中（基础信息变了就重新预览，保留已改过的值）
+  if(cur===5)generate();
+  if(cur===6){renderWorkdir();}
+}
+async function nextStep(){
+  if(cur===4){   // 调优步：有拦截级问题时不可点；进入下一步前再等一次校验结果
+    const ok=KT?await KT.ensureValidated():true;
+    if(!ok){if(KT)KT.locateFirstBlock();return;}
+    goStep(5);return;
+  }
+  if(cur<=2||cur===3){
+    const box=$('err'+cur);
+    const miss=missingFields().filter(m=>{
+      if(cur===1)return['服务器代次','服务器 IP','部署形态','P 节点 IP','D 节点 IP'].includes(m);
+      return!['服务器代次','服务器 IP','部署形态','P 节点 IP','D 节点 IP'].includes(m);});
+    const ipErr=cur===1?collectIPErrors(false):[];
+    if(miss.length||ipErr.length){
+      if(box){box.hidden=false;box.innerHTML=(miss.length?'还缺必填项：'+miss.map(esc).join('、'):'')+(miss.length&&ipErr.length?'<br>':'')+ipErr.map(esc).join('<br>');}
+      return;}
+    if(box)box.hidden=true;
+  }
+  goStep(cur+1);
+}
+
+/* ---------- 方案生成与渲染 ---------- */
+async function generate(){
+  if(!CL)return;
+  $('genState').textContent='正在生成方案…';$('genState').className='muted';
+  $('planOut').hidden=true;$('err5').hidden=true;
+  try{
+    if(KT&&KT.blocked()){goStep(4);KT.locateFirstBlock();return;}   // 有拦截级问题：不生成方案，回到调优步
+    const r=await api('/api/clusters/'+CL.id+'/plan',planBody());
+    if(!r.ok){$('genState').textContent='';$('err5').hidden=false;$('err5').innerHTML=(r.errors||[]).map(e=>'· '+esc(e)).join('<br>')+'<br><button class="sm" onclick="backToTuning()">返回调优</button>';return;}
+    PLAN=r.plan;CL=r.cluster;
+    renderPlan(PLAN);
+    $('genState').className='okbox';
+    $('genState').textContent='方案已生成并落盘到 01_plan/：'+(r.summary||'');
+  }catch(e){$('genState').textContent='';$('err5').hidden=false;$('err5').innerHTML='生成失败：'+esc(e.message)+'<br><button class="sm" onclick="backToTuning()">返回调优</button>';}
+}
+function backToTuning(){goStep(4);if(KT)KT.locateFirstBlock();}
+function renderPlan(p){
+  $('planOut').hidden=false;
+  const kv=p.kv_backend,g=p.gates||[];
+  const nb=g.filter(x=>x.level==='BLOCK').length,nr=g.filter(x=>x.level==='RISK').length;
+  $('summary').textContent=`${p.model.name} · ${p.platform.server_type} × ${p.platform.nodes} 台 · ${kv.type} ${kv.mode} L${kv.level} · 池 ${kv.total_dram_gib} GiB（${kv.per_node_dram_gib} GiB/台）`;
+  $('kpis').innerHTML=[[p.model.name,'模型'],[`${p.platform.server_type} × ${p.platform.nodes} 台`,'硬件'],
+    [`${kv.total_dram_gib} GiB`,'池容量（P/D 每台都贡献）'],[p.instances.length,'实例数'],
+    [p.metadata.recipe.selected?'命中':'未命中','官方 recipe'],[`${nb} / ${nr}`,'门禁 BLOCK / RISK']]
+    .map(([b,s])=>`<div class="kpi"><b>${esc(b)}</b><small>${esc(s)}</small></div>`).join('');
+  let gh=g.map(x=>`<li class="g-${x.level==='RISK'?'RISK':x.level}"><span class="lv">${x.level==='RISK'?'RISK':x.level}</span>${esc(x.id)} — ${esc(x.msg)} <span class="pill">${esc(x.source)}</span></li>`).join('');
+  if(p.metadata.recipe.selected)gh=`<li class="g-PASS"><span class="lv">PASS</span>命中官方 recipe：<span class="mono">${esc(p.metadata.recipe.selected)}</span>（镜像 ${esc(p.model.inference_image)}）</li>`+gh;
+  $('gates').innerHTML=gh||'<li class="g-PASS"><span class="lv">PASS</span>无风险项</li>';
+  $('inst').querySelector('tbody').innerHTML=p.instances.map(i=>`<tr><td>${esc(i.name)}</td><td>${esc(i.role)}</td><td>${i.node}</td><td class="mono">${esc(i.host)}</td><td class="mono">${i.port??'—'}</td><td>${i.npus}</td><td><span class="pill">${esc(i.source)}</span></td></tr>`).join('');
+  const res=Object.entries(p.metadata.resolved||{}).filter(([k])=>!k.startsWith('_'));
+  $('diffBox').innerHTML=KT?KT.renderDiffHtml(p):'';
+  $('src').querySelector('tbody').innerHTML=res.map(([k,x])=>`<tr><td class="mono">${esc(k)}</td><td class="mono">${esc(typeof x.value==='object'?JSON.stringify(x.value):x.value)}</td><td><span class="pill">${esc(x.source)}</span>${x.note?`<div style="font-size:10.5px;opacity:.75;margin-top:2px">${esc(x.note)}</div>`:''}</td></tr>`).join('');
+  updateClusterBadge();
+}
+
+/* ---------- 工作目录 ---------- */
+async function openDir(cid){
+  if(!cid)return;
+  try{await api('/api/open-dir?cid='+encodeURIComponent(cid));}
+  catch(e){alert('打开目录失败：'+e.message);}
+}
+function renderWorkdir(){
+  if(!CL)return;
+  $('workdir').innerHTML=`<div class="muted" style="margin:4px 0">工作目录：<span class="mono">${esc(CL.workdir)}</span> <button class="sm" onclick="openDir('${CL.id}')">打开目录</button> · 状态 ${CL.state} ${esc(S_LABEL[CL.state]||'')}</div>`+
+    STEP_KEYS.map(k=>{
+      const s=(CL.steps||{})[k]||{};
+      const arts=(s.artifacts||[]).map(f=>`<li><a onclick="openFile('${CL.id}','${esc(f)}')">${esc(f)}</a></li>`).join('');
+      return `<div class="wd-step"><div class="wd-head"><span class="dot d-${s.status||'na'}"></span><b>${esc(s.dir)}</b><span>${esc(s.label)}</span><span class="pill p-${s.status==='—'?'na':s.status}">${s.status||'—'}</span>${s.note?`<span class="muted" style="font-size:11px">${esc(s.note)}</span>`:''}</div><ul>${arts||'<li class="muted">（无产出：完成上一步后生成）</li>'}</ul></div>`;
+    }).join('');
+}
+async function genBundle(){
+  if(!CL)return;
+  $('btnBundle').disabled=true;$('bundleNote').textContent='正在渲染三件套…';
+  try{
+    const r=await api('/api/clusters/'+CL.id+'/bundle',{});
+    CL=r.cluster;
+    $('bundleNote').textContent=r.ok?'三件套已渲染到集群工作目录，静态门禁全部通过。':'三件套已渲染，但静态门禁有失败项：'+((r.static_gate&&r.static_gate.failures)||[]).slice(0,3).join('；');
+    renderWorkdir();renderClusterList();updateClusterBadge();
+  }catch(e){$('bundleNote').textContent='生成失败：'+e.message;}
+  finally{$('btnBundle').disabled=false;}
+}
+async function downloadYaml(){
+  if(!CL)return;
+  const r=await fetch(q('/api/clusters/'+CL.id+'/plan.yaml'));
+  if(!r.ok){alert('请先生成方案');return;}
+  const t=await r.text();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/yaml'}));a.download='plan.yaml';a.click();
+}
+async function downloadBundle(){
+  if(!CL)return;
+  const r=await fetch(q('/api/clusters/'+CL.id+'/download'));
+  if(!r.ok){const j=await r.json().catch(()=>({}));alert(j.error||'下载失败');return;}
+  const b=await r.blob();
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=CL.id+'_bundle.zip';a.click();
+  $('bundleNote').textContent='已下载（含 manifest.json；解压后先跑 02_envcheck）。';
+  setTimeout(()=>{refreshAll(CL.id);},300);
+}
+
+/* ---------- 文件查看 ---------- */
+async function openFile(cid,rel){
+  $('viewerTitle').textContent=rel;$('viewerBody').textContent='加载中…';$('viewer').classList.add('on');
+  try{
+    const r=await fetch(q('/api/clusters/'+cid+'/file?p='+encodeURIComponent(rel)));
+    if(!r.ok){const j=await r.json().catch(()=>({}));$('viewerBody').textContent='读取失败：'+(j.error||r.status);return;}
+    $('viewerBody').textContent=await r.text();
+  }catch(e){$('viewerBody').textContent='读取失败：'+e.message;}
+}
+function closeViewer(){$('viewer').classList.remove('on');$('viewerBody').textContent='';}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeViewer();});
+
+/* ---------- 集群管理 ---------- */
+function clusterItem(c){
+  const dots=STEP_KEYS.map(k=>`<span class="dot d-${(c.steps||{})[k]||'na'}" title="${k}"></span>`).join('');
+  return `<div class="citem ${CL&&CL.id===c.id?'on':''}" onclick="switchCluster('${c.id}')">
+    <div class="nm">${c.state==='S7'?'':''}<span>${esc(c.name)}</span>
+      <span class="ops"><button class="danger" onclick="event.stopPropagation();archiveCluster('${c.id}')">归档</button></span></div>
+    <div class="sub">${c.state} ${esc(S_LABEL[c.state]||'')} · ${dots}</div>
+    <div class="sub mono" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(c.workdir||'')}">${esc(c.workdir||'')}</div></div>`;
+}
+function renderClusterList(list){
+  const act=(list||[]).filter(c=>!c.archived),arch=(list||[]).filter(c=>c.archived);
+  $('clist').innerHTML=act.map(clusterItem).join('')||'<div class="muted" style="padding:8px">还没有集群，先新建一个。</div>';
+  $('archBox').hidden=!arch.length;
+  $('archList').innerHTML=arch.map(clusterItem).join('');
+}
+function updateClusterBadge(){
+  if(!CL)return;
+  $('curCluster').textContent=CL.name+' · '+CL.state+' '+S_LABEL[CL.state];
+  const idx=S_ORDER.indexOf(CL.state);
+  $('curRail').innerHTML=S_ORDER.map((s,i)=>`<i class="${i<idx?'done':i===idx?'on':''}" title="${s} ${S_LABEL[s]}"></i>`).join('');
+}
+async function refreshClusterList(){
+  const r=await api('/api/clusters');
+  renderClusterList(r.clusters);
+  return r.clusters;
+}
+async function createCluster(forceNew){
+  const name=$('newName').value.trim();$('newName').value='';
+  if(!name&&!forceNew){const list=await api('/api/clusters');
+    const act=(list.clusters||[]).filter(c=>!c.archived).length;
+    if(act>0&&!confirm('已有 '+act+' 个集群。名称留空将再新建一个（默认集群N）。\\n\\n确定 = 继续新建；取消 = 不建（可切换左栏已有集群）。'))return;}
+  let r;
+  try{r=await api('/api/clusters',{name:name||undefined,confirm:!!forceNew});}
+  catch(e){alert('新建失败：'+e.message);return;}
+  if(r.ok===false&&r.duplicate){
+    if(confirm('已存在同名活跃集群「'+r.duplicate.name+'」（工作目录 '+r.duplicate.workdir+'）。\n\n确定 = 复用该集群；取消 = 仍新建一个同名集群。')){
+      await switchCluster(r.duplicate.id);return;}
+    return createCluster(true);
+  }
+  CL=r.cluster;PLAN=null;
+  await refreshClusterList();resetForm();goStep(1);updateClusterBadge();
+}
+async function switchCluster(cid){
+  if(CL&&CL.id===cid)return;
+  const r=await api('/api/clusters/'+cid);
+  CL=r.cluster;PLAN=null;
+  await refreshClusterList();
+  applyInputs(CL.inputs);resetForm(false);goStep(1);updateClusterBadge();
+  if(!CL.inputs)$('newName').placeholder='';
+}
+async function archiveCluster(cid){
+  if(!confirm('归档集群后将只读保留其工作目录，确认归档？'))return;
+  await api('/api/clusters/'+cid,undefined,'DELETE');
+  const list=await refreshClusterList();
+  if(CL&&CL.id===cid){
+    const first=(list||[]).find(c=>!c.archived);
+    if(first){await switchCluster(first.id);}else{CL=null;PLAN=null;renderClusterList(list);updateClusterBadge();goStep(1);}
+  }
+}
+function resetForm(clear=true){
+  if(clear){['f_nodes','f_p','f_d','f_model','f_weight','f_image','f_nic','f_conc','f_bench','f_cname','f_machine'].forEach(id=>{if($(id))$(id).value='';});
+    if($('f_model_sel'))$('f_model_sel').value='';
+    if(KP)KP.clear();
+    $('f_server_type').value='A3';$('f_deploy').value='pd';$('f_scene').value='coding';
+    $('f_backend').value='memcache';$('f_cards').value='8';$('f_ttft').value='3000';$('f_tpot').value='50';}
+  syncForm();
+}
+async function refreshAll(cid){
+  const r=await api('/api/clusters/'+cid);
+  CL=r.cluster;updateClusterBadge();
+  if(cur===5)renderWorkdir();
+  await refreshClusterList();
+}
+
+/* ---------- 启动 ---------- */
+(async function init(){
+  syncForm();   // 首次进入（新装、无已存部署形态）就按默认值显示 P/D 节点等输入框，不必先碰一次下拉（D18）
+  try{
+    await loadMeta();
+    // 性能调优共享脚本：参数的渲染、读取、回填全部在 tuning.js 里（差异驱动：默认只展开与本场景相关的组）
+    KT=TuningPanel.create({mode:'wizard',mount:$('kv-navigator-tuning'),api,paramMeta:META.param_meta,paramMetaVersion:META.param_meta_version,dpModes:META.dp_modes,
+      baseBody:planBody,onChange:()=>{renderSteps();},onBlockChange:()=>{renderSteps();}});
+    KP=ModelPicker.create({mount:$('recipePicker'),api,meta:META,mode:'cards',
+      onChange:()=>{if(KT)KT.baseChanged();renderSteps();}});
+    let list=await refreshClusterList();
+    const act=(list||[]).filter(c=>!c.archived);
+    if(act.length){const r=await api('/api/clusters/'+act[0].id);CL=r.cluster;applyInputs(CL.inputs);}
+    else{const r=await api('/api/clusters',{name:'kv-navigator-默认集群'});CL=r.cluster;await refreshClusterList();}
+    updateClusterBadge();renderSteps();
+  }catch(e){
+    document.body.insertAdjacentHTML('afterbegin',`<div class="errbox">初始化失败：${esc(e.message)}（请双击程序目录 _data 里的「打开界面.url」重新打开）</div>`);
+    renderSteps();
+  }
+})();
+renderSteps();
+</script>
+</body>
+</html>

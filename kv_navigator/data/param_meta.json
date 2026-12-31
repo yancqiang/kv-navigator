@@ -1,0 +1,10788 @@
+{
+ "schema": "param-meta/1",
+ "param_meta_version": "1.1.0",
+ "spec_ref": "22 号 §4.1",
+ "machine_models": [
+  "950DT",
+  "950PR"
+ ],
+ "dp_modes": {
+  "external_lb": "外部负载均衡",
+  "multi_port": "多端口模式",
+  "multi_node": "多机单引擎",
+  "internal": "内部负载均衡"
+ },
+ "records": [
+  {
+   "key": "engine.tp",
+   "label": "张量并行 TP",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--tensor-parallel-size",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "max": 16,
+    "measured_values": [
+     1,
+     2,
+     4,
+     8,
+     16
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "E",
+   "perf_impact": "strong",
+   "pd": "split",
+   "appears_when": [],
+   "rules": [
+    "C01",
+    "C02",
+    "C23",
+    "S3-06",
+    "PD03",
+    "PD10",
+    "PD13"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--tensor-parallel-size",
+    "renames": {}
+   },
+   "perf_note": "把一层计算切到多张卡上，决定单卡显存占用和单请求速度",
+   "change_effect": "连接器拓扑声明、设备列表随之重算；超过每台 NPU 数时拦截",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     1,
+     2,
+     4,
+     8,
+     16
+    ],
+    "by_generation": {
+     "A2": [
+      1,
+      2,
+      4,
+      8
+     ],
+     "A3": [
+      1,
+      2,
+      4,
+      8,
+      16
+     ],
+     "A5": [
+      1,
+      2,
+      4,
+      8,
+      16
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      1,
+      4,
+      8,
+      16
+     ],
+     "glm": [
+      1,
+      2,
+      4,
+      8,
+      16
+     ],
+     "kimi": [
+      1,
+      8
+     ],
+     "qwen": [
+      1,
+      2,
+      4,
+      8
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      1,
+      2,
+      8
+     ],
+     "mooncake": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.pp",
+   "label": "流水线并行 PP",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--pipeline-parallel-size",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "max": 8,
+    "measured_values": [
+     1,
+     2,
+     4
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "E",
+   "perf_impact": "strong",
+   "pd": "split",
+   "appears_when": [],
+   "rules": [
+    "C01",
+    "RQ24"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--pipeline-parallel-size",
+    "renames": {}
+   },
+   "perf_note": "把模型按层切成多段，段间轮流处理请求",
+   "change_effect": "层切分随之重算；缺少模型层数时不能修改",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     1,
+     2,
+     4
+    ],
+    "by_generation": {
+     "A2": [
+      1,
+      2,
+      4
+     ],
+     "A3": [
+      1,
+      2,
+      4
+     ],
+     "A5": [
+      1,
+      2,
+      4
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      1
+     ],
+     "glm": [
+      1,
+      2,
+      4
+     ],
+     "kimi": [
+      1,
+      4
+     ],
+     "qwen": [
+      1,
+      2,
+      4
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      1,
+      2,
+      4
+     ],
+     "mooncake": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.pcp",
+   "label": "预填充上下文并行 PCP",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--prefill-context-parallel-size",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "max": 16,
+    "measured_values": [
+     1,
+     4,
+     8,
+     16
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "E",
+   "perf_impact": "strong",
+   "pd": "p_only",
+   "appears_when": [
+    "deploy_mode == \"pd\""
+   ],
+   "rules": [
+    "C01",
+    "MX19",
+    "RQ20",
+    "S2-11"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--prefill-context-parallel-size",
+    "renames": {}
+   },
+   "perf_note": "把预填充的长上下文切到多张卡上并行计算",
+   "change_effect": "P 侧占用随之变化；精度为 hif8 或开启按层传输时受限",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     1,
+     4,
+     8,
+     16
+    ],
+    "by_generation": {
+     "A2": [
+      1,
+      4,
+      8
+     ],
+     "A3": [
+      1,
+      4,
+      16
+     ],
+     "A5": [
+      1,
+      8
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      1,
+      4,
+      8
+     ],
+     "glm": [
+      1,
+      8,
+      16
+     ],
+     "kimi": [
+      8,
+      16
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      1,
+      4,
+      8,
+      16
+     ],
+     "mooncake": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.dcp",
+   "label": "解码上下文并行 DCP",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--decode-context-parallel-size",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "max": 16,
+    "measured_values": [
+     1,
+     8,
+     16
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "E",
+   "perf_impact": "strong",
+   "pd": "d_only",
+   "appears_when": [
+    "any(recipe_has --decode-context-parallel-size, model_family in [deepseek])"
+   ],
+   "rules": [
+    "C01",
+    "MX12",
+    "MX17",
+    "MX19",
+    "RQ23"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--decode-context-parallel-size",
+    "renames": {}
+   },
+   "perf_note": "把解码阶段的注意力计算切到多张卡上",
+   "change_effect": "开启 KVPP 或精度为 hif8 时必须为 1；不计入卡数核对",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     1,
+     8,
+     16
+    ],
+    "by_generation": {
+     "A3": [
+      1,
+      16
+     ],
+     "A5": [
+      1,
+      8
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      1
+     ],
+     "kimi": [
+      1,
+      8,
+      16
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      1,
+      8,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.dp",
+   "label": "数据并行总数 DP",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--data-parallel-size",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "measured_values": [
+     1,
+     2,
+     4,
+     8,
+     16,
+     32,
+     64,
+     128
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "E",
+   "perf_impact": "strong",
+   "pd": "split",
+   "appears_when": [],
+   "rules": [
+    "C01",
+    "S2-04",
+    "S3-01",
+    "S3-03"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--data-parallel-size",
+    "renames": {}
+   },
+   "perf_note": "整个引擎复制多少份，决定并发吞吐",
+   "change_effect": "每节点份数、连接器声明、router 条目随之重算；外部负载均衡下等于进程数",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     1,
+     2,
+     4,
+     8,
+     16,
+     32,
+     64,
+     128
+    ],
+    "by_generation": {
+     "A2": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32
+     ],
+     "A3": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      128
+     ],
+     "A5": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      64
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      1,
+      2,
+      4,
+      8,
+      16
+     ],
+     "glm": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32
+     ],
+     "kimi": [
+      1,
+      4,
+      64,
+      128
+     ],
+     "qwen": [
+      1,
+      2,
+      4
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      128
+     ],
+     "mooncake": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.dp_local",
+   "label": "每节点数据并行",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--data-parallel-size-local",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "measured_values": [
+     1,
+     2,
+     4,
+     8,
+     16
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "E",
+   "perf_impact": "strong",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --data-parallel-size-local"
+   ],
+   "rules": [
+    "S2-05",
+    "S2-15",
+    "S3-02"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--data-parallel-size-local",
+    "renames": {}
+   },
+   "perf_note": "一台机器上复制多少份",
+   "change_effect": "DP 总数按“每节点份数 × 台数”重算；外部负载均衡下固定为 1",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     1,
+     2,
+     4,
+     8,
+     16
+    ],
+    "by_generation": {
+     "A2": [
+      1,
+      2,
+      4,
+      8
+     ],
+     "A3": [
+      1,
+      2,
+      4,
+      8,
+      16
+     ],
+     "A5": [
+      1,
+      2,
+      8
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      1,
+      2,
+      4,
+      8,
+      16
+     ],
+     "glm": [
+      1,
+      4,
+      8,
+      16
+     ],
+     "kimi": [
+      1,
+      8,
+      16
+     ],
+     "qwen": [
+      1,
+      2,
+      4
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      1,
+      2,
+      4,
+      8,
+      16
+     ],
+     "mooncake": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.ep",
+   "label": "专家并行",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--enable-expert-parallel",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool",
+     "store_true": true
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "与专家负载均衡、附加配置成套",
+   "group": "E",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "model_family in [deepseek, qwen, kimi]"
+   ],
+   "rules": [
+    "C24"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--enable-expert-parallel",
+    "renames": {}
+   },
+   "perf_note": "把不同专家放到不同卡上",
+   "change_effect": "与专家负载均衡、附加配置成套，不能单独修改",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      false,
+      true
+     ],
+     "A3": [
+      false,
+      true
+     ],
+     "A5": [
+      false,
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      false,
+      true
+     ],
+     "glm": [
+      false,
+      true
+     ],
+     "kimi": [
+      true
+     ],
+     "qwen": [
+      false,
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      true
+     ],
+     "mooncake": [
+      true
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.eplb.enable",
+   "label": "专家负载均衡",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--enable-eplb",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool",
+     "store_true": true
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "E",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "model_family in [deepseek, qwen, kimi]"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--enable-eplb",
+    "renames": {}
+   },
+   "perf_note": "按各专家的负载重新分配专家",
+   "change_effect": "须与附加配置里的相关开关一起看",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      false,
+      true
+     ],
+     "A3": [
+      false,
+      true
+     ],
+     "A5": [
+      false,
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      false,
+      true
+     ],
+     "glm": [
+      false,
+      true
+     ],
+     "kimi": [
+      false,
+      true
+     ],
+     "qwen": [
+      false
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false,
+      true
+     ],
+     "mooncake": [
+      false
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.eplb.num_redundant_experts",
+   "label": "冗余专家数",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--eplb-config",
+     "path": "num_redundant_experts",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    },
+    {
+     "kind": "flag",
+     "flag": "--eplb-config.num_redundant_experts",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 0,
+    "measured_values": [
+     0,
+     16,
+     32,
+     128
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "E",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --eplb-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--eplb-config",
+    "renames": {}
+   },
+   "perf_note": "为热点专家多放几份副本",
+   "change_effect": "占用显存",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     0,
+     16,
+     32,
+     128
+    ],
+    "by_generation": {
+     "A2": [
+      32
+     ],
+     "A3": [
+      0,
+      16,
+      32,
+      128
+     ],
+     "A5": [
+      16
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      16
+     ],
+     "glm": [
+      0,
+      32
+     ],
+     "kimi": [
+      128
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      0,
+      16,
+      32,
+      128
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.eplb.step_interval",
+   "label": "负载均衡步长",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--eplb-config",
+     "path": "step_interval",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    },
+    {
+     "kind": "flag",
+     "flag": "--eplb-config.step_interval",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "measured_values": [
+     200,
+     300,
+     1024,
+     3000
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "E",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --eplb-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--eplb-config",
+    "renames": {}
+   },
+   "perf_note": "每多少步重新统计一次负载",
+   "change_effect": "过小会增加开销",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     200,
+     300,
+     1024,
+     3000
+    ],
+    "by_generation": {
+     "A2": [
+      200
+     ],
+     "A3": [
+      200,
+      300,
+      1024,
+      3000
+     ],
+     "A5": [
+      200
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      200
+     ],
+     "glm": [
+      200,
+      300,
+      3000
+     ],
+     "kimi": [
+      1024
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      200,
+      1024,
+      3000
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.eplb.window_size",
+   "label": "负载均衡统计窗口",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--eplb-config",
+     "path": "window_size",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    },
+    {
+     "kind": "flag",
+     "flag": "--eplb-config.window_size",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "measured_values": [
+     100,
+     200,
+     300,
+     512,
+     3000
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "E",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --eplb-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--eplb-config",
+    "renames": {}
+   },
+   "perf_note": "用最近多少步的负载做决定",
+   "change_effect": "影响均衡的及时性",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     100,
+     200,
+     300,
+     512,
+     3000
+    ],
+    "by_generation": {
+     "A2": [
+      200
+     ],
+     "A3": [
+      100,
+      200,
+      300,
+      512,
+      3000
+     ],
+     "A5": [
+      100
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      100
+     ],
+     "glm": [
+      200,
+      300,
+      3000
+     ],
+     "kimi": [
+      512
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      100,
+      200,
+      512,
+      3000
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.eplb.policy",
+   "label": "负载均衡策略",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--eplb-config",
+     "path": "policy",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    },
+    {
+     "kind": "flag",
+     "flag": "--eplb-config.policy",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "stair"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "E",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --eplb-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--eplb-config",
+    "renames": {}
+   },
+   "perf_note": "按什么规则重新分配专家",
+   "change_effect": "取值以官方配置实测为准",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     "stair"
+    ],
+    "by_generation": {
+     "A2": [
+      "stair"
+     ],
+     "A3": [
+      "stair"
+     ],
+     "A5": [
+      "stair"
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      "stair"
+     ],
+     "glm": [
+      "stair"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "stair"
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.max_len",
+   "label": "最大长度",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--max-model-len",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1024,
+    "measured_values": [
+     8192,
+     32768,
+     131072,
+     133120,
+     135000,
+     135168,
+     141312,
+     143360,
+     150000,
+     200000,
+     202752,
+     262144,
+     800000,
+     1048576
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "A",
+   "perf_impact": "strong",
+   "pd": "same",
+   "appears_when": [],
+   "rules": [
+    "C19",
+    "C20",
+    "Q4-07",
+    "Q4-08"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--max-model-len",
+    "renames": {}
+   },
+   "perf_note": "单条请求的最大 token 数",
+   "change_effect": "验收脚本的请求长度随之同步；D 侧小于 P 侧时提示",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     8192,
+     32768,
+     131072,
+     133120,
+     135000,
+     135168,
+     141312,
+     143360,
+     150000,
+     200000,
+     202752,
+     262144,
+     800000,
+     1048576
+    ],
+    "by_generation": {
+     "A2": [
+      131072,
+      133120,
+      135000,
+      141312,
+      150000,
+      200000,
+      262144,
+      800000,
+      1048576
+     ],
+     "A3": [
+      32768,
+      131072,
+      135000,
+      135168,
+      143360,
+      150000,
+      202752,
+      262144,
+      1048576
+     ],
+     "A5": [
+      8192,
+      131072,
+      133120,
+      135000,
+      141312,
+      143360,
+      262144,
+      1048576
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      8192,
+      135000,
+      150000,
+      800000,
+      1048576
+     ],
+     "glm": [
+      32768,
+      131072,
+      133120,
+      135000,
+      200000,
+      202752,
+      1048576
+     ],
+     "kimi": [
+      1048576
+     ],
+     "qwen": [
+      131072,
+      133120,
+      135168,
+      141312,
+      143360,
+      262144,
+      1048576
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      135000,
+      200000,
+      1048576
+     ],
+     "mooncake": [
+      1048576
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.max_seqs",
+   "label": "最大并发数",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--max-num-seqs",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "measured_values": [
+     6,
+     8,
+     9,
+     12,
+     16,
+     32,
+     40,
+     48,
+     60,
+     64,
+     72,
+     86,
+     128,
+     500
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "A",
+   "perf_impact": "strong",
+   "pd": "split",
+   "appears_when": [],
+   "rules": [
+    "C05",
+    "C37",
+    "C38"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--max-num-seqs",
+    "renames": {}
+   },
+   "perf_note": "一个批次里最多同时处理多少条请求",
+   "change_effect": "改动后请复核验收脚本的目标并发",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     6,
+     8,
+     9,
+     12,
+     16,
+     32,
+     40,
+     48,
+     60,
+     64,
+     72,
+     86,
+     128,
+     500
+    ],
+    "by_generation": {
+     "A2": [
+      8,
+      12,
+      16,
+      32,
+      40,
+      48,
+      64,
+      72,
+      128
+     ],
+     "A3": [
+      6,
+      8,
+      12,
+      16,
+      32,
+      40,
+      48,
+      64,
+      72
+     ],
+     "A5": [
+      8,
+      9,
+      16,
+      32,
+      40,
+      60,
+      64,
+      86,
+      128,
+      500
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      16,
+      32,
+      64,
+      72,
+      86
+     ],
+     "glm": [
+      6,
+      12,
+      16,
+      32,
+      40,
+      48,
+      60,
+      64,
+      128,
+      500
+     ],
+     "kimi": [
+      8,
+      9,
+      32,
+      64
+     ],
+     "qwen": [
+      8,
+      12,
+      32,
+      64,
+      128
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      8,
+      16,
+      32,
+      40,
+      48,
+      60,
+      64,
+      72,
+      86,
+      500
+     ],
+     "mooncake": [
+      16,
+      64
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.max_batch_tokens",
+   "label": "批预算",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--max-num-batched-tokens",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "measured_values": [
+     120,
+     128,
+     240,
+     256,
+     288,
+     320,
+     360,
+     384,
+     432,
+     512,
+     768,
+     1024,
+     2048,
+     4096,
+     8192,
+     10240,
+     12288,
+     16384,
+     24576,
+     32768
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "A",
+   "perf_impact": "strong",
+   "pd": "split",
+   "appears_when": [],
+   "rules": [
+    "C25"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--max-num-batched-tokens",
+    "renames": {}
+   },
+   "perf_note": "一个批次最多处理多少 token",
+   "change_effect": "不是 2 的幂或官方配置中未见此取值时只提示（规则 C25 已降为提示）",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     120,
+     128,
+     240,
+     256,
+     288,
+     320,
+     360,
+     384,
+     432,
+     512,
+     768,
+     1024,
+     2048,
+     4096,
+     8192,
+     10240,
+     12288,
+     16384,
+     24576,
+     32768
+    ],
+    "by_generation": {
+     "A2": [
+      240,
+      256,
+      320,
+      512,
+      4096,
+      8192,
+      16384
+     ],
+     "A3": [
+      120,
+      128,
+      240,
+      288,
+      432,
+      512,
+      4096,
+      8192,
+      10240,
+      16384
+     ],
+     "A5": [
+      128,
+      240,
+      360,
+      384,
+      768,
+      1024,
+      2048,
+      4096,
+      8192,
+      12288,
+      16384,
+      24576,
+      32768
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      120,
+      256,
+      384,
+      432,
+      512,
+      1024,
+      2048,
+      4096,
+      8192,
+      10240,
+      16384
+     ],
+     "glm": [
+      240,
+      256,
+      288,
+      320,
+      360,
+      4096,
+      8192,
+      16384,
+      32768
+     ],
+     "kimi": [
+      128,
+      768,
+      8192,
+      12288,
+      16384,
+      24576
+     ],
+     "qwen": [
+      512,
+      4096,
+      8192,
+      16384
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      128,
+      240,
+      288,
+      320,
+      360,
+      384,
+      432,
+      512,
+      768,
+      1024,
+      4096,
+      8192,
+      16384,
+      24576,
+      32768
+     ],
+     "mooncake": [
+      384,
+      8192
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.mem_util",
+   "label": "显存比例",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--gpu-memory-utilization",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "float"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "float",
+    "min": 0.5,
+    "max": 0.98,
+    "measured_values": [
+     0.8,
+     0.85,
+     0.88,
+     0.9,
+     0.92,
+     0.93,
+     0.95,
+     0.97
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "B",
+   "perf_impact": "strong",
+   "pd": "split",
+   "appears_when": [],
+   "rules": [
+    "C05",
+    "C11"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--gpu-memory-utilization",
+    "renames": {}
+   },
+   "perf_note": "引擎最多使用多大比例的显存",
+   "change_effect": "决定 KV 缓存块数；官方配置同时带块数覆盖时两者一起决定块数",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     0.8,
+     0.85,
+     0.88,
+     0.9,
+     0.92,
+     0.93,
+     0.95,
+     0.97
+    ],
+    "by_generation": {
+     "A2": [
+      0.85,
+      0.9,
+      0.92,
+      0.93,
+      0.95,
+      0.97
+     ],
+     "A3": [
+      0.88,
+      0.9,
+      0.92,
+      0.93,
+      0.95
+     ],
+     "A5": [
+      0.8,
+      0.85,
+      0.9,
+      0.92,
+      0.93,
+      0.95
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      0.9,
+      0.92,
+      0.95,
+      0.97
+     ],
+     "glm": [
+      0.85,
+      0.88,
+      0.9,
+      0.92,
+      0.95
+     ],
+     "kimi": [
+      0.8,
+      0.9,
+      0.92,
+      0.93
+     ],
+     "qwen": [
+      0.85,
+      0.9,
+      0.92,
+      0.93
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      0.88,
+      0.9,
+      0.92,
+      0.95,
+      0.97
+     ],
+     "mooncake": [
+      0.9,
+      0.92
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.block_size",
+   "label": "块大小",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--block-size",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "measured_values": [
+     32,
+     128,
+     256,
+     512,
+     768,
+     1024,
+     1536,
+     1792
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "B",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --block-size"
+   ],
+   "rules": [
+    "C07",
+    "C25",
+    "C26",
+    "S2-18"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--block-size",
+    "renames": {}
+   },
+   "perf_note": "KV 缓存按多少个 token 一块管理",
+   "change_effect": "影响缓存碎片和复用粒度；带交错粒度时须为其 1 倍或 2 倍",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     32,
+     128,
+     256,
+     512,
+     768,
+     1024,
+     1536,
+     1792
+    ],
+    "by_generation": {
+     "A2": [
+      32,
+      128
+     ],
+     "A3": [
+      32,
+      128,
+      256,
+      768,
+      1024
+     ],
+     "A5": [
+      32,
+      128,
+      512,
+      768,
+      1536,
+      1792
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      32,
+      128,
+      256
+     ],
+     "glm": [
+      128,
+      512
+     ],
+     "kimi": [
+      768,
+      1536
+     ],
+     "qwen": [
+      1024,
+      1792
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      128,
+      768,
+      1536
+     ],
+     "mooncake": [
+      128
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.num_gpu_blocks",
+   "label": "块数覆盖",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--num-gpu-blocks-override",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "measured_values": [
+     246
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "B",
+   "perf_impact": "strong",
+   "pd": "p_only",
+   "appears_when": [
+    "recipe_has --num-gpu-blocks-override",
+    "model_family in [kimi]"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--num-gpu-blocks-override",
+    "renames": {}
+   },
+   "perf_note": "直接指定 KV 缓存的块数",
+   "change_effect": "与显存比例一起决定块数，只改一个不生效或超出显存",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     246
+    ],
+    "by_generation": {
+     "A5": [
+      246
+     ]
+    },
+    "by_model_family": {
+     "kimi": [
+      246
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      246
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.kv_cache_bytes",
+   "label": "KV 显存字节",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--kv-cache-memory-bytes",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {
+    "generations": [
+     "A2"
+    ],
+    "model_families": [
+     "deepseek"
+    ]
+   },
+   "value_domain": {
+    "type": "int",
+    "min": 0,
+    "measured_values": [
+     4600000000,
+     4900000000
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "B",
+   "perf_impact": "strong",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --kv-cache-memory-bytes"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--kv-cache-memory-bytes",
+    "renames": {}
+   },
+   "perf_note": "直接指定 KV 缓存占多少字节显存",
+   "change_effect": "与显存比例一起决定块数",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     4600000000,
+     4900000000
+    ],
+    "by_generation": {
+     "A2": [
+      4600000000,
+      4900000000
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      4600000000,
+      4900000000
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      4600000000,
+      4900000000
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.graph_mode",
+   "label": "图模式",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--enforce-eager",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool",
+     "store_true": true
+    },
+    {
+     "kind": "json_leaf",
+     "flag": "--compilation-config",
+     "path": "cudagraph_mode",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "eager",
+     "piecewise",
+     "full_decode_only",
+     "full_and_piecewise",
+     "none"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "C",
+   "perf_impact": "strong",
+   "pd": "split",
+   "appears_when": [],
+   "rules": [
+    "C09",
+    "MX07",
+    "S2-19"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--enforce-eager",
+    "renames": {}
+   },
+   "perf_note": "用整图方式执行可以减少调度开销",
+   "change_effect": "一个取值同时决定是否关闭图捕获和图捕获模式；开启按层传输时必须为分段模式",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     false,
+     true,
+     "none"
+    ],
+    "by_generation": {
+     "A2": [
+      false,
+      true,
+      "none"
+     ],
+     "A3": [
+      false,
+      true,
+      "none"
+     ],
+     "A5": [
+      false,
+      true,
+      "none"
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      false,
+      true
+     ],
+     "glm": [
+      false,
+      true
+     ],
+     "kimi": [
+      false,
+      true
+     ],
+     "qwen": [
+      false,
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false,
+      true
+     ],
+     "mooncake": [
+      false,
+      true
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.compilation.max_decode_cudagraph_capture_requests",
+   "label": "解码图最大捕获并发",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--compilation-config",
+     "path": "max_decode_cudagraph_capture_requests",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "measured_values": [
+     86
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "C",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --compilation-config.max_decode_cudagraph_capture_requests"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--compilation-config",
+    "renames": {}
+   },
+   "perf_note": "解码整图最多按多少并发捕获",
+   "change_effect": "超过该并发时回落到非整图执行",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     86
+    ],
+    "by_generation": {
+     "A5": [
+      86
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      86
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      86
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.compilation.cudagraph_capture_sizes",
+   "label": "图捕获尺寸",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--compilation-config",
+     "path": "cudagraph_capture_sizes",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int_list"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int_list",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "C",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --compilation-config.cudagraph_capture_sizes"
+   ],
+   "rules": [
+    "S2-19"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--compilation-config",
+    "renames": {}
+   },
+   "perf_note": "按哪些批次尺寸预先捕获整图",
+   "change_effect": "尺寸越多启动越慢",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     [
+      4,
+      8,
+      16,
+      32,
+      64,
+      96,
+      128
+     ],
+     [
+      5,
+      10,
+      15,
+      20,
+      25,
+      30,
+      35,
+      40,
+      45,
+      50,
+      55,
+      60,
+      65,
+      70,
+      75,
+      80,
+      85,
+      90,
+      95,
+      100,
+      105,
+      110,
+      115,
+      120,
+      125,
+      130,
+      135,
+      140,
+      145,
+      150,
+      155,
+      160,
+      180,
+      200
+     ]
+    ],
+    "by_generation": {
+     "A2": [
+      [
+       4,
+       8,
+       16,
+       32,
+       64,
+       96,
+       128
+      ],
+      [
+       5,
+       10,
+       15,
+       20,
+       25,
+       30,
+       35,
+       40,
+       45,
+       50,
+       55,
+       60,
+       65,
+       70,
+       75,
+       80,
+       85,
+       90,
+       95,
+       100,
+       105,
+       110,
+       115,
+       120,
+       125,
+       130,
+       135,
+       140,
+       145,
+       150,
+       155,
+       160,
+       180,
+       200
+      ]
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      [
+       4,
+       8,
+       16,
+       32,
+       64,
+       96,
+       128
+      ]
+     ],
+     "qwen": [
+      [
+       5,
+       10,
+       15,
+       20,
+       25,
+       30,
+       35,
+       40,
+       45,
+       50,
+       55,
+       60,
+       65,
+       70,
+       75,
+       80,
+       85,
+       90,
+       95,
+       100,
+       105,
+       110,
+       115,
+       120,
+       125,
+       130,
+       135,
+       140,
+       145,
+       150,
+       155,
+       160,
+       180,
+       200
+      ]
+     ]
+    },
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.compilation.cudagraph_num_of_warmups",
+   "label": "图捕获预热次数",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--compilation-config",
+     "path": "cudagraph_num_of_warmups",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 0,
+    "measured_values": [
+     1
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "C",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --compilation-config.cudagraph_num_of_warmups"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--compilation-config",
+    "renames": {}
+   },
+   "perf_note": "捕获整图前先预热几次",
+   "change_effect": "影响启动时间",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     1
+    ],
+    "by_generation": {
+     "A5": [
+      1
+     ]
+    },
+    "by_model_family": {
+     "kimi": [
+      1
+     ]
+    },
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.cudagraph_capture_size",
+   "label": "整图最大捕获长度",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--max-cudagraph-capture-size",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "measured_values": [
+     1024,
+     1536
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "C",
+   "perf_impact": "medium",
+   "pd": "d_only",
+   "appears_when": [
+    "recipe_has --max-cudagraph-capture-size"
+   ],
+   "rules": [
+    "S2-19"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--max-cudagraph-capture-size",
+    "renames": {}
+   },
+   "perf_note": "整图最多覆盖多长的序列",
+   "change_effect": "超长序列回落到非整图执行",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     1024,
+     1536
+    ],
+    "by_generation": {
+     "A2": [
+      1024
+     ],
+     "A3": [
+      1536
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      1024,
+      1536
+     ]
+    },
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.spec.num_speculative_tokens",
+   "label": "投机 token 数",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--speculative-config",
+     "path": "num_speculative_tokens",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "max": 8,
+    "measured_values": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     7
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "C",
+   "perf_impact": "strong",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --speculative-config"
+   ],
+   "rules": [
+    "C38",
+    "C41"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--speculative-config",
+    "renames": {}
+   },
+   "perf_note": "每步草稿模型先猜几个 token",
+   "change_effect": "改动后请复核并发数",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     7
+    ],
+    "by_generation": {
+     "A2": [
+      1,
+      3,
+      4,
+      5,
+      7
+     ],
+     "A3": [
+      1,
+      3,
+      5,
+      7
+     ],
+     "A5": [
+      1,
+      2,
+      3,
+      5,
+      7
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      1,
+      5,
+      7
+     ],
+     "glm": [
+      1,
+      3,
+      5
+     ],
+     "kimi": [
+      3,
+      7
+     ],
+     "qwen": [
+      2,
+      3,
+      4
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      1,
+      3,
+      5
+     ],
+     "mooncake": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.spec.method",
+   "label": "投机解码方法",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--speculative-config",
+     "path": "method",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "deepseek_mtp",
+     "dspark",
+     "mtp",
+     "qwen3_5_mtp"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "由模型决定",
+   "group": "C",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --speculative-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--speculative-config",
+    "renames": {}
+   },
+   "perf_note": "草稿模型用什么方法生成候选",
+   "change_effect": "由模型决定，不能单独修改",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     "deepseek_mtp",
+     "dspark",
+     "mtp",
+     "qwen3_5_mtp"
+    ],
+    "by_generation": {
+     "A2": [
+      "deepseek_mtp",
+      "dspark",
+      "mtp",
+      "qwen3_5_mtp"
+     ],
+     "A3": [
+      "deepseek_mtp",
+      "dspark",
+      "mtp",
+      "qwen3_5_mtp"
+     ],
+     "A5": [
+      "deepseek_mtp",
+      "dspark",
+      "mtp",
+      "qwen3_5_mtp"
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      "dspark",
+      "mtp"
+     ],
+     "glm": [
+      "deepseek_mtp",
+      "mtp"
+     ],
+     "kimi": [
+      "dspark"
+     ],
+     "qwen": [
+      "mtp",
+      "qwen3_5_mtp"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "deepseek_mtp",
+      "dspark",
+      "mtp"
+     ],
+     "mooncake": [
+      "dspark"
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.spec.enforce_eager",
+   "label": "投机配置关闭图捕获",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--speculative-config",
+     "path": "enforce_eager",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "与实例图模式的关系未确认",
+   "group": "C",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --speculative-config.enforce_eager"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--speculative-config",
+    "renames": {}
+   },
+   "perf_note": "投机配置里是否关闭图捕获",
+   "change_effect": "与实例图模式的关系未确认",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      false,
+      true
+     ],
+     "A3": [
+      false,
+      true
+     ],
+     "A5": [
+      false,
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      true
+     ],
+     "glm": [
+      false,
+      true
+     ],
+     "kimi": [
+      false,
+      true
+     ],
+     "qwen": [
+      false,
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false,
+      true
+     ],
+     "mooncake": [
+      true
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.async_scheduling",
+   "label": "异步调度",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--async-scheduling",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool",
+     "store_true": true
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "C",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --async-scheduling"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--async-scheduling",
+    "renames": {}
+   },
+   "perf_note": "调度与计算重叠进行",
+   "change_effect": "与投机解码同时开启时组合关系未经确认，只提示",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      false,
+      true
+     ],
+     "A3": [
+      false,
+      true
+     ],
+     "A5": [
+      false,
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      false,
+      true
+     ],
+     "glm": [
+      false,
+      true
+     ],
+     "kimi": [
+      false
+     ],
+     "qwen": [
+      false,
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false,
+      true
+     ],
+     "mooncake": [
+      false
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.chunked_prefill",
+   "label": "分块预填充",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--enable-chunked-prefill",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool",
+     "store_true": true
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "C",
+   "perf_impact": "medium",
+   "pd": "p_only",
+   "appears_when": [
+    "recipe_has --enable-chunked-prefill"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--enable-chunked-prefill",
+    "renames": {}
+   },
+   "perf_note": "把长输入切成多块填入",
+   "change_effect": "影响预填充阶段与解码阶段的交错",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      false,
+      true
+     ],
+     "A3": [
+      false,
+      true
+     ],
+     "A5": [
+      false,
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      false
+     ],
+     "glm": [
+      false,
+      true
+     ],
+     "kimi": [
+      false
+     ],
+     "qwen": [
+      false,
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false,
+      true
+     ],
+     "mooncake": [
+      false
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.kv_dtype",
+   "label": "KV 精度",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--kv-cache-dtype",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "bfloat16",
+     "int8",
+     "fp8",
+     "fp8_e4m3",
+     "auto"
+    ],
+    "by_generation": {
+     "A2": {
+      "values": [
+       "bfloat16",
+       "int8",
+       "auto",
+       "fp8_e4m3",
+       "fp8_e5m2"
+      ]
+     },
+     "A5": {
+      "values": [
+       "bfloat16",
+       "int8",
+       "fp8",
+       "fp8_e4m3",
+       "hif8",
+       "mxfp8",
+       "auto"
+      ]
+     },
+     "A3": {
+      "values": [
+       "bfloat16",
+       "int8",
+       "fp8",
+       "fp8_e4m3",
+       "auto"
+      ]
+     }
+    },
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "D",
+   "perf_impact": "strong",
+   "pd": "split",
+   "appears_when": [],
+   "rules": [
+    "C03",
+    "C04",
+    "C37",
+    "S2-11",
+    "S2-13"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--kv-cache-dtype",
+    "renames": {}
+   },
+   "perf_note": "KV 缓存用什么精度保存",
+   "change_effect": "改后请按新的 KV 占用复核并发数；代次不支持时拦截",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     "auto",
+     "fp8",
+     "fp8_e4m3",
+     "int8",
+     "mxfp8"
+    ],
+    "by_generation": {
+     "A2": [
+      "auto",
+      "fp8_e4m3",
+      "int8"
+     ],
+     "A3": [
+      "auto",
+      "fp8",
+      "fp8_e4m3",
+      "int8"
+     ],
+     "A5": [
+      "auto",
+      "fp8",
+      "fp8_e4m3",
+      "mxfp8"
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      "auto",
+      "fp8"
+     ],
+     "glm": [
+      "auto",
+      "fp8",
+      "fp8_e4m3",
+      "int8"
+     ],
+     "kimi": [
+      "fp8",
+      "int8"
+     ],
+     "qwen": [
+      "auto",
+      "int8",
+      "mxfp8"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "fp8",
+      "int8"
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.attn.indexer_kv_dtype",
+   "label": "索引精度",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--attention-config",
+     "path": "indexer_kv_dtype",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    },
+    {
+     "kind": "flag",
+     "flag": "--attention_config.indexer_kv_dtype",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "int8",
+     "fp8"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "D",
+   "perf_impact": "strong",
+   "pd": "same",
+   "appears_when": [
+    "model_family in [glm, kimi]"
+   ],
+   "rules": [
+    "C03",
+    "C04"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--attention-config",
+    "renames": {}
+   },
+   "perf_note": "稀疏索引的 KV 用什么精度保存",
+   "change_effect": "与主精度不同档时提示",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     "fp8",
+     "int8"
+    ],
+    "by_generation": {
+     "A2": [
+      "int8"
+     ],
+     "A3": [
+      "int8"
+     ],
+     "A5": [
+      "fp8"
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      "int8"
+     ],
+     "glm": [
+      "fp8",
+      "int8"
+     ],
+     "kimi": [
+      "fp8",
+      "int8"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "fp8",
+      "int8"
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.kv_dtype_skip_layers",
+   "label": "跳过精度转换的层数",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--kv-cache-dtype-skip-layers",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 0,
+    "measured_values": [
+     48
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "D",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --kv-cache-dtype-skip-layers"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--kv-cache-dtype-skip-layers",
+    "renames": {}
+   },
+   "perf_note": "前多少层不按 KV 精度转换",
+   "change_effect": "影响 KV 占用",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     48
+    ],
+    "by_generation": {
+     "A5": [
+      48
+     ]
+    },
+    "by_model_family": {
+     "qwen": [
+      48
+     ]
+    },
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.ssm_cache_dtype",
+   "label": "状态缓存精度",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--mamba-ssm-cache-dtype",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "bfloat16"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "D",
+   "perf_impact": "strong",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --mamba-ssm-cache-dtype"
+   ],
+   "rules": [
+    "C22"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--mamba-ssm-cache-dtype",
+    "renames": {}
+   },
+   "perf_note": "线性注意力等状态缓存用什么精度",
+   "change_effect": "改后请复核显存占用",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     "bfloat16"
+    ],
+    "by_generation": {
+     "A2": [
+      "bfloat16"
+     ],
+     "A3": [
+      "bfloat16"
+     ],
+     "A5": [
+      "bfloat16"
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      "bfloat16"
+     ],
+     "qwen": [
+      "bfloat16"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "bfloat16"
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.cp_interleave",
+   "label": "上下文并行交错粒度",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--cp-kv-cache-interleave-size",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "measured_values": [
+     768,
+     1536
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "D",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --cp-kv-cache-interleave-size"
+   ],
+   "rules": [
+    "C07"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--cp-kv-cache-interleave-size",
+    "renames": {}
+   },
+   "perf_note": "上下文并行时 KV 缓存按多长交错切分",
+   "change_effect": "须为块大小的 1 倍或 2 倍",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     768,
+     1536
+    ],
+    "by_generation": {
+     "A5": [
+      768,
+      1536
+     ]
+    },
+    "by_model_family": {
+     "kimi": [
+      768,
+      1536
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      1536
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.prefix_match_unit",
+   "label": "前缀匹配单元",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--prefix-match-unit",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "measured_values": [
+     128
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "与按层传输的约束多",
+   "group": "D",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --prefix-match-unit"
+   ],
+   "rules": [
+    "MX18"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--prefix-match-unit",
+    "renames": {}
+   },
+   "perf_note": "前缀缓存按多长作为一个匹配单元",
+   "change_effect": "与按层传输的约束多",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     128
+    ],
+    "by_generation": {
+     "A3": [
+      128
+     ]
+    },
+    "by_model_family": {
+     "qwen": [
+      128
+     ]
+    },
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.additional.enable_flashcomm1",
+   "label": "FlashComm 通信优化",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "enable_flashcomm1",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config.enable_flashcomm1"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "用通信与计算重叠的方式优化张量并行",
+   "change_effect": "影响并行通信路径",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      false,
+      true
+     ],
+     "A3": [
+      false,
+      true
+     ],
+     "A5": [
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      false,
+      true
+     ],
+     "glm": [
+      false,
+      true
+     ],
+     "kimi": [
+      true
+     ],
+     "qwen": [
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false,
+      true
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.enable_fused_mc2",
+   "label": "融合的专家通信",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "enable_fused_mc2",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 0,
+    "max": 3,
+    "measured_values": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config.enable_fused_mc2"
+   ],
+   "rules": [
+    "S2-10"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "融合的专家通信档位：0/1 关闭与基础档，2/3 更激进的融合档（官方实测取值）",
+   "change_effect": "改变专家并行的通信融合档位，影响专家层的通信量与吞吐",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "by_generation": {
+     "A2": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "A3": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "A5": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      1
+     ],
+     "kimi": [
+      2,
+      3
+     ],
+     "qwen": [
+      0
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "mooncake": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.enable_shared_expert_dp",
+   "label": "共享专家按数据并行",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "enable_shared_expert_dp",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config.enable_shared_expert_dp"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "共享专家不随专家并行切分",
+   "change_effect": "影响显存与吞吐",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      true
+     ],
+     "A3": [
+      false,
+      true
+     ],
+     "A5": [
+      false,
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      true
+     ],
+     "glm": [
+      true
+     ],
+     "kimi": [
+      false,
+      true
+     ],
+     "qwen": [
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false,
+      true
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.multistream_overlap_shared_expert",
+   "label": "共享专家多流重叠",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "multistream_overlap_shared_expert",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config.multistream_overlap_shared_expert"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "共享专家与路由专家用多条流重叠执行",
+   "change_effect": "影响吞吐",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      true
+     ],
+     "A3": [
+      false,
+      true
+     ],
+     "A5": [
+      false,
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      false,
+      true
+     ],
+     "glm": [
+      false,
+      true
+     ],
+     "kimi": [
+      false,
+      true
+     ],
+     "qwen": [
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false,
+      true
+     ],
+     "mooncake": [
+      false
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.recompute_scheduler_enable",
+   "label": "调度器重算",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "scheduler_config.recompute_scheduler_enable",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool"
+    },
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "recompute_scheduler_enable",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "any(recipe_has --additional-config.scheduler_config.recompute_scheduler_enable, recipe_has --additional-config.recompute_scheduler_enable)"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "调度阶段重新计算以减少缓存",
+   "change_effect": "影响调度开销",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      true
+     ],
+     "A3": [
+      true
+     ],
+     "A5": [
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      true
+     ],
+     "glm": [
+      true
+     ],
+     "kimi": [
+      true
+     ],
+     "qwen": [
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      true
+     ],
+     "mooncake": [
+      true
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.enable_cpu_binding",
+   "label": "CPU 绑核",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "enable_cpu_binding",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config.enable_cpu_binding"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "把线程绑定到固定 CPU 核",
+   "change_effect": "随节点重新计算的绑核配置须保持一致",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      false,
+      true
+     ],
+     "A3": [
+      true
+     ],
+     "A5": [
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      true
+     ],
+     "glm": [
+      false,
+      true
+     ],
+     "qwen": [
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false,
+      true
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.enable_static_kernel",
+   "label": "静态算子",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "ascend_compilation_config.enable_static_kernel",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config.ascend_compilation_config.enable_static_kernel"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "使用预先编译好的固定算子",
+   "change_effect": "影响启动时间与执行效率",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false
+    ],
+    "by_generation": {
+     "A2": [
+      false
+     ],
+     "A3": [
+      false
+     ],
+     "A5": [
+      false
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      false
+     ],
+     "glm": [
+      false
+     ],
+     "qwen": [
+      false
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.enable_mlapo",
+   "label": "多链路自适应并行优化",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "enable_mlapo",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config.enable_mlapo"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "按负载自适应选择并行方式",
+   "change_effect": "影响吞吐",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A3": [
+      true
+     ],
+     "A5": [
+      false,
+      true
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      true
+     ],
+     "kimi": [
+      false,
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false,
+      true
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.enable_npugraph_ex",
+   "label": "扩展整图",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "ascend_compilation_config.enable_npugraph_ex",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config.ascend_compilation_config.enable_npugraph_ex"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "把更多算子纳入整图",
+   "change_effect": "影响执行效率",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      true
+     ],
+     "A3": [
+      true
+     ],
+     "A5": [
+      false,
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      true
+     ],
+     "glm": [
+      true
+     ],
+     "qwen": [
+      false,
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      true
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.enable_super_kernel",
+   "label": "融合大核",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "ascend_compilation_config.enable_super_kernel",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config.ascend_compilation_config.enable_super_kernel"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "把多个小算子融合成一个大核",
+   "change_effect": "影响执行效率",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false
+    ],
+    "by_generation": {
+     "A2": [
+      false
+     ],
+     "A3": [
+      false
+     ],
+     "A5": [
+      false
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      false
+     ],
+     "qwen": [
+      false
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.enable_prefix_caching",
+   "label": "前缀缓存",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--enable-prefix-caching",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool",
+     "store_true": true,
+     "tri_state": true,
+     "neg_flag": "--no-enable-prefix-caching"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "strong",
+   "pd": "split",
+   "appears_when": [],
+   "rules": [
+    "MX44"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--enable-prefix-caching",
+    "renames": {}
+   },
+   "perf_note": "相同前缀的 KV 直接复用",
+   "change_effect": "关闭后复用率高的场景明显变慢",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      false,
+      true
+     ],
+     "A3": [
+      false,
+      true
+     ],
+     "A5": [
+      false,
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      false,
+      true
+     ],
+     "glm": [
+      true
+     ],
+     "kimi": [
+      false,
+      true
+     ],
+     "qwen": [
+      false,
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false,
+      true
+     ],
+     "mooncake": [
+      false
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.prefix_cache_retention_interval",
+   "label": "前缀缓存保留时长",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--prefix-cache-retention-interval",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 0,
+    "measured_values": [],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --prefix-cache-retention-interval"
+   ],
+   "rules": [
+    "MX42"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--prefix-cache-retention-interval",
+    "renames": {}
+   },
+   "perf_note": "命中过的前缀额外保留多少时间",
+   "change_effect": "影响内存占用",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.mm_processor_cache_gb",
+   "label": "多模态预处理缓存",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--mm-processor-cache-gb",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "float"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "float",
+    "min": 0,
+    "measured_values": [
+     0.0,
+     1.0,
+     3.0
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --mm-processor-cache-gb"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--mm-processor-cache-gb",
+    "renames": {}
+   },
+   "perf_note": "多模态预处理结果占用多少内存",
+   "change_effect": "占用主机内存",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     0.0,
+     1.0,
+     3.0
+    ],
+    "by_generation": {
+     "A2": [
+      0.0
+     ],
+     "A3": [
+      0.0,
+      1.0
+     ],
+     "A5": [
+      0.0,
+      1.0,
+      3.0
+     ]
+    },
+    "by_model_family": {
+     "kimi": [
+      0.0,
+      1.0
+     ],
+     "qwen": [
+      0.0,
+      3.0
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      0.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.mm_processor_cache_type",
+   "label": "多模态预处理缓存类型",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--mm-processor-cache-type",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "shm"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --mm-processor-cache-type"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--mm-processor-cache-type",
+    "renames": {}
+   },
+   "perf_note": "预处理缓存放在哪一类内存",
+   "change_effect": "影响预处理速度",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     "shm"
+    ],
+    "by_generation": {
+     "A2": [
+      "shm"
+     ],
+     "A3": [
+      "shm"
+     ],
+     "A5": [
+      "shm"
+     ]
+    },
+    "by_model_family": {
+     "qwen": [
+      "shm"
+     ]
+    },
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.mm_encoder_tp_mode",
+   "label": "多模态编码器并行方式",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--mm-encoder-tp-mode",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "data"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --mm-encoder-tp-mode"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--mm-encoder-tp-mode",
+    "renames": {}
+   },
+   "perf_note": "多模态编码器如何切分到多卡",
+   "change_effect": "影响多模态请求的速度",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     "data"
+    ],
+    "by_generation": {
+     "A2": [
+      "data"
+     ],
+     "A3": [
+      "data"
+     ],
+     "A5": [
+      "data"
+     ]
+    },
+    "by_model_family": {
+     "kimi": [
+      "data"
+     ],
+     "qwen": [
+      "data"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "data"
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.use_replayssm",
+   "label": "状态回放",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--use-replayssm",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool",
+     "store_true": true
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --use-replayssm"
+   ],
+   "rules": [
+    "C41"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--use-replayssm",
+    "renames": {}
+   },
+   "perf_note": "回放状态缓存以减少重复计算",
+   "change_effect": "未开投机解码时提示",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      false
+     ],
+     "A3": [
+      false,
+      true
+     ],
+     "A5": [
+      false,
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      false
+     ],
+     "glm": [
+      false,
+      true
+     ],
+     "kimi": [
+      false,
+      true
+     ],
+     "qwen": [
+      false
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false,
+      true
+     ],
+     "mooncake": [
+      false
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.swa_bounded_replay",
+   "label": "滑窗状态回放",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--swa-bounded-replay",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool",
+     "store_true": true,
+     "tri_state": true,
+     "neg_flag": "--no-swa-bounded-replay"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --swa-bounded-replay"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--swa-bounded-replay",
+    "renames": {}
+   },
+   "perf_note": "滑窗注意力下回放有界状态",
+   "change_effect": "影响滑窗场景的吞吐",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      false,
+      true
+     ],
+     "A3": [
+      false,
+      true
+     ],
+     "A5": [
+      false,
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      false,
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false,
+      true
+     ],
+     "mooncake": [
+      false,
+      true
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.renderer_num_workers",
+   "label": "预处理工作进程数",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--renderer-num-workers",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 0,
+    "measured_values": [
+     4
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --renderer-num-workers"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--renderer-num-workers",
+    "renames": {}
+   },
+   "perf_note": "请求预处理用几个进程",
+   "change_effect": "占用 CPU 与内存",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     4
+    ],
+    "by_generation": {
+     "A5": [
+      4
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      4
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      4
+     ],
+     "mooncake": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.attn_backend",
+   "label": "注意力后端",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--attention-backend",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {
+    "generations": [
+     "A5"
+    ],
+    "model_families": [
+     "deepseek"
+    ]
+   },
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "FLASHMLA_MEGA_ATTN_DSV41"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "DeepSeek A5 专属，四个后端键绑定出现",
+   "group": "K",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "model_family in [deepseek]"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--attention-backend",
+    "renames": {}
+   },
+   "perf_note": "注意力用哪一种实现",
+   "change_effect": "DeepSeek A5 专属，四个后端键绑定出现",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     "FLASHMLA_MEGA_ATTN_DSV41"
+    ],
+    "by_generation": {
+     "A5": [
+      "FLASHMLA_MEGA_ATTN_DSV41"
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      "FLASHMLA_MEGA_ATTN_DSV41"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "FLASHMLA_MEGA_ATTN_DSV41"
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.linear_backend",
+   "label": "线性层后端",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--linear-backend",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {
+    "generations": [
+     "A5"
+    ],
+    "model_families": [
+     "deepseek"
+    ]
+   },
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "deep_gemm"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "DeepSeek A5 专属，四个后端键绑定出现",
+   "group": "K",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "model_family in [deepseek]"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--linear-backend",
+    "renames": {}
+   },
+   "perf_note": "线性层用哪一种实现",
+   "change_effect": "与注意力后端成套",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     "deep_gemm"
+    ],
+    "by_generation": {
+     "A5": [
+      "deep_gemm"
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      "deep_gemm"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "deep_gemm"
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.kernel.moe_backend",
+   "label": "MoE 算子后端",
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--kernel-config",
+     "path": "moe_backend",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {
+    "generations": [
+     "A5"
+    ],
+    "model_families": [
+     "deepseek"
+    ]
+   },
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "deep_gemm_mega_moe",
+     "deep_gemm_mega_moe_opt"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "DeepSeek A5 专属，四个后端键绑定出现",
+   "group": "K",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "model_family in [deepseek]"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--kernel-config",
+    "renames": {}
+   },
+   "perf_note": "专家层用哪一种算子",
+   "change_effect": "与注意力后端成套",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     "deep_gemm_mega_moe",
+     "deep_gemm_mega_moe_opt"
+    ],
+    "by_generation": {
+     "A5": [
+      "deep_gemm_mega_moe",
+      "deep_gemm_mega_moe_opt"
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      "deep_gemm_mega_moe",
+      "deep_gemm_mega_moe_opt"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "deep_gemm_mega_moe",
+      "deep_gemm_mega_moe_opt"
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.indexer_topk_backend",
+   "label": "索引算子后端",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--sparse-indexer-topk-backend",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {
+    "generations": [
+     "A5"
+    ],
+    "model_families": [
+     "deepseek"
+    ]
+   },
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "deep_select"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "DeepSeek A5 专属，四个后端键绑定出现",
+   "group": "K",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "model_family in [deepseek]"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--sparse-indexer-topk-backend",
+    "renames": {}
+   },
+   "perf_note": "稀疏索引取前若干项用哪一种算子",
+   "change_effect": "与注意力后端成套",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     "deep_select"
+    ],
+    "by_generation": {
+     "A5": [
+      "deep_select"
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      "deep_select"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "deep_select"
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.dtype",
+   "label": "数据类型",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--dtype",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "bfloat16"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "随权重",
+   "group": "K",
+   "perf_impact": "none",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --dtype"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--dtype",
+    "renames": {}
+   },
+   "perf_note": "权重与计算的数据类型",
+   "change_effect": "随权重确定",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     "bfloat16"
+    ],
+    "by_generation": {
+     "A2": [
+      "bfloat16"
+     ],
+     "A3": [
+      "bfloat16"
+     ],
+     "A5": [
+      "bfloat16"
+     ]
+    },
+    "by_model_family": {
+     "qwen": [
+      "bfloat16"
+     ]
+    },
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.generation_config",
+   "label": "生成配置文件",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--generation-config",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "随模型",
+   "group": "K",
+   "perf_impact": "none",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --generation-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--generation-config",
+    "renames": {}
+   },
+   "perf_note": "采样参数取自哪个文件",
+   "change_effect": "随模型确定",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     "auto"
+    ],
+    "by_generation": {
+     "A3": [
+      "auto"
+     ]
+    },
+    "by_model_family": {
+     "qwen": [
+      "auto"
+     ]
+    },
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.override_generation_config",
+   "label": "生成配置覆盖",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--override-generation-config",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "随模型",
+   "group": "K",
+   "perf_impact": "none",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --override-generation-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--override-generation-config",
+    "renames": {}
+   },
+   "perf_note": "覆盖哪些采样参数",
+   "change_effect": "随模型确定",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     "{\"max_new_tokens\":133120}"
+    ],
+    "by_generation": {
+     "A5": [
+      "{\"max_new_tokens\":133120}"
+     ]
+    },
+    "by_model_family": {
+     "qwen": [
+      "{\"max_new_tokens\":133120}"
+     ]
+    },
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.enable_sleep_mode",
+   "label": "休眠模式",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--enable-sleep-mode",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool",
+     "store_true": true
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "与池化方案不兼容，未做校验",
+   "group": "K",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --enable-sleep-mode"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--enable-sleep-mode",
+    "renames": {}
+   },
+   "perf_note": "空闲时释放显存",
+   "change_effect": "与池化方案不兼容，未做校验",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      false,
+      true
+     ],
+     "A3": [
+      false,
+      true
+     ],
+     "A5": [
+      false
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      false,
+      true
+     ],
+     "glm": [
+      false
+     ],
+     "kimi": [
+      false
+     ],
+     "qwen": [
+      false
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false
+     ],
+     "mooncake": [
+      false
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.weight_quant",
+   "label": "权重精度",
+   "target": [
+    {
+     "kind": "flag",
+     "flag": "--quantization",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "ascend",
+     "deepseek_v4_fp8"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "须与权重文件一致",
+   "group": "K",
+   "perf_impact": "strong",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has --quantization"
+   ],
+   "rules": [
+    "C21"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--quantization",
+    "renames": {}
+   },
+   "perf_note": "权重用什么精度保存",
+   "change_effect": "须与权重文件一致；要换精度应换官方配置",
+   "source_ref": "22 号 §4.1",
+   "default_open": true,
+   "measured": {
+    "values": [
+     "ascend",
+     "deepseek_v4_fp8"
+    ],
+    "by_generation": {
+     "A2": [
+      "ascend"
+     ],
+     "A3": [
+      "ascend"
+     ],
+     "A5": [
+      "ascend",
+      "deepseek_v4_fp8"
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      "ascend",
+      "deepseek_v4_fp8"
+     ],
+     "glm": [
+      "ascend"
+     ],
+     "kimi": [
+      "ascend"
+     ],
+     "qwen": [
+      "ascend"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "ascend",
+      "deepseek_v4_fp8"
+     ],
+     "mooncake": [
+      "deepseek_v4_fp8"
+     ]
+    }
+   }
+  },
+  {
+   "key": "kv.layerwise",
+   "label": "按层传输",
+   "target": [
+    {
+     "kind": "kv_leaf",
+     "connector": "AscendStoreConnector",
+     "path": "use_layerwise",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool",
+     "renames": {}
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {
+    "pool_backends": [
+     "memcache"
+    ]
+   },
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "G",
+   "perf_impact": "strong",
+   "pd": "split",
+   "appears_when": [
+    "pool_selected == true",
+    "pool_backend == \"memcache\""
+   ],
+   "rules": [
+    "C13",
+    "C17",
+    "MX07",
+    "MX08",
+    "PD07"
+   ],
+   "version": {
+    "matrix": "kv_pool_params",
+    "key": "use_layerwise",
+    "renames": {}
+   },
+   "perf_note": "边算边把 KV 写进池，不必等整层算完",
+   "change_effect": "开启时图模式必须为分段模式，且不能与写回池同时开启",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      false
+     ],
+     "A3": [
+      false,
+      true
+     ],
+     "A5": [
+      false,
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      false,
+      true
+     ],
+     "glm": [
+      false,
+      true
+     ],
+     "kimi": [
+      false,
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false,
+      true
+     ],
+     "mooncake": [
+      false,
+      true
+     ]
+    }
+   }
+  },
+  {
+   "key": "kv.p2p_layerwise",
+   "label": "直连按层传输",
+   "target": [
+    {
+     "kind": "kv_leaf",
+     "connector": "MooncakeConnectorV2",
+     "path": "use_layerwise",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool",
+     "renames": {}
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "G",
+   "perf_impact": "strong",
+   "pd": "split",
+   "appears_when": [
+    "pool_selected == true",
+    "recipe_has MooncakeConnectorV2.use_layerwise"
+   ],
+   "rules": [
+    "MX07",
+    "S3-15"
+   ],
+   "version": {
+    "matrix": "kv_pool_params",
+    "key": "use_layerwise",
+    "renames": {}
+   },
+   "perf_note": "P 到 D 直连传输也按层进行",
+   "change_effect": "开启时图模式必须为分段模式",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     true
+    ],
+    "by_generation": {
+     "A3": [
+      true
+     ],
+     "A5": [
+      true
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      true
+     ]
+    }
+   }
+  },
+  {
+   "key": "kv.d_lookup",
+   "label": "D 侧读池",
+   "target": [
+    {
+     "kind": "kv_leaf",
+     "connector": "AscendStoreConnector",
+     "path": "enable_lookup",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool",
+     "renames": {
+      "<v0.34.0rc1": "consumer_is_to_load"
+     }
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {
+    "pool_backends": [
+     "memcache"
+    ]
+   },
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "G",
+   "perf_impact": "strong",
+   "pd": "d_only",
+   "appears_when": [
+    "pool_selected == true",
+    "pool_backend == \"memcache\""
+   ],
+   "rules": [
+    "MX10",
+    "MX37",
+    "RQ16",
+    "PD08",
+    "PD09"
+   ],
+   "version": {
+    "matrix": "kv_pool_params",
+    "key": "enable_lookup",
+    "renames": {
+     "<v0.34.0rc1": "consumer_is_to_load"
+    }
+   },
+   "perf_note": "解码阶段先到池里查找已缓存的 KV",
+   "change_effect": "旧版本镜像的键名不同，由工具按镜像版本改写",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false
+    ],
+    "by_generation": {
+     "A2": [
+      false
+     ],
+     "A3": [
+      false
+     ],
+     "A5": [
+      false
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      false
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false
+     ]
+    }
+   }
+  },
+  {
+   "key": "kv.d_save",
+   "label": "D 侧写回池",
+   "target": [
+    {
+     "kind": "kv_leaf",
+     "connector": "AscendStoreConnector",
+     "path": "save_decode_cache",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool",
+     "renames": {
+      "<v0.34.0rc1": "consumer_is_to_put"
+     }
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {
+    "pool_backends": [
+     "memcache"
+    ]
+   },
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "G",
+   "perf_impact": "strong",
+   "pd": "d_only",
+   "appears_when": [
+    "pool_selected == true",
+    "pool_backend == \"memcache\""
+   ],
+   "rules": [
+    "MX08",
+    "MX09",
+    "MX10",
+    "RQ17"
+   ],
+   "version": {
+    "matrix": "kv_pool_params",
+    "key": "save_decode_cache",
+    "renames": {
+     "<v0.34.0rc1": "consumer_is_to_put"
+    }
+   },
+   "perf_note": "解码阶段新生成的 KV 写回池",
+   "change_effect": "不能与按层传输同时开启；读池关闭时提示",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      true
+     ]
+    }
+   }
+  },
+  {
+   "key": "kv.layerwise_prefetch",
+   "label": "按层预取层数",
+   "target": [
+    {
+     "kind": "kv_leaf",
+     "connector": "AscendStoreConnector",
+     "path": "layerwise_prefetch_layers",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int",
+     "renames": {}
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "measured_values": [
+     4
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "与按层传输成套",
+   "group": "G",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "pool_selected == true",
+    "recipe_has AscendStoreConnector.layerwise_prefetch_layers"
+   ],
+   "rules": [
+    "C17"
+   ],
+   "version": {
+    "matrix": "kv_pool_params",
+    "key": "layerwise_prefetch_layers",
+    "renames": {}
+   },
+   "perf_note": "按层传输时提前预取几层",
+   "change_effect": "与按层传输成套",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     4
+    ],
+    "by_generation": {
+     "A3": [
+      4
+     ],
+     "A5": [
+      4
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      4
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "key": "kv.transfer_backend",
+   "label": "传输后端",
+   "target": [
+    {
+     "kind": "kv_leaf",
+     "connector": "AscendStoreConnector",
+     "path": "transfer_backend",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum",
+     "renames": {}
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置",
+   "group": "G",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "pool_selected == true",
+    "recipe_has AscendStoreConnector.transfer_backend"
+   ],
+   "rules": [
+    "MX39"
+   ],
+   "version": {
+    "matrix": "kv_pool_params",
+    "key": "transfer_backend",
+    "renames": {}
+   },
+   "perf_note": "KV 用哪一种方式传输",
+   "change_effect": "取自官方配置",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "kv.load_failure_policy",
+   "label": "读取失败策略",
+   "target": [
+    {
+     "kind": "kv_leaf",
+     "connector": "outer",
+     "path": "kv_load_failure_policy",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum",
+     "renames": {}
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "fail"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置",
+   "group": "G",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "pool_selected == true",
+    "recipe_has kv_load_failure_policy"
+   ],
+   "rules": [
+    "MX14"
+   ],
+   "version": {
+    "matrix": "kv_pool_params",
+    "key": "kv_load_failure_policy",
+    "renames": {}
+   },
+   "perf_note": "从池里读取失败时怎么办",
+   "change_effect": "取自官方配置",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     "fail"
+    ],
+    "by_generation": {
+     "A5": [
+      "fail"
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      "fail"
+     ],
+     "glm": [
+      "fail"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "fail"
+     ],
+     "mooncake": [
+      "fail"
+     ]
+    }
+   }
+  },
+  {
+   "key": "kv.pull_mode",
+   "label": "拉取传输模式",
+   "target": [
+    {
+     "kind": "kv_leaf",
+     "connector": "AscendStoreConnector",
+     "path": "pull_transfer_mode",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum",
+     "renames": {}
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置",
+   "group": "G",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "pool_selected == true",
+    "recipe_has AscendStoreConnector.pull_transfer_mode"
+   ],
+   "rules": [
+    "MX38"
+   ],
+   "version": {
+    "matrix": "kv_pool_params",
+    "key": "pull_transfer_mode",
+    "renames": {}
+   },
+   "perf_note": "是否以拉取方式传输 KV",
+   "change_effect": "取自官方配置",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "kv.transfer_workers",
+   "label": "传输并发数",
+   "target": [
+    {
+     "kind": "kv_leaf",
+     "connector": "AscendStoreConnector",
+     "path": "transfer_max_workers",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int",
+     "renames": {}
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "measured_values": [],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置",
+   "group": "G",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "pool_selected == true",
+    "recipe_has AscendStoreConnector.transfer_max_workers"
+   ],
+   "rules": [
+    "MX38"
+   ],
+   "version": {
+    "matrix": "kv_pool_params",
+    "key": "transfer_max_workers",
+    "renames": {}
+   },
+   "perf_note": "同时用几个线程传输 KV",
+   "change_effect": "取自官方配置",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "kv.host_pool_gib",
+   "label": "主机侧池容量",
+   "target": [
+    {
+     "kind": "kv_leaf",
+     "connector": "AscendStoreConnector",
+     "path": "host_pool_gib",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "float",
+     "renames": {}
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "float",
+    "measured_values": [],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置",
+   "group": "G",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "pool_selected == true",
+    "recipe_has AscendStoreConnector.host_pool_gib"
+   ],
+   "rules": [
+    "MX38"
+   ],
+   "version": {
+    "matrix": "kv_pool_params",
+    "key": "host_pool_gib",
+    "renames": {}
+   },
+   "perf_note": "每台主机分给池多少容量",
+   "change_effect": "取自官方配置",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "kv.role",
+   "label": "角色",
+   "target": [
+    {
+     "kind": "kv_leaf",
+     "connector": "outer",
+     "path": "kv_role",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str",
+     "renames": {}
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "str",
+    "values": [
+     "kv_producer",
+     "kv_consumer"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "derived",
+   "readonly_reason": "由工具按角色自动给出",
+   "group": "G",
+   "perf_impact": "none",
+   "pd": "d_only",
+   "appears_when": [
+    "pool_selected == true"
+   ],
+   "rules": [
+    "C15",
+    "C45",
+    "S5-01",
+    "S5-02"
+   ],
+   "version": {
+    "matrix": "kv_pool_params",
+    "key": "kv_role",
+    "renames": {}
+   },
+   "perf_note": "本实例向池写入还是读取",
+   "change_effect": "由工具按角色给出：P 侧 kv_producer，D 侧 kv_consumer",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     "kv_consumer",
+     "kv_producer"
+    ],
+    "by_generation": {
+     "A2": [
+      "kv_consumer",
+      "kv_producer"
+     ],
+     "A3": [
+      "kv_consumer",
+      "kv_producer"
+     ],
+     "A5": [
+      "kv_consumer",
+      "kv_producer"
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      "kv_consumer",
+      "kv_producer"
+     ],
+     "glm": [
+      "kv_consumer",
+      "kv_producer"
+     ],
+     "kimi": [
+      "kv_consumer",
+      "kv_producer"
+     ],
+     "qwen": [
+      "kv_consumer",
+      "kv_producer"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "kv_consumer",
+      "kv_producer"
+     ],
+     "mooncake": [
+      "kv_consumer",
+      "kv_producer"
+     ]
+    }
+   }
+  },
+  {
+   "key": "kv.engine_id",
+   "label": "引擎标识",
+   "target": [
+    {
+     "kind": "kv_leaf",
+     "connector": "outer",
+     "path": "engine_id",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str",
+     "renames": {}
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "derived",
+   "readonly_reason": "由工具按引擎分组自动给出",
+   "group": "G",
+   "perf_impact": "none",
+   "pd": "d_only",
+   "appears_when": [
+    "pool_selected == true"
+   ],
+   "rules": [
+    "PD02",
+    "S3-07"
+   ],
+   "version": {
+    "matrix": "kv_pool_params",
+    "key": "engine_id",
+    "renames": {}
+   },
+   "perf_note": "池用来区分不同引擎的编号",
+   "change_effect": "由工具分配：同一引擎内一致，P 组与 D 组不同",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     "0",
+     "1",
+     "100",
+     "2",
+     "3",
+     "7",
+     "8",
+     "decode-0",
+     "kimi-p0",
+     "prefill-0"
+    ],
+    "by_generation": {
+     "A2": [
+      "0",
+      "1",
+      "100"
+     ],
+     "A3": [
+      "0",
+      "1",
+      "2",
+      "7",
+      "8",
+      "kimi-p0"
+     ],
+     "A5": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "decode-0",
+      "prefill-0"
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      "0",
+      "1",
+      "decode-0",
+      "prefill-0"
+     ],
+     "glm": [
+      "0",
+      "1",
+      "2",
+      "3"
+     ],
+     "kimi": [
+      "kimi-p0"
+     ],
+     "qwen": [
+      "0",
+      "100",
+      "2",
+      "3",
+      "7",
+      "8"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "0",
+      "1",
+      "3"
+     ]
+    }
+   }
+  },
+  {
+   "key": "kv.port",
+   "label": "KV 端口",
+   "target": [
+    {
+     "kind": "kv_leaf",
+     "connector": "outer",
+     "path": "kv_port",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int",
+     "renames": {}
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "measured_values": [
+     26010,
+     27010,
+     29100,
+     29200,
+     30000,
+     30100,
+     30200,
+     30300,
+     30800,
+     32000,
+     32100,
+     32600,
+     32700,
+     33100,
+     33470,
+     33480,
+     33500,
+     36580,
+     36680,
+     58010,
+     58080,
+     58180
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "derived",
+   "readonly_reason": "由工具按实例分配",
+   "group": "G",
+   "perf_impact": "none",
+   "pd": "d_only",
+   "appears_when": [
+    "pool_selected == true"
+   ],
+   "rules": [
+    "PD03"
+   ],
+   "version": {
+    "matrix": "kv_pool_params",
+    "key": "kv_port",
+    "renames": {}
+   },
+   "perf_note": "KV 传输监听的端口",
+   "change_effect": "由工具按实例分配",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     26010,
+     27010,
+     29100,
+     29200,
+     30000,
+     30100,
+     30200,
+     30300,
+     30800,
+     32000,
+     32100,
+     32600,
+     32700,
+     33100,
+     33470,
+     33480,
+     33500,
+     36580,
+     36680,
+     58010,
+     58080,
+     58180
+    ],
+    "by_generation": {
+     "A2": [
+      30000,
+      30100,
+      30200,
+      32600,
+      32700,
+      58010,
+      58180
+     ],
+     "A3": [
+      30000,
+      30100,
+      30200,
+      33100,
+      33470,
+      33480,
+      33500,
+      36580,
+      36680,
+      58010,
+      58080
+     ],
+     "A5": [
+      26010,
+      27010,
+      29100,
+      29200,
+      30000,
+      30100,
+      30300,
+      30800,
+      32000,
+      32100,
+      58010,
+      58080
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      26010,
+      27010,
+      30000,
+      30100
+     ],
+     "glm": [
+      29100,
+      29200,
+      30000,
+      30100,
+      30200,
+      30800,
+      36580,
+      36680
+     ],
+     "kimi": [
+      30100,
+      30300,
+      33100,
+      33500
+     ],
+     "qwen": [
+      30000,
+      30100,
+      32000,
+      32100,
+      32600,
+      32700,
+      33470,
+      33480,
+      58010,
+      58080,
+      58180
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      26010,
+      27010,
+      29100,
+      29200,
+      30000,
+      30100,
+      30200,
+      30300,
+      30800,
+      33100,
+      33500,
+      36580
+     ],
+     "mooncake": [
+      26010,
+      27010
+     ]
+    }
+   }
+  },
+  {
+   "key": "kv.lookup_port",
+   "label": "查询端口",
+   "target": [
+    {
+     "kind": "kv_leaf",
+     "connector": "AscendStoreConnector",
+     "path": "lookup_rpc_port",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int",
+     "renames": {}
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "measured_values": [
+     0,
+     1,
+     520,
+     37000,
+     37100,
+     37101,
+     37102,
+     37103,
+     37104,
+     37105,
+     37106,
+     37107,
+     37108,
+     37109,
+     37110,
+     37111,
+     37112,
+     37113,
+     37114,
+     37115
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "derived",
+   "readonly_reason": "由工具分配",
+   "group": "G",
+   "perf_impact": "none",
+   "pd": "d_only",
+   "appears_when": [
+    "pool_selected == true",
+    "recipe_has AscendStoreConnector.lookup_rpc_port"
+   ],
+   "rules": [
+    "PD01"
+   ],
+   "version": {
+    "matrix": "kv_pool_params",
+    "key": "lookup_rpc_port",
+    "renames": {}
+   },
+   "perf_note": "到池里查询 KV 的端口",
+   "change_effect": "由工具分配",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     0,
+     1,
+     520,
+     37000,
+     37100,
+     37101,
+     37102,
+     37103,
+     37104,
+     37105,
+     37106,
+     37107,
+     37108,
+     37109,
+     37110,
+     37111,
+     37112,
+     37113,
+     37114,
+     37115
+    ],
+    "by_generation": {
+     "A2": [
+      0,
+      1
+     ],
+     "A3": [
+      0,
+      37000,
+      37100,
+      37101,
+      37102,
+      37103,
+      37104,
+      37105,
+      37106,
+      37107,
+      37108,
+      37109,
+      37110,
+      37111,
+      37112,
+      37113,
+      37114,
+      37115
+     ],
+     "A5": [
+      0,
+      520,
+      37000,
+      37100,
+      37101,
+      37102,
+      37103,
+      37104,
+      37105,
+      37106,
+      37107
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      0,
+      1
+     ],
+     "glm": [
+      0,
+      520,
+      37000,
+      37100,
+      37101,
+      37102,
+      37103,
+      37104,
+      37105,
+      37106,
+      37107,
+      37108,
+      37109,
+      37110,
+      37111,
+      37112,
+      37113,
+      37114,
+      37115
+     ],
+     "kimi": [
+      0
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      0,
+      1,
+      520,
+      37000,
+      37100,
+      37101,
+      37102,
+      37103,
+      37104,
+      37105,
+      37106,
+      37107,
+      37108,
+      37109,
+      37110,
+      37111,
+      37112,
+      37113,
+      37114,
+      37115
+     ],
+     "mooncake": [
+      0
+     ]
+    }
+   }
+  },
+  {
+   "key": "pool.level",
+   "label": "缓存层级",
+   "target": [
+    {
+     "kind": "pool",
+     "field": "level",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     2,
+     3
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "H",
+   "perf_impact": "strong",
+   "pd": "same",
+   "appears_when": [
+    "pool_selected == true"
+   ],
+   "rules": [
+    "RQ13",
+    "RQ14"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": null,
+    "renames": {}
+   },
+   "perf_note": "池用到几层存储：2 为显存加内存，3 为再加固态盘",
+   "change_effect": "选 3 须填写固态盘路径",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "pool.per_npu_dram_gb",
+   "label": "每台 NPU 池容量",
+   "target": [
+    {
+     "kind": "pool",
+     "field": "per_npu_dram_gb",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "measured_values": [],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "H",
+   "perf_impact": "strong",
+   "pd": "same",
+   "appears_when": [
+    "pool_selected == true"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": null,
+    "renames": {}
+   },
+   "perf_note": "每个 NPU 对应分给池多少内存（GB）",
+   "change_effect": "容量越大可缓存的 KV 越多",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "pool.master_ha",
+   "label": "主备",
+   "target": [
+    {
+     "kind": "pool",
+     "field": "master_ha",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "H",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "pool_selected == true"
+   ],
+   "rules": [
+    "RQ04"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": null,
+    "renames": {}
+   },
+   "perf_note": "管理节点是否配主备",
+   "change_effect": "Mooncake 下主备用 etcd 选主",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "pool.kv_lease_ttl",
+   "label": "租约时长",
+   "target": [
+    {
+     "kind": "pool",
+     "field": "kv_lease_ttl",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "measured_values": [],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "H",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "pool_selected == true"
+   ],
+   "rules": [
+    "RQ12"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": null,
+    "renames": {}
+   },
+   "perf_note": "KV 在池里保留多长时间（毫秒）",
+   "change_effect": "修改后请同时复核驱逐水位与驱逐比例",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "pool.eviction_high_watermark",
+   "label": "驱逐水位",
+   "target": [
+    {
+     "kind": "pool",
+     "field": "eviction_high_watermark",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 0,
+    "max": 100,
+    "measured_values": [],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "H",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "pool_selected == true"
+   ],
+   "rules": [
+    "C44",
+    "RQ12"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": null,
+    "renames": {}
+   },
+   "perf_note": "池用到百分之多少开始驱逐",
+   "change_effect": "修改后请同时复核租约时长与驱逐比例",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "pool.eviction_ratio",
+   "label": "驱逐比例",
+   "target": [
+    {
+     "kind": "pool",
+     "field": "eviction_ratio",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 0,
+    "max": 100,
+    "measured_values": [],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "H",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "pool_selected == true"
+   ],
+   "rules": [
+    "C44",
+    "RQ12"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": null,
+    "renames": {}
+   },
+   "perf_note": "触发驱逐时一次清掉百分之多少",
+   "change_effect": "修改后请同时复核驱逐水位",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "pool.ssd.disks_per_server",
+   "label": "每台固态盘数",
+   "target": [
+    {
+     "kind": "pool",
+     "field": "ssd.disks_per_server",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 0,
+    "measured_values": [],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "H",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "pool_selected == true",
+    "level == 3"
+   ],
+   "rules": [
+    "RQ09"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": null,
+    "renames": {}
+   },
+   "perf_note": "每台用几块固态盘",
+   "change_effect": "依据来自典配，无官方配置实测",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "pool.ssd.capacity_tb_each",
+   "label": "单盘容量",
+   "target": [
+    {
+     "kind": "pool",
+     "field": "ssd.capacity_tb_each",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "float"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "float",
+    "min": 0,
+    "measured_values": [],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "H",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "pool_selected == true",
+    "level == 3"
+   ],
+   "rules": [
+    "MX33"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": null,
+    "renames": {}
+   },
+   "perf_note": "每块固态盘多少 TB",
+   "change_effect": "依据来自典配，无官方配置实测",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "pool.ssd.media",
+   "label": "固态盘类型",
+   "target": [
+    {
+     "kind": "pool",
+     "field": "ssd.media",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "nvme",
+     "ssd"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "H",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "pool_selected == true",
+    "level == 3"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": null,
+    "renames": {}
+   },
+   "perf_note": "固态盘的介质类型",
+   "change_effect": "依据来自典配，无官方配置实测",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "pool.ssd.path_p",
+   "label": "P 侧固态盘路径",
+   "target": [
+    {
+     "kind": "pool",
+     "field": "ssd.path_p",
+     "roles": [
+      "p"
+     ],
+     "type": "str"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "H",
+   "perf_impact": "medium",
+   "pd": "p_only",
+   "appears_when": [
+    "pool_selected == true",
+    "level == 3"
+   ],
+   "rules": [
+    "C32",
+    "C35"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": null,
+    "renames": {}
+   },
+   "perf_note": "P 侧固态盘挂载路径",
+   "change_effect": "须为绝对路径；依据来自典配，无官方配置实测",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "pool.ssd.path_d",
+   "label": "D 侧固态盘路径",
+   "target": [
+    {
+     "kind": "pool",
+     "field": "ssd.path_d",
+     "roles": [
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "H",
+   "perf_impact": "medium",
+   "pd": "d_only",
+   "appears_when": [
+    "pool_selected == true",
+    "level == 3"
+   ],
+   "rules": [
+    "C32",
+    "C35"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": null,
+    "renames": {}
+   },
+   "perf_note": "D 侧固态盘挂载路径",
+   "change_effect": "须为绝对路径；依据来自典配，无官方配置实测",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "pool.local_buffer_bytes",
+   "label": "本地缓冲字节数",
+   "target": [
+    {
+     "kind": "pool",
+     "field": "local_buffer_bytes",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1073741824,
+    "multiple_of": 1073741824,
+    "measured_values": [],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "H",
+   "perf_impact": "medium",
+   "pd": "same",
+   "appears_when": [
+    "pool_selected == true",
+    "level == 3"
+   ],
+   "rules": [
+    "C10",
+    "C11",
+    "C39",
+    "RQ10"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": null,
+    "renames": {}
+   },
+   "perf_note": "写入固态盘前的本地缓冲大小",
+   "change_effect": "须为 1 GiB 的整数倍；依据来自典配，无官方配置实测",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "env.HCCL_BUFFSIZE",
+   "label": "集合通信缓冲区",
+   "target": [
+    {
+     "kind": "env",
+     "env": "HCCL_BUFFSIZE",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "measured_values": [
+     200,
+     400,
+     500,
+     512,
+     768,
+     800,
+     1024,
+     1200,
+     1600,
+     1800,
+     2000,
+     2048,
+     2560,
+     3072,
+     4096,
+     8192
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "J",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has HCCL_BUFFSIZE"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "HCCL_BUFFSIZE",
+    "renames": {}
+   },
+   "perf_note": "集合通信每次传输的缓冲区大小",
+   "change_effect": "影响通信效率与内存占用",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     200,
+     400,
+     500,
+     512,
+     768,
+     800,
+     1024,
+     1200,
+     1600,
+     1800,
+     2000,
+     2048,
+     2560,
+     3072,
+     4096,
+     8192
+    ],
+    "by_generation": {
+     "A2": [
+      512,
+      1024,
+      1800,
+      2048,
+      8192
+     ],
+     "A3": [
+      200,
+      400,
+      500,
+      512,
+      768,
+      1024,
+      2048,
+      2560,
+      4096
+     ],
+     "A5": [
+      512,
+      800,
+      1024,
+      1200,
+      1600,
+      1800,
+      2000,
+      2048,
+      3072
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      512,
+      1024,
+      1600,
+      1800,
+      2560,
+      4096
+     ],
+     "glm": [
+      200,
+      400,
+      512,
+      1024,
+      1200,
+      1800,
+      2048,
+      3072
+     ],
+     "kimi": [
+      500,
+      512,
+      800,
+      2000,
+      2048
+     ],
+     "qwen": [
+      512,
+      768,
+      1024,
+      4096,
+      8192
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      500,
+      512,
+      800,
+      1024,
+      1200,
+      1600,
+      1800,
+      2048,
+      3072,
+      4096
+     ],
+     "mooncake": [
+      1024,
+      1600
+     ]
+    }
+   }
+  },
+  {
+   "key": "env.HCCL_OP_EXPANSION_MODE",
+   "label": "集合通信算子展开模式",
+   "target": [
+    {
+     "kind": "env",
+     "env": "HCCL_OP_EXPANSION_MODE",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "$HCCL_OP_EXPANSION_MODE",
+     "AIV",
+     "AI_CPU",
+     "CCU_SCHED"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "J",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has HCCL_OP_EXPANSION_MODE"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "HCCL_OP_EXPANSION_MODE",
+    "renames": {}
+   },
+   "perf_note": "通信算子如何展开执行",
+   "change_effect": "影响通信效率",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     "$HCCL_OP_EXPANSION_MODE",
+     "AIV",
+     "AI_CPU",
+     "CCU_SCHED"
+    ],
+    "by_generation": {
+     "A2": [
+      "AIV"
+     ],
+     "A3": [
+      "$HCCL_OP_EXPANSION_MODE",
+      "AIV"
+     ],
+     "A5": [
+      "AIV",
+      "AI_CPU",
+      "CCU_SCHED"
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      "AIV",
+      "CCU_SCHED"
+     ],
+     "glm": [
+      "AIV"
+     ],
+     "kimi": [
+      "AIV",
+      "CCU_SCHED"
+     ],
+     "qwen": [
+      "$HCCL_OP_EXPANSION_MODE",
+      "AIV",
+      "AI_CPU"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "AIV",
+      "CCU_SCHED"
+     ],
+     "mooncake": [
+      "CCU_SCHED"
+     ]
+    }
+   }
+  },
+  {
+   "key": "env.OMP_NUM_THREADS",
+   "label": "OpenMP 线程数",
+   "target": [
+    {
+     "kind": "env",
+     "env": "OMP_NUM_THREADS",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 1,
+    "measured_values": [
+     1,
+     10
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "J",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has OMP_NUM_THREADS"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "OMP_NUM_THREADS",
+    "renames": {}
+   },
+   "perf_note": "CPU 侧计算用几个线程",
+   "change_effect": "影响预处理与主机侧开销",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     1,
+     10
+    ],
+    "by_generation": {
+     "A2": [
+      1,
+      10
+     ],
+     "A3": [
+      1,
+      10
+     ],
+     "A5": [
+      1,
+      10
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      1,
+      10
+     ],
+     "glm": [
+      1,
+      10
+     ],
+     "kimi": [
+      1,
+      10
+     ],
+     "qwen": [
+      1
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      1,
+      10
+     ],
+     "mooncake": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "key": "env.VLLM_KV_CACHE_LAYOUT",
+   "label": "KV 缓存排布",
+   "target": [
+    {
+     "kind": "env",
+     "env": "VLLM_KV_CACHE_LAYOUT",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "BLHNC",
+     "HND"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "J",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has VLLM_KV_CACHE_LAYOUT"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "VLLM_KV_CACHE_LAYOUT",
+    "renames": {}
+   },
+   "perf_note": "KV 缓存在显存里的排布方式",
+   "change_effect": "影响注意力计算效率",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     "BLHNC",
+     "HND"
+    ],
+    "by_generation": {
+     "A3": [
+      "BLHNC",
+      "HND"
+     ],
+     "A5": [
+      "BLHNC",
+      "HND"
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      "HND"
+     ],
+     "kimi": [
+      "BLHNC",
+      "HND"
+     ],
+     "qwen": [
+      "BLHNC",
+      "HND"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "BLHNC",
+      "HND"
+     ]
+    }
+   }
+  },
+  {
+   "key": "env.VLLM_SSM_CONV_STATE_LAYOUT",
+   "label": "状态缓存排布",
+   "target": [
+    {
+     "kind": "env",
+     "env": "VLLM_SSM_CONV_STATE_LAYOUT",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "enum"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "enum",
+    "values": [
+     "DS",
+     "SD"
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "J",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has VLLM_SSM_CONV_STATE_LAYOUT"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "VLLM_SSM_CONV_STATE_LAYOUT",
+    "renames": {}
+   },
+   "perf_note": "线性注意力状态缓存的排布方式",
+   "change_effect": "影响计算效率",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     "DS",
+     "SD"
+    ],
+    "by_generation": {
+     "A3": [
+      "DS",
+      "SD"
+     ],
+     "A5": [
+      "DS",
+      "SD"
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      "DS"
+     ],
+     "kimi": [
+      "DS",
+      "SD"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "SD"
+     ]
+    }
+   }
+  },
+  {
+   "key": "env.VLLM_USE_RUST_FRONTEND",
+   "label": "Rust 前端",
+   "target": [
+    {
+     "kind": "env",
+     "env": "VLLM_USE_RUST_FRONTEND",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "J",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has VLLM_USE_RUST_FRONTEND"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "VLLM_USE_RUST_FRONTEND",
+    "renames": {}
+   },
+   "perf_note": "前端解析用 Rust 实现",
+   "change_effect": "影响预处理速度",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      false
+     ],
+     "A3": [
+      false,
+      true
+     ],
+     "A5": [
+      false,
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      false,
+      true
+     ],
+     "glm": [
+      false,
+      true
+     ],
+     "kimi": [
+      false
+     ],
+     "qwen": [
+      false
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false
+     ],
+     "mooncake": [
+      false
+     ]
+    }
+   }
+  },
+  {
+   "key": "env.TASK_QUEUE_ENABLE",
+   "label": "任务队列",
+   "target": [
+    {
+     "kind": "env",
+     "env": "TASK_QUEUE_ENABLE",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "min": 0,
+    "measured_values": [
+     1,
+     2
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "J",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has TASK_QUEUE_ENABLE"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "TASK_QUEUE_ENABLE",
+    "renames": {}
+   },
+   "perf_note": "是否启用算子任务队列",
+   "change_effect": "影响执行效率",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     1,
+     2
+    ],
+    "by_generation": {
+     "A2": [
+      1,
+      2
+     ],
+     "A3": [
+      1,
+      2
+     ],
+     "A5": [
+      1
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      1
+     ],
+     "glm": [
+      1
+     ],
+     "kimi": [
+      1
+     ],
+     "qwen": [
+      1,
+      2
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "key": "env.VLLM_USE_FASTOKENS",
+   "label": "快速分词",
+   "target": [
+    {
+     "kind": "env",
+     "env": "VLLM_USE_FASTOKENS",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "bool"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "bool",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "editable",
+   "readonly_reason": "",
+   "group": "J",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has VLLM_USE_FASTOKENS"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "VLLM_USE_FASTOKENS",
+    "renames": {}
+   },
+   "perf_note": "使用快速分词实现",
+   "change_effect": "影响预处理速度",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      true
+     ],
+     "A3": [
+      true
+     ],
+     "A5": [
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      true
+     ],
+     "glm": [
+      true
+     ],
+     "qwen": [
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      true
+     ],
+     "mooncake": [
+      true
+     ]
+    }
+   }
+  },
+  {
+   "key": "env.VLLM_PP_LAYER_PARTITION",
+   "label": "层切分",
+   "target": [
+    {
+     "kind": "env",
+     "env": "VLLM_PP_LAYER_PARTITION",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "derived",
+   "readonly_reason": "随流水线并行度自动重算",
+   "group": "J",
+   "perf_impact": "strong",
+   "pd": "same",
+   "appears_when": [
+    "engine.pp > 1",
+    "recipe_has VLLM_PP_LAYER_PARTITION"
+   ],
+   "rules": [
+    "RQ24"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "VLLM_PP_LAYER_PARTITION",
+    "renames": {}
+   },
+   "perf_note": "流水线各段各分多少层",
+   "change_effect": "随流水线并行度重新计算",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     "20,20,20,18",
+     "24,24,24,21",
+     "41,37",
+     "42,36"
+    ],
+    "by_generation": {
+     "A2": [
+      "20,20,20,18"
+     ],
+     "A3": [
+      "24,24,24,21",
+      "41,37"
+     ],
+     "A5": [
+      "24,24,24,21",
+      "42,36"
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      "20,20,20,18",
+      "41,37",
+      "42,36"
+     ],
+     "kimi": [
+      "24,24,24,21"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "20,20,20,18",
+      "24,24,24,21",
+      "41,37",
+      "42,36"
+     ]
+    }
+   }
+  },
+  {
+   "key": "env.ASCEND_RT_VISIBLE_DEVICES",
+   "label": "可见设备列表",
+   "target": [
+    {
+     "kind": "env",
+     "env": "ASCEND_RT_VISIBLE_DEVICES",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int_list"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int_list",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "derived",
+   "readonly_reason": "随拓扑自动重算",
+   "group": "J",
+   "perf_impact": "strong",
+   "pd": "split",
+   "appears_when": [],
+   "rules": [
+    "S3-12"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "ASCEND_RT_VISIBLE_DEVICES",
+    "renames": {}
+   },
+   "perf_note": "本进程能看到并使用哪些设备",
+   "change_effect": "随拓扑重新计算",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     [
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1,
+      2,
+      3
+     ],
+     [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ],
+     [
+      4,
+      5
+     ],
+     [
+      4,
+      5,
+      6,
+      7
+     ],
+     [
+      5
+     ],
+     [
+      6
+     ],
+     [
+      6,
+      7
+     ],
+     [
+      7
+     ],
+     [
+      8
+     ],
+     [
+      8,
+      9
+     ],
+     [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     [
+      9
+     ],
+     [
+      10
+     ],
+     [
+      10,
+      11
+     ],
+     [
+      11
+     ],
+     [
+      12
+     ],
+     [
+      12,
+      13
+     ],
+     [
+      13
+     ],
+     [
+      14
+     ],
+     [
+      14,
+      15
+     ],
+     [
+      15
+     ]
+    ],
+    "by_generation": {
+     "A2": [
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       4,
+       5
+      ],
+      [
+       6,
+       7
+      ]
+     ],
+     "A3": [
+      [
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15
+      ],
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ],
+      [
+       4,
+       5
+      ],
+      [
+       5
+      ],
+      [
+       6
+      ],
+      [
+       6,
+       7
+      ],
+      [
+       7
+      ],
+      [
+       8
+      ],
+      [
+       8,
+       9
+      ],
+      [
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15
+      ],
+      [
+       9
+      ],
+      [
+       10
+      ],
+      [
+       10,
+       11
+      ],
+      [
+       11
+      ],
+      [
+       12
+      ],
+      [
+       12,
+       13
+      ],
+      [
+       13
+      ],
+      [
+       14
+      ],
+      [
+       14,
+       15
+      ],
+      [
+       15
+      ]
+     ],
+     "A5": [
+      [
+       0
+      ],
+      [
+       0,
+       1,
+       2,
+       3
+      ],
+      [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ],
+      [
+       4,
+       5,
+       6,
+       7
+      ],
+      [
+       5
+      ],
+      [
+       6
+      ],
+      [
+       7
+      ]
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      [
+       0,
+       1,
+       2,
+       3
+      ],
+      [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15
+      ]
+     ],
+     "glm": [
+      [
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15
+      ],
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ],
+      [
+       4,
+       5
+      ],
+      [
+       5
+      ],
+      [
+       6
+      ],
+      [
+       6,
+       7
+      ],
+      [
+       7
+      ],
+      [
+       8
+      ],
+      [
+       8,
+       9
+      ],
+      [
+       9
+      ],
+      [
+       10
+      ],
+      [
+       10,
+       11
+      ],
+      [
+       11
+      ],
+      [
+       12
+      ],
+      [
+       12,
+       13
+      ],
+      [
+       13
+      ],
+      [
+       14
+      ],
+      [
+       14,
+       15
+      ],
+      [
+       15
+      ]
+     ],
+     "kimi": [
+      [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15
+      ]
+     ],
+     "qwen": [
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       1,
+       2,
+       3
+      ],
+      [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      [
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ],
+      [
+       4,
+       5
+      ],
+      [
+       4,
+       5,
+       6,
+       7
+      ],
+      [
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15
+      ],
+      [
+       14,
+       15
+      ]
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      [
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15
+      ],
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ],
+      [
+       4,
+       5
+      ],
+      [
+       5
+      ],
+      [
+       6
+      ],
+      [
+       6,
+       7
+      ],
+      [
+       7
+      ],
+      [
+       8
+      ],
+      [
+       8,
+       9
+      ],
+      [
+       9
+      ],
+      [
+       10
+      ],
+      [
+       10,
+       11
+      ],
+      [
+       11
+      ],
+      [
+       12
+      ],
+      [
+       12,
+       13
+      ],
+      [
+       13
+      ],
+      [
+       14
+      ],
+      [
+       14,
+       15
+      ],
+      [
+       15
+      ]
+     ],
+     "mooncake": [
+      [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "key": "env.CPU_AFFINITY_CONF",
+   "label": "CPU 绑核配置",
+   "target": [
+    {
+     "kind": "derived",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {
+    "generations": [
+     "A2"
+    ]
+   },
+   "value_domain": {
+    "type": "int",
+    "measured_values": [],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "derived",
+   "readonly_reason": "随节点自动重算",
+   "group": "J",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has CPU_AFFINITY_CONF"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": null,
+    "renames": {}
+   },
+   "perf_note": "线程绑定到哪些 CPU 核",
+   "change_effect": "随节点重新计算",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [],
+    "by_generation": {},
+    "by_model_family": {},
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "env.PYTHONHASHSEED",
+   "label": "哈希种子",
+   "target": [
+    {
+     "kind": "env",
+     "env": "PYTHONHASHSEED",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "int"
+    }
+   ],
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "value_domain": {
+    "type": "int",
+    "measured_values": [
+     0
+    ],
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "固定为 0",
+   "group": "J",
+   "perf_impact": "none",
+   "pd": "same",
+   "appears_when": [
+    "recipe_has PYTHONHASHSEED"
+   ],
+   "rules": [
+    "RQ21"
+   ],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "PYTHONHASHSEED",
+    "renames": {}
+   },
+   "perf_note": "Python 哈希随机种子",
+   "change_effect": "固定为 0",
+   "source_ref": "22 号 §4.1",
+   "default_open": false,
+   "measured": {
+    "values": [
+     0
+    ],
+    "by_generation": {
+     "A2": [
+      0
+     ],
+     "A3": [
+      0
+     ],
+     "A5": [
+      0
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      0
+     ],
+     "glm": [
+      0
+     ],
+     "kimi": [
+      0
+     ],
+     "qwen": [
+      0
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      0
+     ],
+     "mooncake": [
+      0
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.ascend_compilation_config.fuse_muls_add",
+   "label": "附加配置 ascend_compilation_config.fuse_muls_add",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "ascend_compilation_config.fuse_muls_add",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 ascend_compilation_config.fuse_muls_add",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      true
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      true
+     ]
+    },
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.additional.ascend_compilation_config.fuse_norm_quant",
+   "label": "附加配置 ascend_compilation_config.fuse_norm_quant",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "ascend_compilation_config.fuse_norm_quant",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 ascend_compilation_config.fuse_norm_quant",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false
+    ],
+    "by_generation": {
+     "A2": [
+      false
+     ],
+     "A3": [
+      false
+     ],
+     "A5": [
+      false
+     ]
+    },
+    "by_model_family": {
+     "qwen": [
+      false
+     ]
+    },
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.additional.combine_quant_mode",
+   "label": "附加配置 combine_quant_mode",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "combine_quant_mode",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 combine_quant_mode",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     4
+    ],
+    "by_generation": {
+     "A5": [
+      4
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      4
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      4
+     ],
+     "mooncake": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.enable_dsa_cp",
+   "label": "附加配置 enable_dsa_cp",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "enable_dsa_cp",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 enable_dsa_cp",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     true
+    ],
+    "by_generation": {
+     "A3": [
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      true
+     ]
+    },
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.additional.enable_force_eplb",
+   "label": "附加配置 enable_force_eplb",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "enable_force_eplb",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 enable_force_eplb",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false
+    ],
+    "by_generation": {
+     "A3": [
+      false
+     ],
+     "A5": [
+      false
+     ]
+    },
+    "by_model_family": {
+     "kimi": [
+      false
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.enable_kvpp",
+   "label": "附加配置 enable_kvpp",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "enable_kvpp",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 enable_kvpp",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false
+    ],
+    "by_generation": {
+     "A5": [
+      false
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      false
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.enable_pcp_o_proj_weight_sharding",
+   "label": "附加配置 enable_pcp_o_proj_weight_sharding",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "enable_pcp_o_proj_weight_sharding",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 enable_pcp_o_proj_weight_sharding",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     true
+    ],
+    "by_generation": {
+     "A5": [
+      true
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      true
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      true
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.enable_prefill_mc2",
+   "label": "附加配置 enable_prefill_mc2",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "enable_prefill_mc2",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 enable_prefill_mc2",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false,
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      true
+     ],
+     "A3": [
+      false,
+      true
+     ]
+    },
+    "by_model_family": {
+     "qwen": [
+      false,
+      true
+     ]
+    },
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.additional.enable_sparse_li_c8",
+   "label": "附加配置 enable_sparse_li_c8",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "enable_sparse_li_c8",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 enable_sparse_li_c8",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      true
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      true
+     ]
+    },
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.additional.enable_sparse_sfa_c8",
+   "label": "附加配置 enable_sparse_sfa_c8",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "enable_sparse_sfa_c8",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 enable_sparse_sfa_c8",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      true
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      true
+     ]
+    },
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.additional.eplb_config.load_collection_phase",
+   "label": "附加配置 eplb_config.load_collection_phase",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "eplb_config.load_collection_phase",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 eplb_config.load_collection_phase",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     "prefill"
+    ],
+    "by_generation": {
+     "A2": [
+      "prefill"
+     ],
+     "A3": [
+      "prefill"
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      "prefill"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "prefill"
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.eplb_config.mode",
+   "label": "附加配置 eplb_config.mode",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "eplb_config.mode",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 eplb_config.mode",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     "dynamic"
+    ],
+    "by_generation": {
+     "A3": [
+      "dynamic"
+     ]
+    },
+    "by_model_family": {
+     "kimi": [
+      "dynamic"
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      "dynamic"
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.finegrained_tp_config.embedding_tensor_parallel_size",
+   "label": "附加配置 finegrained_tp_config.embedding_tensor_parallel_size",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "finegrained_tp_config.embedding_tensor_parallel_size",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 finegrained_tp_config.embedding_tensor_parallel_size",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     8,
+     16
+    ],
+    "by_generation": {
+     "A3": [
+      16
+     ],
+     "A5": [
+      8
+     ]
+    },
+    "by_model_family": {
+     "kimi": [
+      8,
+      16
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      16
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.finegrained_tp_config.gproj_tensor_parallel_size",
+   "label": "附加配置 finegrained_tp_config.gproj_tensor_parallel_size",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "finegrained_tp_config.gproj_tensor_parallel_size",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 finegrained_tp_config.gproj_tensor_parallel_size",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     8,
+     16
+    ],
+    "by_generation": {
+     "A3": [
+      16
+     ],
+     "A5": [
+      8
+     ]
+    },
+    "by_model_family": {
+     "kimi": [
+      8,
+      16
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      16
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.finegrained_tp_config.lmhead_tensor_parallel_size",
+   "label": "附加配置 finegrained_tp_config.lmhead_tensor_parallel_size",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "finegrained_tp_config.lmhead_tensor_parallel_size",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 finegrained_tp_config.lmhead_tensor_parallel_size",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     4,
+     8,
+     16
+    ],
+    "by_generation": {
+     "A3": [
+      4,
+      16
+     ],
+     "A5": [
+      8
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      4,
+      8
+     ],
+     "kimi": [
+      8,
+      16
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      8,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.finegrained_tp_config.mlp_tensor_parallel_size",
+   "label": "附加配置 finegrained_tp_config.mlp_tensor_parallel_size",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "finegrained_tp_config.mlp_tensor_parallel_size",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 finegrained_tp_config.mlp_tensor_parallel_size",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     8,
+     16
+    ],
+    "by_generation": {
+     "A3": [
+      16
+     ],
+     "A5": [
+      8
+     ]
+    },
+    "by_model_family": {
+     "kimi": [
+      8,
+      16
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      16
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.finegrained_tp_config.oproj_tensor_parallel_size",
+   "label": "附加配置 finegrained_tp_config.oproj_tensor_parallel_size",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "finegrained_tp_config.oproj_tensor_parallel_size",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 finegrained_tp_config.oproj_tensor_parallel_size",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     1,
+     8,
+     16
+    ],
+    "by_generation": {
+     "A3": [
+      1,
+      16
+     ],
+     "A5": [
+      8
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      1
+     ],
+     "kimi": [
+      8,
+      16
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      16
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.finegrained_tp_config.qkv_iproj_tensor_parallel_size",
+   "label": "附加配置 finegrained_tp_config.qkv_iproj_tensor_parallel_size",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "finegrained_tp_config.qkv_iproj_tensor_parallel_size",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 finegrained_tp_config.qkv_iproj_tensor_parallel_size",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     8,
+     16
+    ],
+    "by_generation": {
+     "A3": [
+      8,
+      16
+     ],
+     "A5": [
+      8
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      8
+     ],
+     "kimi": [
+      8,
+      16
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      16
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.finegrained_tp_config.shared_expert_tensor_parallel_size",
+   "label": "附加配置 finegrained_tp_config.shared_expert_tensor_parallel_size",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "finegrained_tp_config.shared_expert_tensor_parallel_size",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 finegrained_tp_config.shared_expert_tensor_parallel_size",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     8,
+     16
+    ],
+    "by_generation": {
+     "A3": [
+      16
+     ],
+     "A5": [
+      8
+     ]
+    },
+    "by_model_family": {
+     "kimi": [
+      8,
+      16
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      16
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.gdn_prefill_backend",
+   "label": "附加配置 gdn_prefill_backend",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "gdn_prefill_backend",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 gdn_prefill_backend",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     "fla_npu"
+    ],
+    "by_generation": {
+     "A2": [
+      "fla_npu"
+     ]
+    },
+    "by_model_family": {
+     "qwen": [
+      "fla_npu"
+     ]
+    },
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.additional.multistream_engram_overlap",
+   "label": "附加配置 multistream_engram_overlap",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "multistream_engram_overlap",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 multistream_engram_overlap",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     false
+    ],
+    "by_generation": {
+     "A5": [
+      false
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      false
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      false
+     ],
+     "mooncake": [
+      false
+     ]
+    }
+   }
+  },
+  {
+   "key": "engine.additional.scheduler_config.enable_balance_scheduling",
+   "label": "附加配置 scheduler_config.enable_balance_scheduling",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "scheduler_config.enable_balance_scheduling",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 scheduler_config.enable_balance_scheduling",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     true
+    ],
+    "by_generation": {
+     "A2": [
+      true
+     ],
+     "A3": [
+      true
+     ]
+    },
+    "by_model_family": {
+     "glm": [
+      true
+     ]
+    },
+    "by_pool_backend": {}
+   }
+  },
+  {
+   "key": "engine.additional.weight_nz_mode",
+   "label": "附加配置 weight_nz_mode",
+   "frameworks": [
+    "vllm"
+   ],
+   "applies": {},
+   "target": [
+    {
+     "kind": "json_leaf",
+     "flag": "--additional-config",
+     "path": "weight_nz_mode",
+     "roles": [
+      "p",
+      "d"
+     ],
+     "type": "str"
+    }
+   ],
+   "value_domain": {
+    "type": "str",
+    "measured_source": "官方配置实测值（88 条，构建脚本统计）"
+   },
+   "tier": "readonly",
+   "readonly_reason": "取自官方配置；约束规则尚未实现，本版不开放",
+   "group": "I",
+   "perf_impact": "medium",
+   "pd": "split",
+   "appears_when": [
+    "recipe_has --additional-config"
+   ],
+   "rules": [],
+   "version": {
+    "matrix": "vllm_ascend_params",
+    "key": "--additional-config",
+    "renames": {}
+   },
+   "perf_note": "引擎附加配置里的子键 weight_nz_mode",
+   "change_effect": "只读，取自官方配置",
+   "source_ref": "22 号 §4.1（--additional-config 其余子键自动生成）",
+   "default_open": false,
+   "measured": {
+    "values": [
+     1,
+     2
+    ],
+    "by_generation": {
+     "A3": [
+      2
+     ],
+     "A5": [
+      1
+     ]
+    },
+    "by_model_family": {
+     "deepseek": [
+      2
+     ],
+     "glm": [
+      1
+     ]
+    },
+    "by_pool_backend": {
+     "memcache": [
+      1,
+      2
+     ]
+    }
+   }
+  }
+ ],
+ "content_sha256": "90b26ac41252bd44"
+}

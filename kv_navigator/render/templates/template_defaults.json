@@ -1,0 +1,4 @@
+{
+  "note": "pool_policy.json 没有对应字段、但脚本生成又必需的取值。来源：池化典配 standalone 包 01_mooncake_client.sh。改这里即可，不要写进 deploy.py。",
+  "holder_fabric_listen_port": 16667
+}

@@ -1,0 +1,488 @@
+schema: rules/1.0
+sources:
+  guide:
+    file: 推理服务KV参数完整配置指导书.docx
+    path: 官方配置指导书
+    version: V3.0 2026 年 12 月
+    sha256: da88ecc3630accbd4081d99916b64e09a9c4e67994eaf33f90c1a4fe27974882
+  manual:
+    file: 推理服务KV与吞吐调参指导手册.docx
+    path: 官方调参手册
+    version: V3.0 2026 年 12 月
+    sha256: 3b0d9180e4abaabaa6d089eaf1f6133b7e3b9ad535080c9edb6fc9c43cf40685
+expr_note: expr 是指导书公式写法的人工转写，供展示与核对；不是可直接求值的表达式，内核如要求值需按 id 自行实现。
+example_note: example 是对指导书算例的紧缩转写，括号内注明出处章节。
+evidence_class:
+  identity: 容量、块数、并发三式为恒等式，可代入实测参数复算（指导书附录C）
+  empirical: 水位、租约、迁移并发、预取深度为经验式，需一轮压测校准（指导书附录C）
+formulas:
+- id: F01_occ
+  name: 单序列占用
+  expr: occ = C + KVpt × L
+  inputs:
+  - C（常数状态，按甲-6 计算；非混合结构为 0）
+  - KVpt（每 token KV 字节）
+  - L（取 P90 输入 + P90 输出）
+  unit: GB/条
+  note: 三个坑：用平均长度代替 P90 会低估、漏输出长度（8K 场景能差两成）、漏常数状态（混合结构差一成以上）。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §3.1；表4.1 甲-8
+  param_ids:
+  - 甲-8
+  - 甲-6
+  example: S=540GB、C=68MB、KVpt=5.5KB、L=130K → occ≈0.78GB（手册 §4.1）
+- id: F02_pool
+  name: 可用池
+  expr: S = 卡数 × (H × u − W − A − R)
+  inputs:
+  - H（单卡显存）
+  - u（--gpu-memory-utilization）
+  - W（权重）
+  - A（激活峰值）
+  - R（通信与对齐预留）
+  unit: GB
+  note: 容量、块数、并发三式为恒等式（附录C）。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §3.1；表4.1 甲-1
+  param_ids:
+  - 甲-1
+  example: S = 8 × (128 × 0.88 − 权重 − 激活) ≈ 540GB（§5.1）
+- id: F03_nmax
+  name: 可承载序列数
+  expr: N_max = ⌊S / occ⌋
+  inputs:
+  - S（按 F02）
+  - occ（按 F01）
+  unit: 条
+  note: null
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: §3.1；表4.1 甲-2
+  param_ids:
+  - 甲-2
+  example: S=540GB、occ=0.78GB → 692
+- id: F04_max_num_seqs
+  name: 并发上限取值
+  expr: --max-num-seqs = min(0.90~0.95 × N_max, G)
+  inputs:
+  - N_max（按 F03）
+  - G（业务目标并发）
+  unit: 条
+  note: 与业务目标取小值：业务并发低于容量时，多配的部分只增加排队，不产生吞吐。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.1 甲-2
+  param_ids:
+  - 甲-2
+  example: 692 → 取 640
+- id: F05_lmax
+  name: 上下文上限
+  expr: L_max = ⌈(P99 输入 + P99 输出) × (1.1~1.2) / block⌉ × block
+  inputs:
+  - P99 输入长度
+  - P99 输出长度
+  - block（--block-size）
+  unit: token
+  note: 不得直接填模型理论值；L_max 变大时单序列占用随之变大，并发上限必须同步下调。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.1 甲-3
+  param_ids:
+  - 甲-3
+  - 丙-1
+  example: 133120 = 1040 × 128
+- id: F06_batch_tokens
+  name: 批内 token 预算按长度档
+  expr: '≤32K: 4096~8192；64K: 8192；128K: 16384；>128K: 32768；且为 2 的幂且 ≥ 2 × block'
+  inputs:
+  - 长度档
+  - block（--block-size）
+  unit: token
+  note: 手册表3.1 写作「按档 4096/8192/16384/32768」；表3.2 另给出 33K~64K 档 8192、65K~128K 档 16384。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.1 甲-4；表3.2
+  param_ids:
+  - 甲-4
+  example: null
+- id: F07_u_step
+  name: 显存可用比例步进
+  expr: u 自 0.85 起，每轮 +0.02，直到 OOM 或抢占出现
+  inputs:
+  - H、W、A、R
+  unit: 比例
+  note: 取值域 0.80~0.95；判据是压测中峰值显存余量不低于 2GB。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.1 甲-1
+  param_ids:
+  - 甲-1
+  example: null
+- id: F08_block_count
+  name: 块数
+  expr: B = ⌊S / (block × KVpt)⌋
+  inputs:
+  - S
+  - block
+  - KVpt
+  unit: 块
+  note: 丙-1 的「块数 > 400 万 → 768」与本式配合使用。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.1 甲-5
+  param_ids:
+  - 甲-5
+  - 丙-1
+  example: 540GB、5.5KB/token：block 128 ≈ 77 万；block 32 ≈ 307 万；block 768 ≈ 13 万（手册 §4.9）
+- id: F09_block_table
+  name: 块表规模
+  expr: 块表 ≈ B × e × 1.2（e ≈ 8~12B/块）
+  inputs:
+  - B（按 F08）
+  - e
+  unit: byte
+  note: 块表不在命令行里，但占显存，必须从池子里扣。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.1 甲-5
+  param_ids:
+  - 甲-5
+  example: null
+- id: F10_const_state
+  name: 常数状态占用
+  expr: 每序列 = Σ层(头 × 键维 × 值维 × 字节) + 卷积状态
+  inputs:
+  - 线性注意力层数
+  - 头数
+  - 键维
+  - 值维
+  - 精度字节
+  - 卷积核宽
+  unit: byte/条
+  note: 混合结构两类分别算再加总；量级为每条序列 50~100MB。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.1 甲-6
+  param_ids:
+  - 甲-6
+  example: null
+- id: F11_meta_reserve
+  name: 元数据预留
+  expr: 预留 = 0.005~0.01 × S（前缀缓存开启时取上限）
+  inputs:
+  - S
+  unit: GB
+  note: null
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.1 甲-7
+  param_ids:
+  - 甲-7
+  example: null
+- id: F12_spec_occ
+  name: 投机后单序列占用
+  expr: occ' = occ × (1 + n)
+  inputs:
+  - occ（按 F01）
+  - n（num_speculative_tokens）
+  unit: GB/条
+  note: 并发按放大后的占用重算并下调，手册给出的幅度是通常降 20%~30%。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.6 己-3
+  param_ids:
+  - 己-3
+  - 甲-2
+  example: 手册附录B 模板二：640 → 440（按实测定）
+- id: F13_evict_ratio
+  name: 驱逐比例
+  expr: ratio = r × T / B（下限 0.02）
+  inputs:
+  - r（峰值块增速，块/秒）
+  - T（容忍等待，秒）
+  - B（块数）
+  unit: 比例
+  note: 丙-5 的取值域为 0.02~0.10，庚-3 为 0.02~0.15，两处不一致。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.3 丙-5；表4.7 庚-3
+  param_ids:
+  - 丙-5
+  - 庚-3
+  - 庚-2
+  example: r=2 万块/秒、T=3 秒、B=81.5 万 → 7.4%，取 0.08
+- id: F14_high_watermark
+  name: 驱逐高水位
+  expr: 高水位 = 1 − 驱逐比例 − 余量(0.03~0.05)
+  inputs:
+  - 驱逐比例（按 F13）
+  - 余量
+  unit: 比例
+  note: 纯 DRAM 池取 0.9；带 SSD 卸载官方样例取 0.5。水位是触发线，不是优化目标。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.3 丙-6；表4.7 庚-2
+  param_ids:
+  - 丙-6
+  - 庚-2
+  example: null
+- id: F15_lease_ttl
+  name: KV 租约时长
+  expr: ttl = P90 复用间隔 × 1.5
+  inputs:
+  - P90 复用间隔（秒）
+  unit: ms
+  note: 对话类常在 8000~15000。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.3 丙-7；表4.7 庚-4
+  param_ids:
+  - 丙-7
+  - 庚-4
+  example: 复用间隔 P90≈7 秒 → ttl=11000ms（手册 §4.4）
+- id: F16_prefetch_depth
+  name: 逐层预取深度
+  expr: depth = ⌈单层搬运时延 / 单层计算时延⌉（下限 3）
+  inputs:
+  - 单层搬运时延
+  - 单层计算时延
+  - 总层数（上限）
+  unit: 层
+  note: 低于 3 形不成流水；过高会挤占首 token 的计算资源。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.4 丁-7
+  param_ids:
+  - 丁-7
+  example: 单层搬运 1.2ms、单层计算 0.4ms → 需预取 3 层（手册 §4.5）
+- id: F17_hbm_ram_threshold
+  name: HBM→DRAM 下沉阈值
+  expr: 阈值 = 高水位 − (0.03~0.05)
+  inputs:
+  - 显存高水位
+  - 余量
+  unit: 比例
+  note: 官方样例 0.85，对应水位 0.88 左右。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.4 丁-10
+  param_ids:
+  - 丁-10
+  example: null
+- id: F18_kv_offload_gate
+  name: 卸载与 SSD 层级的启用判据
+  expr: 需求 > HBM × 0.6 → features.kv_offload=true；需求 > (HBM + DRAM) × 0.85 → 配 SSD 层级
+  inputs:
+  - 工作集需求
+  - HBM 容量
+  - DRAM 容量
+  unit: GB
+  note: 判据用容量比；换出比长期为 0 说明容量富余，应关掉卸载（§5.2）。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.4 丁-11
+  param_ids:
+  - 丁-11
+  example: null
+- id: F19_pcp
+  name: 预填序列并行度
+  expr: k = ⌈TTFT实测 / TTFT目标⌉，取 2 的幂且 ≤ 8
+  inputs:
+  - TTFT 实测
+  - TTFT 目标
+  - 总卡数
+  - KV 头数
+  unit: 路
+  note: 须满足 TP × DP × PCP = 卡数；仅输入 > 64K 启用。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.5 戊-5
+  param_ids:
+  - 戊-5
+  - 戊-7
+  example: 8 卡 TP1/DP1，prefill 9.2s、目标 3s → k≈3.1 → 取 4（手册 §4.6）
+- id: F20_interleave
+  name: CP 交错粒度
+  expr: interleave = block 或 2 × block
+  inputs:
+  - block
+  unit: token
+  note: 必须与 --block-size 成对改。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.5 戊-7
+  param_ids:
+  - 戊-7
+  - 丙-1
+  example: null
+- id: F21_topo_p
+  name: P 侧拓扑乘积
+  expr: TP × DP × PP × PCP = 卡数
+  inputs:
+  - --tensor-parallel-size
+  - --data-parallel-size
+  - --pipeline-parallel-size
+  - --prefill-context-parallel-size
+  - 总卡数
+  unit: 等式
+  note: 乘积小于卡数会空出卡，大于卡数直接起不来。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.5 戊-8
+  param_ids:
+  - 戊-8
+  example: null
+- id: F22_topo_d
+  name: D 侧拓扑乘积
+  expr: TP × DP × PP × DCP = 卡数
+  inputs:
+  - --tensor-parallel-size
+  - --data-parallel-size
+  - --pipeline-parallel-size
+  - --decode-context-parallel-size
+  - 总卡数
+  unit: 等式
+  note: 与 P 侧分别成立。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.5 戊-8
+  param_ids:
+  - 戊-8
+  example: null
+- id: F23_dp
+  name: 数据并行度
+  expr: DP = 总卡数 / (TP × PP × PCP × DCP)
+  inputs:
+  - 总卡数
+  - TP
+  - PP
+  - PCP
+  - DCP
+  unit: 路
+  note: null
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.5 戊-2
+  param_ids:
+  - 戊-2
+  example: null
+- id: F24_ep
+  name: 专家并行度
+  expr: EP = 卡数 或 卡数 / 2，且须整除专家数
+  inputs:
+  - 卡数
+  - MoE 专家数
+  unit: 路
+  note: 专家数少于卡数时会出现空卡。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.5 戊-3
+  param_ids:
+  - 戊-3
+  example: null
+- id: F25_client_ttl
+  name: 客户端存活时长
+  expr: client_ttl = 实例重启最长耗时 × 2
+  inputs:
+  - 实例重启最长耗时
+  unit: s
+  note: 滚动升级前要临时调大。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.7 庚-5
+  param_ids:
+  - 庚-5
+  example: 官方样例 120 秒
+- id: F26_global_segment
+  name: 每客户端 DRAM 贡献
+  expr: 每客户端贡献 = min(节点 DDR × 70% / 每节点进程数, global_segment_size)
+  inputs:
+  - 节点 DDR 总量
+  - 每节点进程数
+  - global_segment_size
+  unit: GB
+  note: 所有客户端相加才是池子总容量。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.7 庚-12
+  param_ids:
+  - 庚-12
+  example: null
+- id: F27_local_buffer
+  name: 本地缓冲
+  expr: buffer = 迁移并发 × 单块大小 × 2（双缓冲）
+  inputs:
+  - 迁移并发
+  - 单块大小（block × KVpt）
+  unit: byte
+  note: mooncake.json 的 local_buffer_size 与环境变量 MOONCAKE_OFFLOAD_LOCAL_BUFFER_SIZE_BYTES 是同一件事的两种写法（§5.3）。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.7 庚-13；§5.3
+  param_ids:
+  - 庚-13
+  example: 迁移 4 路、单块 0.7MB → buffer ≈ 6MB；样例给 1GB
+- id: F28_ssd_path_capacity
+  name: SSD 目录容量
+  expr: 容量 ≥ 工作集 × 1.5
+  inputs:
+  - 工作集
+  unit: GB
+  note: null
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.7 庚-17
+  param_ids:
+  - 庚-17
+  example: null
+- id: F29_offload_limit
+  name: 卸载总量上限
+  expr: limit = 工作集 × 1.5，且 ≤ 单盘可用空间的 70%
+  inputs:
+  - 工作集
+  - 单盘可用空间
+  unit: byte
+  note: 按 client/rank 计，不是整机总量。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.7 庚-20
+  param_ids:
+  - 庚-20
+  example: 样例 32GiB = 34359738368
+- id: F30_world_size
+  name: LocalService 规模
+  expr: world_size ≥ 实际接入的 LocalService 总数 × 1.2
+  inputs:
+  - LocalService 总数
+  unit: 个
+  note: 它是池最多容纳的成员数，不是 DP 尺寸。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.7 庚-27
+  param_ids:
+  - 庚-27
+  example: 样例 256
+- id: F31_dram_size
+  name: 单节点 DRAM 贡献（Memcache）
+  expr: dram.size = 节点 DDR × 70% / 每节点 LocalService 数
+  inputs:
+  - 节点 DDR 总量
+  - 每节点 LocalService 数
+  unit: GB
+  note: 嵌入式模式必须 > 0GB。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.7 庚-29
+  param_ids:
+  - 庚-29
+  example: 样例 40GB
+- id: F32_memcache_watermark
+  name: Memcache 水位
+  expr: 高水位 = 70（带 SSD）；低水位 = 高水位 − 10；纯 DRAM 且容量充足可取 85/75
+  inputs:
+  - 是否有 SSD
+  - 池容量
+  unit: '%'
+  note: 整数百分比；Mooncake 路线是 0~1 浮点，两套写法不能照抄。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 表4.7 庚-31
+  param_ids:
+  - 庚-31
+  example: null
+- id: F33_single_seq_kv
+  name: 单序列 KV 占用速算
+  expr: 单序列 KV 占用（GB） = 单 token 字节 × 长度 / 1e6
+  inputs:
+  - 单 token 字节
+  - 长度
+  unit: GB
+  note: 未含常数状态；对混合结构需逐序列再加常数状态。
+  doc: 推理服务KV参数完整配置指导书.docx
+  section: 附录B 表B.1
+  param_ids:
+  - 甲-8
+  example: null
+- id: F34_hit_gain
+  name: 命中提升换来的 prefill 节省
+  expr: 每次请求省 L × h 个 token 的 prefill
+  inputs:
+  - L（前缀长度）
+  - h（命中率）
+  unit: token
+  note: 命中率过 80% 后瓶颈转到 decode 带宽，应切到精度与投机。
+  doc: 推理服务KV与吞吐调参指导手册.docx
+  section: §5.3
+  param_ids:
+  - 丙-1
+  example: null

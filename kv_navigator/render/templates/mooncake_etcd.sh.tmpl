@@ -1,0 +1,59 @@
+#!/bin/bash
+# Mooncake HA 用的 etcd（整个池只有一个，跑在第一台 Prefill 节点的宿主机上；为两台 mooncake_master 提供
+# leader 选举与 OpLog 持久化）。单节点 etcd 只用于测试验证，生产请用 3 或 5 节点。
+set -euo pipefail
+POOL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$POOL_DIR/00_vars.sh"
+
+NAME="${ETCD_NAME:-kv-navigator-etcd}"
+IMAGE="{{ETCD_IMAGE}}"
+DATA_DIR="{{DATA_DIR}}"
+[ -n "$ETCD_IP" ] || { echo "[BLOCK] ETCD_IP 为空"; exit 1; }
+
+if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+  echo "[BLOCK] 本机没有 etcd 镜像 $IMAGE；请先 docker load / pull" >&2
+  exit 1
+fi
+
+mkdir -p "$DATA_DIR"
+
+# 只清理本脚本自己的 etcd 容器
+if docker ps -a --format '{{.Names}}' | grep -qx "$NAME"; then
+  docker rm -f "$NAME" >/dev/null
+fi
+
+# 端口预检
+for p in "$PORT_ETCD_CLIENT" "$PORT_ETCD_PEER"; do
+  if command -v ss >/dev/null 2>&1 && ss -ltn 2>/dev/null | awk '{print $4}' | grep -qE ":${p}$"; then
+    echo "[BLOCK] 端口 ${p} 已被占用" >&2
+    exit 1
+  fi
+done
+
+docker run -d \
+  --name "$NAME" \
+  --net=host \
+  --restart=unless-stopped \
+  --log-opt max-size=100m \
+  --log-opt max-file=3 \
+  --label=kv-navigator=pool-etcd \
+  -v "$DATA_DIR:/etcd-data" \
+  "$IMAGE" \
+  /usr/local/bin/etcd \
+  --name "$NAME" \
+  --data-dir=/etcd-data \
+  --listen-client-urls="http://0.0.0.0:${PORT_ETCD_CLIENT}" \
+  --advertise-client-urls="http://${ETCD_IP}:${PORT_ETCD_CLIENT}" \
+  --listen-peer-urls="http://0.0.0.0:${PORT_ETCD_PEER}" \
+  --initial-advertise-peer-urls="http://${ETCD_IP}:${PORT_ETCD_PEER}" \
+  --initial-cluster="${NAME}=http://${ETCD_IP}:${PORT_ETCD_PEER}" \
+  --initial-cluster-state=new
+
+sleep 3
+if command -v curl >/dev/null 2>&1; then
+  if ! curl -sf "http://127.0.0.1:${PORT_ETCD_CLIENT}/health" >/dev/null 2>&1; then
+    echo "[BLOCK] etcd 健康检查失败：docker logs $NAME" >&2
+    exit 1
+  fi
+fi
+echo "[OK] etcd 已启动：$ETCD_ENDPOINT（容器 $NAME）"

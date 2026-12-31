@@ -1,0 +1,5 @@
+{
+  "note": "PD 路由入口脚本。plan 自带 router 段时不用本文件；缺少 router 段时按 P2P 是否逐层选择入口并推导参数，同时记 ROUTER-DERIVED 门禁。",
+  "standard": "/vllm-workspace/vllm-ascend/examples/disaggregated_prefill_v1/load_balance_proxy_server_example.py",
+  "layerwise": "/vllm-workspace/vllm-ascend/examples/disaggregated_prefill_v1/load_balance_proxy_layerwise_server_example.py"
+}

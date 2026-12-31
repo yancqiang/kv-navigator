@@ -1,0 +1,41 @@
+#!/bin/bash
+# Mooncake standalone holder（每台一个，跑在本机常驻容器里；用独立的 mooncake_client 进程为池贡献
+# DRAM{{SSD_DESC}}）。vLLM 侧配额为 0，只读写共享池。
+# holder 必须先于 vLLM 启动；vLLM 运行期间不要重启 holder（同设备后加入的 client 不可靠）。
+set -euo pipefail
+POOL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$POOL_DIR/00_vars.sh"
+: "${NODE_IP:?请先 export NODE_IP=<本机业务IP>（run_node<N>.sh 会自动设置）}"
+if [ -f /usr/local/Ascend/ascend-toolkit/set_env.sh ]; then
+  source /usr/local/Ascend/ascend-toolkit/set_env.sh
+fi
+unset https_proxy http_proxy || true
+
+# holder 与 vLLM 共用本机全部逻辑 NPU
+export ASCEND_RT_VISIBLE_DEVICES="{{VISIBLE_DEVICES}}"
+export HCCL_IF_IP="$NODE_IP"
+export HCCL_SOCKET_IFNAME="$IFACE_NAME"
+{{ENV}}
+{{OFFLOAD_ENV}}
+CLIENT_BIN="$(command -v mooncake_client || true)"
+if [ -z "$CLIENT_BIN" ]; then
+  CLIENT_BIN="$(python3 -c 'import mooncake, os; print(os.path.join(os.path.dirname(mooncake.__file__), "mooncake_client"))' 2>/dev/null || true)"
+fi
+if [ -z "$CLIENT_BIN" ] || [ ! -x "$CLIENT_BIN" ]; then
+  echo "[BLOCK] 镜像内未找到 mooncake_client" >&2
+  exit 1
+fi
+
+mkdir -p "$POOL_DIR/logs"
+echo "[..] holder 启动：$NODE_IP:$PORT_HOLDER  master $MASTER_ADDR  DRAM=$DRAM_BYTES B  SSD=$SSD_BYTES B"
+exec "$CLIENT_BIN" \
+  --host="$NODE_IP" \
+  --port="$PORT_HOLDER" \
+  --master_server_address="$MASTER_ADDR" \
+  --metadata_server=P2PHANDSHAKE \
+  --protocol=ascend \
+  --global_segment_size="$DRAM_BYTES" \
+  --enable_offload={{ENABLE_OFFLOAD}} \
+  --start_offload_rpc_server={{ENABLE_OFFLOAD}} \
+  --tenant_id=default \
+  --threads=8

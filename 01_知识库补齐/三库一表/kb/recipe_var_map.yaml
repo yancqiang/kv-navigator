@@ -1,0 +1,1191 @@
+schema: kb/1.0
+source:
+  path: recipes/<模型>/<recipe>/preset.json
+  preset_count: 88
+scan_rule:
+  scanned_fields:
+  - argv
+  - docker_argv
+  - env
+  - command
+  - docker_command
+  - head_argv
+  - worker_argv
+  - head_docker_argv
+  - worker_docker_argv
+  - worker_argvs
+  - worker_docker_argvs
+  - head_command
+  - worker_command
+  - worker_commands
+  - head_docker_command
+  - worker_docker_command
+  - worker_docker_commands
+  - prefill
+  - decode
+  - router
+  - pd_launch
+  - clients
+  - kv_offload
+  variable_pattern: $NAME 或 ${NAME}
+  role_hint: P：所有出现位置的路径含 prefill 或变量名以 PREFILL_/HOST_P 开头；D：同理对应 decode/DECODE_/HOST_D；其余（含两侧都出现）为 common。仅为提示，不是角色的权威判定。
+  definition:
+    external_input: preset 内没有对该变量的赋值，也没有 ${V:-默认值}，需要用户或环境提供
+    assigned_in_preset: preset 的命令文本里存在 NAME=... 赋值
+    default_in_preset: preset 内以 ${NAME:-默认值} 形式出现且无赋值
+    system_env: POSIX 标准环境变量
+variables:
+  IFACE_NAME:
+    role_hint: common
+    definition: external_input
+    occurrences: 6761
+    example_recipe: DeepSeek-V4-Flash/ascend_a3_w8a8_pd
+    example_point: default
+    example_usage:
+      field: points.default.prefill.env.HCCL_SOCKET_IFNAME
+      snippet: $IFACE_NAME
+    example_value: null
+    fields:
+    - points.default.decode.node_commands[].processes[].argv[]
+    - points.default.decode.node_commands[].processes[].preflight_command
+    - points.default.decode.node_commands[].processes[].command
+    recipe_count: 45
+    hardware_seen:
+    - None
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+    - ascend_950pr_8x
+  MEMCACHE_CONFIG_DIR:
+    role_hint: common
+    definition: external_input
+    occurrences: 3123
+    example_recipe: DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache
+    example_point: default
+    example_usage:
+      field: points.default.pd_launch.container.reuse_host_prep
+      snippet: test -d "${MEMCACHE_CONFIG_DIR}" || { echo "Missing existing Memcache confi
+    example_value: null
+    fields:
+    - points.default.pd_launch.steps.container.hosts[].command
+    - points.default.decode.node_commands[].processes[].argv[]
+    - points.default.decode.node_commands[].processes[].preflight_command
+    recipe_count: 16
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  HOST_D0:
+    role_hint: D
+    definition: external_input
+    occurrences: 2334
+    example_recipe: GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd
+    example_point: default
+    example_usage:
+      field: points.default.decode.processes[].env.HCCL_IF_IP
+      snippet: $HOST_D0
+    example_value: null
+    fields:
+    - points.default.decode.node_commands[].processes[].argv[]
+    - points.default.decode.node_commands[].processes[].command
+    - points.default.decode.node_commands[].argv[]
+    recipe_count: 7
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  HOST_D:
+    role_hint: D
+    definition: external_input
+    occurrences: 1924
+    example_recipe: DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache
+    example_point: default
+    example_usage:
+      field: points.default.decode.processes[].argv[]
+      snippet: port VLLM_USE_FASTOKENS=1 export HCCL_IF_IP="${HOST_D}" export VLLM_HOST_IP="${HOST_D}" export ASC
+    example_value: null
+    fields:
+    - points.default.decode.processes[].argv[]
+    - points.default.decode.processes[].command
+    - points.default.decode.command
+    recipe_count: 10
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  NIC_NAME:
+    role_hint: common
+    definition: external_input
+    occurrences: 1890
+    example_recipe: DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache
+    example_point: default
+    example_usage:
+      field: points.default.prefill.processes[].argv[]
+      snippet: '"version":"1.3"}'' export GLOO_SOCKET_IFNAME="${NIC_NAME}" export TP_SOCKET_IFNAME="${NIC_NAME}"
+        expo'
+    example_value: null
+    fields:
+    - points.default.decode.processes[].argv[]
+    - points.default.decode.processes[].preflight_command
+    - points.default.decode.processes[].command
+    recipe_count: 10
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  DECODE_NODE_1:
+    role_hint: D
+    definition: external_input
+    occurrences: 1824
+    example_recipe: DeepSeek-V4-Flash/ascend_a3_w8a8_pd
+    example_point: default
+    example_usage:
+      field: points.default.decode.command
+      snippet: lel-start-rank 0 \   --data-parallel-address $DECODE_NODE_1 \   --data-parallel-rpc-port $DECODE_DP_RPC_
+    example_value: null
+    fields:
+    - points.default.router.command
+    - points.default.router.argv[]
+    - points.default.router.dockerCommand
+    recipe_count: 29
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+    - ascend_950pr_8x
+  LD_LIBRARY_PATH:
+    role_hint: common
+    definition: assigned_in_preset
+    occurrences: 1575
+    example_recipe: DeepSeek-V4.1-Flash/ascend_a2_memcache_pool
+    example_point: dram
+    example_usage:
+      field: points.dram.prefill.processes[].argv[]
+      snippet: '{MEMCACHE_INSTALL_PATH}"/memcache_hybrid/lib"${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}":/usr/local/lib/
+        export '
+    example_value: null
+    fields:
+    - points.default.decode.node_commands[].processes[].env.LD_LIBRARY_PATH
+    - points.default.decode.node_commands[].processes[].argv[]
+    - points.default.decode.node_commands[].processes[].preflight_command
+    recipe_count: 10
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  PREFILL_NODE_1:
+    role_hint: P
+    definition: external_input
+    occurrences: 1528
+    example_recipe: DeepSeek-V4-Flash/ascend_a3_w8a8_pd
+    example_point: default
+    example_usage:
+      field: points.default.prefill.command
+      snippet: lel-start-rank 0 \   --data-parallel-address $PREFILL_NODE_1 \   --data-parallel-rpc-port $PREFILL_DP_RPC
+    example_value: null
+    fields:
+    - points.default.prefill.node_commands[].docker_command
+    - points.default.prefill.node_commands[].docker_argv[]
+    - points.default.prefill.docker_command
+    recipe_count: 29
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+    - ascend_950pr_8x
+  MMC_LOCAL_CONFIG_PATH:
+    role_hint: common
+    definition: assigned_in_preset
+    occurrences: 1420
+    example_recipe: GLM5.3/ascend_950dt_w8a8c8_memcache
+    example_point: dram
+    example_usage:
+      field: points.dram.pd_launch.preflight[].paths[]
+      snippet: $MMC_LOCAL_CONFIG_PATH
+    example_value: null
+    fields:
+    - points.default.decode.node_commands[].processes[].argv[]
+    - points.default.decode.node_commands[].processes[].preflight_command
+    - points.default.decode.node_commands[].processes[].command
+    recipe_count: 4
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  MODEL_PATH:
+    role_hint: common
+    definition: external_input
+    occurrences: 1358
+    example_recipe: DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache
+    example_point: default
+    example_usage:
+      field: points.default.clients.benchmark_command
+      snippet: vllm bench serve \   --model '${MODEL_PATH}' \   --host localhost \   --port 1999 \   -
+    example_value: null
+    fields:
+    - points.default.pd_launch.steps.container.hosts[].command
+    - points.default.pd_launch.steps.container.hosts[].volumes[]
+    - points.default.decode.node_commands[].processes[].argv[]
+    recipe_count: 13
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  HOST_P:
+    role_hint: P
+    definition: external_input
+    occurrences: 1026
+    example_recipe: DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache
+    example_point: default
+    example_usage:
+      field: points.default.prefill.processes[].argv[]
+      snippet: port VLLM_USE_FASTOKENS=1 export HCCL_IF_IP="${HOST_P}" export VLLM_HOST_IP="${HOST_P}" export ASC
+    example_value: null
+    fields:
+    - points.dram.router.argv[]
+    - points.dram.router.command
+    - points.ssd.router.argv[]
+    recipe_count: 10
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  PYTHON_LIB_DIR:
+    role_hint: common
+    definition: external_input
+    occurrences: 867
+    example_recipe: GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd
+    example_point: default
+    example_usage:
+      field: points.default.prefill.processes[].argv[]
+      snippet: port LD_LIBRARY_PATH="${MEMCACHE_ROOT}"/lib:"${PYTHON_LIB_DIR}":"${LD_LIBRARY_PATH:-}" export PYTHONPATH="
+    example_value: null
+    fields:
+    - points.default.decode.node_commands[].processes[].argv[]
+    - points.default.decode.node_commands[].processes[].preflight_command
+    - points.default.decode.node_commands[].processes[].command
+    recipe_count: 4
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+  HOST_D1:
+    role_hint: D
+    definition: external_input
+    occurrences: 806
+    example_recipe: DeepSeek-V4.1-Flash/ascend_950dt_memcache_wide_ep
+    example_point: dram
+    example_usage:
+      field: points.dram.decode.node_commands[].processes[].argv[]
+      snippet: port VLLM_USE_FASTOKENS=1 export HCCL_IF_IP="${HOST_D1}" export VLLM_HOST_IP="${HOST_D1}" export
+        AS
+    example_value: null
+    fields:
+    - points.default.decode.node_commands[].processes[].argv[]
+    - points.default.decode.node_commands[].processes[].preflight_command
+    - points.default.decode.node_commands[].processes[].command
+    recipe_count: 8
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  HOST_P0:
+    role_hint: P
+    definition: external_input
+    occurrences: 592
+    example_recipe: GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd
+    example_point: default
+    example_usage:
+      field: points.default.prefill.processes[].argv[]
+      snippet: ' VLLM_USE_MODELSCOPE=True export HCCL_IF_IP="${HOST_P0}" export VLLM_HOST_IP="${HOST_P0}" export
+        AS'
+    example_value: null
+    fields:
+    - points.default.prefill.node_commands[].processes[].argv[]
+    - points.default.prefill.node_commands[].processes[].command
+    - points.default.prefill.node_commands[].command
+    recipe_count: 7
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  DECODE_NODE_2:
+    role_hint: D
+    definition: external_input
+    occurrences: 492
+    example_recipe: DeepSeek-V4-Pro/ascend_pd_a2
+    example_point: default
+    example_usage:
+      field: points.default.decode.node_commands[].env.HCCL_IF_IP
+      snippet: $DECODE_NODE_2
+    example_value: null
+    fields:
+    - points.default.router.command
+    - points.default.router.argv[]
+    - points.default.router.dockerCommand
+    recipe_count: 14
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  PYTHONPATH:
+    role_hint: common
+    definition: assigned_in_preset
+    occurrences: 403
+    example_recipe: GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd
+    example_point: default
+    example_usage:
+      field: points.default.prefill.processes[].argv[]
+      snippet: H:-}" export PYTHONPATH="${PYTHON_LIB_DIR}":"${PYTHONPATH:-}" export VLLM_USE_RUST_FRONTEND=0 export
+        V
+    example_value: null
+    fields:
+    - points.default.decode.node_commands[].processes[].env.PYTHONPATH
+    - points.default.decode.node_commands[].processes[].argv[]
+    - points.default.decode.node_commands[].processes[].preflight_command
+    recipe_count: 2
+    hardware_seen:
+    - ascend_910b
+  DECODE_NODE_3:
+    role_hint: D
+    definition: external_input
+    occurrences: 249
+    example_recipe: DeepSeek-V4-Pro/ascend_pd_a2
+    example_point: default
+    example_usage:
+      field: points.default.decode.node_commands[].env.HCCL_IF_IP
+      snippet: $DECODE_NODE_3
+    example_value: null
+    fields:
+    - points.long_context.router.command
+    - points.long_context.router.argv[]
+    - points.long_context.router.dockerCommand
+    recipe_count: 8
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  DECODE_NODE_4:
+    role_hint: D
+    definition: external_input
+    occurrences: 249
+    example_recipe: DeepSeek-V4-Pro/ascend_pd_a2
+    example_point: default
+    example_usage:
+      field: points.default.decode.node_commands[].env.HCCL_IF_IP
+      snippet: $DECODE_NODE_4
+    example_value: null
+    fields:
+    - points.long_context.router.command
+    - points.long_context.router.argv[]
+    - points.long_context.router.dockerCommand
+    recipe_count: 8
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  MEMCACHE_ROOT:
+    role_hint: common
+    definition: external_input
+    occurrences: 248
+    example_recipe: GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd
+    example_point: default
+    example_usage:
+      field: points.default.prefill.processes[].argv[]
+      snippet: t ACL_OP_INIT_MODE=1 export LD_LIBRARY_PATH="${MEMCACHE_ROOT}"/lib:"${PYTHON_LIB_DIR}":"${LD_LIBRARY_PATH
+    example_value: null
+    fields:
+    - points.default.decode.node_commands[].processes[].env.LD_LIBRARY_PATH
+    - points.default.decode.node_commands[].processes[].argv[]
+    - points.default.decode.node_commands[].processes[].preflight_command
+    recipe_count: 2
+    hardware_seen:
+    - ascend_910b
+  MEMCACHE_PACKAGE_DIR:
+    role_hint: common
+    definition: external_input
+    occurrences: 206
+    example_recipe: GLM-5.3-Flash/ascend_a3_w8a8_memcache_pd
+    example_point: default
+    example_usage:
+      field: points.default.prefill.processes[].argv[]
+      snippet: BLE_USE_FABRIC_MEM=1 export LD_LIBRARY_PATH="${MEMCACHE_PACKAGE_DIR}"/lib:"${PYTHON_LIB_DIR}":"${LD_LIBRARY_PATH
+    example_value: null
+    fields:
+    - points.default.decode.processes[].argv[]
+    - points.default.decode.processes[].env.LD_LIBRARY_PATH
+    - points.default.decode.processes[].preflight_command
+    recipe_count: 1
+    hardware_seen:
+    - ascend_910c
+  SSD_DEVICE_PATH:
+    role_hint: common
+    definition: external_input
+    occurrences: 196
+    example_recipe: DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache
+    example_point: default
+    example_usage:
+      field: points.default.pd_launch.container.devices[]
+      snippet: ${SSD_DEVICE_PATH}:${SSD_DEVICE_PATH}
+    example_value: null
+    fields:
+    - points.ssd.pd_launch.steps.container.hosts[].command
+    - points.ssd.pd_launch.steps.container.hosts[].devices[]
+    - points.ssd.pd_launch.steps.container.hosts[].host_prep
+    recipe_count: 9
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  PREFILL_NODE_2:
+    role_hint: P
+    definition: external_input
+    occurrences: 183
+    example_recipe: DeepSeek-V4-Pro/ascend_pd_a2
+    example_point: default
+    example_usage:
+      field: points.default.prefill.node_commands[].env.HCCL_IF_IP
+      snippet: $PREFILL_NODE_2
+    example_value: null
+    fields:
+    - points.default.prefill.node_commands[].docker_command
+    - points.default.prefill.node_commands[].docker_argv[]
+    - points.long_context.prefill.node_commands[].docker_command
+    recipe_count: 16
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+    - ascend_950pr_8x
+  MEMCACHE_INSTALL_PATH:
+    role_hint: common
+    definition: external_input
+    occurrences: 168
+    example_recipe: DeepSeek-V4.1-Flash/ascend_a2_memcache_pool
+    example_point: dram
+    example_usage:
+      field: points.dram.prefill.processes[].argv[]
+      snippet: ort PYTHONHASHSEED=0 export LD_LIBRARY_PATH="${MEMCACHE_INSTALL_PATH}"/memcache_hybrid/lib"${LD_LIBRARY_PATH:+:$L
+    example_value: null
+    fields:
+    - points.dram.prefill.processes[].argv[]
+    - points.dram.prefill.processes[].env.LD_LIBRARY_PATH
+    - points.dram.prefill.processes[].preflight_command
+    recipe_count: 3
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+  MEMFABRIC_LIB_DIR:
+    role_hint: common
+    definition: external_input
+    occurrences: 165
+    example_recipe: GLM5.3/ascend_a3_w8a8c8_memcache
+    example_point: default
+    example_usage:
+      field: points.default.prefill.processes[].argv[]
+      snippet: t ACL_OP_INIT_MODE=1 export LD_LIBRARY_PATH="${MEMFABRIC_LIB_DIR}":"${PYTHON_LIB_DIR}":/usr/local/lib"${LD_LI
+    example_value: null
+    fields:
+    - points.default.decode.node_commands[].processes[].argv[]
+    - points.default.decode.node_commands[].processes[].env.LD_LIBRARY_PATH
+    - points.default.decode.node_commands[].processes[].preflight_command
+    recipe_count: 1
+    hardware_seen:
+    - ascend_910c
+  HEAD_IP:
+    role_hint: common
+    definition: external_input
+    occurrences: 156
+    example_recipe: DeepSeek-V4-Pro/ascend_910c
+    example_point: default
+    example_usage:
+      field: points.default.head_command
+      snippet: lel-size-local 1 \   --data-parallel-address $HEAD_IP \   --tokenizer-mode deepseek_v4 \   --tool-
+    example_value: null
+    fields:
+    - points.default.worker_commands[]
+    - points.default.worker_argvs[][]
+    - points.default.worker_docker_commands[]
+    recipe_count: 11
+    hardware_seen:
+    - None
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+    - ascend_950pr_8x
+  DECODE_NODE_5:
+    role_hint: D
+    definition: external_input
+    occurrences: 138
+    example_recipe: Kimi-K3.1-Pro/ascend_a3_w4a8_8p8d
+    example_point: long_context
+    example_usage:
+      field: points.long_context.decode.node_commands[].env.HCCL_IF_IP
+      snippet: $DECODE_NODE_5
+    example_value: null
+    fields:
+    - points.long_context.router.command
+    - points.long_context.router.argv[]
+    - points.long_context.router.dockerCommand
+    recipe_count: 2
+    hardware_seen:
+    - ascend_910c
+    - ascend_950dt
+  DECODE_NODE_6:
+    role_hint: D
+    definition: external_input
+    occurrences: 138
+    example_recipe: Kimi-K3.1-Pro/ascend_a3_w4a8_8p8d
+    example_point: long_context
+    example_usage:
+      field: points.long_context.decode.node_commands[].env.HCCL_IF_IP
+      snippet: $DECODE_NODE_6
+    example_value: null
+    fields:
+    - points.long_context.router.command
+    - points.long_context.router.argv[]
+    - points.long_context.router.dockerCommand
+    recipe_count: 2
+    hardware_seen:
+    - ascend_910c
+    - ascend_950dt
+  DECODE_NODE_7:
+    role_hint: D
+    definition: external_input
+    occurrences: 138
+    example_recipe: Kimi-K3.1-Pro/ascend_a3_w4a8_8p8d
+    example_point: long_context
+    example_usage:
+      field: points.long_context.decode.node_commands[].env.HCCL_IF_IP
+      snippet: $DECODE_NODE_7
+    example_value: null
+    fields:
+    - points.long_context.router.command
+    - points.long_context.router.argv[]
+    - points.long_context.router.dockerCommand
+    recipe_count: 2
+    hardware_seen:
+    - ascend_910c
+    - ascend_950dt
+  DECODE_NODE_8:
+    role_hint: D
+    definition: external_input
+    occurrences: 138
+    example_recipe: Kimi-K3.1-Pro/ascend_a3_w4a8_8p8d
+    example_point: long_context
+    example_usage:
+      field: points.long_context.decode.node_commands[].env.HCCL_IF_IP
+      snippet: $DECODE_NODE_8
+    example_value: null
+    fields:
+    - points.long_context.router.command
+    - points.long_context.router.argv[]
+    - points.long_context.router.dockerCommand
+    recipe_count: 2
+    hardware_seen:
+    - ascend_910c
+    - ascend_950dt
+  HOST_P1:
+    role_hint: P
+    definition: external_input
+    occurrences: 128
+    example_recipe: GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd
+    example_point: default
+    example_usage:
+      field: points.default.prefill.node_commands[].processes[].argv[]
+      snippet: ' VLLM_USE_MODELSCOPE=True export HCCL_IF_IP="${HOST_P1}" export VLLM_HOST_IP="${HOST_P1}" export
+        AS'
+    example_value: null
+    fields:
+    - points.default.prefill.node_commands[].processes[].argv[]
+    - points.default.prefill.node_commands[].processes[].preflight_command
+    - points.default.prefill.node_commands[].processes[].command
+    recipe_count: 7
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  HOST_D2:
+    role_hint: D
+    definition: external_input
+    occurrences: 118
+    example_recipe: GLM5.3/ascend_a2_w8a8c8_memcache
+    example_point: default
+    example_usage:
+      field: points.default.decode.node_commands[].processes[].argv[]
+      snippet: ' VLLM_USE_MODELSCOPE=True export HCCL_IF_IP="${HOST_D2}" export VLLM_HOST_IP="${HOST_D2}" export
+        AS'
+    example_value: null
+    fields:
+    - points.default.router.argv[]
+    - points.default.router.command
+    - points.default.decode.node_commands[].processes[].argv[]
+    recipe_count: 3
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  HOST_D3:
+    role_hint: D
+    definition: external_input
+    occurrences: 118
+    example_recipe: GLM5.3/ascend_a2_w8a8c8_memcache
+    example_point: default
+    example_usage:
+      field: points.default.decode.node_commands[].processes[].argv[]
+      snippet: ' VLLM_USE_MODELSCOPE=True export HCCL_IF_IP="${HOST_D3}" export VLLM_HOST_IP="${HOST_D3}" export
+        AS'
+    example_value: null
+    fields:
+    - points.default.router.argv[]
+    - points.default.router.command
+    - points.default.decode.node_commands[].processes[].argv[]
+    recipe_count: 3
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  ROUTER_PORT:
+    role_hint: common
+    definition: external_input
+    occurrences: 114
+    example_recipe: DeepSeek-V4-Flash/ascend_a3_w8a8_pd
+    example_point: default
+    example_usage:
+      field: points.default.router.command
+      snippet: roxy_server_example.py --host 0.0.0.0 --port $ROUTER_PORT --prefiller-hosts $PREFILL_NODE_1 $PREFILL_N
+    example_value: null
+    fields:
+    - points.default.router.command
+    - points.default.router.argv[]
+    - points.default.router.dockerCommand
+    recipe_count: 29
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+    - ascend_950pr_8x
+  PREFILL_NODE_3:
+    role_hint: P
+    definition: external_input
+    occurrences: 113
+    example_recipe: DeepSeek-V4-Pro/ascend_pd_a2
+    example_point: default
+    example_usage:
+      field: points.default.prefill.node_commands[].env.HCCL_IF_IP
+      snippet: $PREFILL_NODE_3
+    example_value: null
+    fields:
+    - points.default.prefill.node_commands[].docker_command
+    - points.default.prefill.node_commands[].docker_argv[]
+    - points.standard.prefill.instances[].node_commands[].docker_command
+    recipe_count: 12
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+    - ascend_950pr_8x
+  DECODE_DP_RPC_PORT:
+    role_hint: D
+    definition: external_input
+    occurrences: 100
+    example_recipe: DeepSeek-V4-Flash/ascend_a3_w8a8_pd
+    example_point: default
+    example_usage:
+      field: points.default.decode.command
+      snippet: ' $DECODE_NODE_1 \   --data-parallel-rpc-port $DECODE_DP_RPC_PORT \   --data-parallel-multi-port-external-lb
+        \'
+    example_value: null
+    fields:
+    - points.default.decode.node_commands[].command
+    - points.default.decode.node_commands[].argv[]
+    - points.default.decode.node_commands[].docker_command
+    recipe_count: 7
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  PREFILL_NODE_4:
+    role_hint: P
+    definition: external_input
+    occurrences: 99
+    example_recipe: DeepSeek-V4-Pro/ascend_pd_a2
+    example_point: default
+    example_usage:
+      field: points.default.prefill.node_commands[].env.HCCL_IF_IP
+      snippet: $PREFILL_NODE_4
+    example_value: null
+    fields:
+    - points.default.prefill.node_commands[].docker_command
+    - points.default.prefill.node_commands[].docker_argv[]
+    - points.long_context.prefill.node_commands[].docker_command
+    recipe_count: 11
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+    - ascend_950pr_8x
+  IMAGE:
+    role_hint: common
+    definition: assigned_in_preset
+    occurrences: 93
+    example_recipe: DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache
+    example_point: default
+    example_usage:
+      field: points.default.pd_launch.steps.container.hosts[].command
+      snippet: CACHE_CONFIG_DIR \   -e SSD_DEVICE_PATH \   "$IMAGE" bash
+    example_value: null
+    fields:
+    - points.default.pd_launch.steps.container.hosts[].command
+    - points.dram.pd_launch.steps.container.hosts[].command
+    - points.ssd.pd_launch.steps.container.hosts[].command
+    recipe_count: 17
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  NAME:
+    role_hint: common
+    definition: assigned_in_preset
+    occurrences: 93
+    example_recipe: DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache
+    example_point: default
+    example_usage:
+      field: points.default.pd_launch.steps.container.hosts[].command
+      snippet: vice" >&2; exit 1; }  docker run -it --name "$NAME" \   --device /dev/davinci0 --device /dev/da
+    example_value: null
+    fields:
+    - points.default.pd_launch.steps.container.hosts[].command
+    - points.dram.pd_launch.steps.container.hosts[].command
+    - points.ssd.pd_launch.steps.container.hosts[].command
+    recipe_count: 17
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  ASCEND_PROCESS_LOG_PATH:
+    role_hint: common
+    definition: external_input
+    occurrences: 82
+    example_recipe: GLM5.3/ascend_950dt_w8a8c8_memcache
+    example_point: dram
+    example_usage:
+      field: points.dram.prefill.processes[].env.ASCEND_PROCESS_LOG_PATH
+      snippet: $ASCEND_PROCESS_LOG_PATH
+    example_value: null
+    fields:
+    - points.dram.decode.node_commands[].processes[].env.ASCEND_PROCESS_LOG_PATH
+    - points.ssd.decode.node_commands[].processes[].env.ASCEND_PROCESS_LOG_PATH
+    - points.dram.decode.processes[].env.ASCEND_PROCESS_LOG_PATH
+    recipe_count: 2
+    hardware_seen:
+    - ascend_950dt
+  PREFILL_NODE_5:
+    role_hint: P
+    definition: external_input
+    occurrences: 82
+    example_recipe: Kimi-K3.1-Pro/ascend_a3_w4a8_8p8d
+    example_point: long_context
+    example_usage:
+      field: points.long_context.prefill.instances[].node_commands[].command
+      snippet: nnodes 4 \   --node-rank 0 \   --master-addr $PREFILL_NODE_5 \   --host 0.0.0.0 \   --distributed-executo
+    example_value: null
+    fields:
+    - points.long_context.prefill.instances[].node_commands[].docker_command
+    - points.long_context.prefill.instances[].node_commands[].docker_argv[]
+    - points.basic.prefill.instances[].node_commands[].docker_command
+    recipe_count: 1
+    hardware_seen:
+    - ascend_910c
+  MOONCAKE_CONFIG_PATH:
+    role_hint: common
+    definition: assigned_in_preset
+    occurrences: 77
+    example_recipe: DeepSeek-V4.1-Flash/ascend_950dt_mooncake_pool
+    example_point: default
+    example_usage:
+      field: points.default.pd_launch.pool_config[].path
+      snippet: $MOONCAKE_CONFIG_PATH
+    example_value: $HOME/dsv41-pd/mooncake.json
+    fields:
+    - points.default.pd_launch.steps.config[].command
+    - points.default.prefill.processes[].argv[]
+    - points.default.prefill.processes[].preflight_command
+    recipe_count: 1
+    hardware_seen:
+    - ascend_950dt
+  NODE_IP:
+    role_hint: D
+    definition: external_input
+    occurrences: 76
+    example_recipe: DeepSeek-V4-Pro/ascend_a2_w4a8_multinode_dep
+    example_point: default
+    example_usage:
+      field: points.default.env.HCCL_IF_IP
+      snippet: $NODE_IP
+    example_value: null
+    fields:
+    - points.default.worker_docker_commands[]
+    - points.default.worker_docker_argvs[][]
+    - points.default.head_docker_command
+    recipe_count: 7
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  PREFILL_DP_RPC_PORT:
+    role_hint: P
+    definition: external_input
+    occurrences: 52
+    example_recipe: DeepSeek-V4-Flash/ascend_a3_w8a8_pd
+    example_point: default
+    example_usage:
+      field: points.default.prefill.command
+      snippet: $PREFILL_NODE_1 \   --data-parallel-rpc-port $PREFILL_DP_RPC_PORT \   --data-parallel-multi-port-external-lb
+        \
+    example_value: null
+    fields:
+    - points.default.prefill.node_commands[].command
+    - points.default.prefill.node_commands[].argv[]
+    - points.default.prefill.node_commands[].docker_command
+    recipe_count: 4
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  HOST_D4:
+    role_hint: D
+    definition: external_input
+    occurrences: 46
+    example_recipe: Kimi-K3.1-Pro/ascend_a3_w4a8_memcache
+    example_point: default
+    example_usage:
+      field: points.default.decode.node_commands[].processes[].argv[]
+      snippet: t FLA_STABLE_DEBUG_DESC=0 export HCCL_IF_IP="${HOST_D4}" export VLLM_HOST_IP="${HOST_D4}" export
+        HC
+    example_value: null
+    fields:
+    - points.default.router.argv[]
+    - points.default.router.command
+    - points.default.decode.node_commands[].processes[].argv[]
+    recipe_count: 1
+    hardware_seen:
+    - ascend_910c
+  HOST_D5:
+    role_hint: D
+    definition: external_input
+    occurrences: 46
+    example_recipe: Kimi-K3.1-Pro/ascend_a3_w4a8_memcache
+    example_point: default
+    example_usage:
+      field: points.default.decode.node_commands[].processes[].argv[]
+      snippet: t FLA_STABLE_DEBUG_DESC=0 export HCCL_IF_IP="${HOST_D5}" export VLLM_HOST_IP="${HOST_D5}" export
+        HC
+    example_value: null
+    fields:
+    - points.default.router.argv[]
+    - points.default.router.command
+    - points.default.decode.node_commands[].processes[].argv[]
+    recipe_count: 1
+    hardware_seen:
+    - ascend_910c
+  HOST_D6:
+    role_hint: D
+    definition: external_input
+    occurrences: 46
+    example_recipe: Kimi-K3.1-Pro/ascend_a3_w4a8_memcache
+    example_point: default
+    example_usage:
+      field: points.default.decode.node_commands[].processes[].argv[]
+      snippet: t FLA_STABLE_DEBUG_DESC=0 export HCCL_IF_IP="${HOST_D6}" export VLLM_HOST_IP="${HOST_D6}" export
+        HC
+    example_value: null
+    fields:
+    - points.default.router.argv[]
+    - points.default.router.command
+    - points.default.decode.node_commands[].processes[].argv[]
+    recipe_count: 1
+    hardware_seen:
+    - ascend_910c
+  HOST_D7:
+    role_hint: D
+    definition: external_input
+    occurrences: 46
+    example_recipe: Kimi-K3.1-Pro/ascend_a3_w4a8_memcache
+    example_point: default
+    example_usage:
+      field: points.default.decode.node_commands[].processes[].argv[]
+      snippet: t FLA_STABLE_DEBUG_DESC=0 export HCCL_IF_IP="${HOST_D7}" export VLLM_HOST_IP="${HOST_D7}" export
+        HC
+    example_value: null
+    fields:
+    - points.default.router.argv[]
+    - points.default.router.command
+    - points.default.decode.node_commands[].processes[].argv[]
+    recipe_count: 1
+    hardware_seen:
+    - ascend_910c
+  HOST_P2:
+    role_hint: P
+    definition: external_input
+    occurrences: 42
+    example_recipe: GLM5.3/ascend_a2_w8a8c8_memcache
+    example_point: default
+    example_usage:
+      field: points.default.prefill.node_commands[].processes[].argv[]
+      snippet: ' VLLM_USE_MODELSCOPE=True export HCCL_IF_IP="${HOST_P2}" export VLLM_HOST_IP="${HOST_P2}" export
+        AS'
+    example_value: null
+    fields:
+    - points.default.prefill.node_commands[].processes[].argv[]
+    - points.default.prefill.node_commands[].processes[].preflight_command
+    - points.default.prefill.node_commands[].processes[].command
+    recipe_count: 3
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  HOST_P3:
+    role_hint: P
+    definition: external_input
+    occurrences: 42
+    example_recipe: GLM5.3/ascend_a2_w8a8c8_memcache
+    example_point: default
+    example_usage:
+      field: points.default.prefill.node_commands[].processes[].argv[]
+      snippet: ' VLLM_USE_MODELSCOPE=True export HCCL_IF_IP="${HOST_P3}" export VLLM_HOST_IP="${HOST_P3}" export
+        AS'
+    example_value: null
+    fields:
+    - points.default.prefill.node_commands[].processes[].argv[]
+    - points.default.prefill.node_commands[].processes[].preflight_command
+    - points.default.prefill.node_commands[].processes[].command
+    recipe_count: 3
+    hardware_seen:
+    - ascend_910b
+    - ascend_910c
+    - ascend_950dt
+  HOST_PROXY:
+    role_hint: common
+    definition: external_input
+    occurrences: 35
+    example_recipe: GLM5.3/ascend_950dt_w8a8c8_memcache
+    example_point: dram
+    example_usage:
+      field: points.dram.clients.host
+      snippet: $HOST_PROXY
+    example_value: null
+    fields:
+    - points.dram.clients.host
+    - points.dram.clients.verify_command
+    - points.dram.clients.benchmark_command
+    recipe_count: 3
+    hardware_seen:
+    - ascend_910c
+    - ascend_950dt
+  LOCAL_IP:
+    role_hint: D
+    definition: external_input
+    occurrences: 35
+    example_recipe: DeepSeek-V4.1-Flash/ascend_a5_pd
+    example_point: wide_ep
+    example_usage:
+      field: points.wide_ep.decode.command
+      snippet: ' 0.92 \   --no-swa-bounded-replay \   --host $LOCAL_IP \   --tool-call-parser deepseek_v41 \   --en'
+    example_value: null
+    fields:
+    - points.wide_ep.decode.node_commands[].docker_command
+    - points.wide_ep.decode.node_commands[].docker_argv[]
+    - points.wide_ep.decode.instances[].node_commands[].docker_command
+    recipe_count: 1
+    hardware_seen:
+    - ascend_950dt
+  ASCEND_LOCAL_COMM_RES:
+    role_hint: common
+    definition: assigned_in_preset
+    occurrences: 34
+    example_recipe: Kimi-K3.1-Pro/ascend_a5_mxfp_4p4d
+    example_point: long_context
+    example_usage:
+      field: points.long_context.prefill.env.ASCEND_LOCAL_COMM_RES
+      snippet: $ASCEND_LOCAL_COMM_RES
+    example_value: null
+    fields:
+    - points.default.decode.node_commands[].env.ASCEND_LOCAL_COMM_RES
+    - points.long_context.prefill.node_commands[].env.ASCEND_LOCAL_COMM_RES
+    - points.long_context.decode.node_commands[].env.ASCEND_LOCAL_COMM_RES
+    recipe_count: 2
+    hardware_seen:
+    - ascend_950dt
+  HOST_P4:
+    role_hint: P
+    definition: external_input
+    occurrences: 28
+    example_recipe: Kimi-K3.1-Pro/ascend_a3_w4a8_memcache
+    example_point: default
+    example_usage:
+      field: points.default.pd_launch.container.note
+      snippet: llowing flags. --prefiller-hosts "$HOST_P0" "$HOST_P4" --prefiller-ports 29088 29088
+    example_value: null
+    fields:
+    - points.default.pd_launch.steps.container.hosts[].note
+    - points.default.pd_launch.steps.container.hosts[].command
+    - points.default.pd_launch.container.note
+    recipe_count: 1
+    hardware_seen:
+    - ascend_910c
+  HOME:
+    role_hint: common
+    definition: system_env
+    occurrences: 25
+    example_recipe: DeepSeek-V4.1-Flash/ascend_950dt_mooncake_pool
+    example_point: default
+    example_usage:
+      field: points.default.pd_launch.pool_config[].default
+      snippet: $HOME/dsv41-pd/mooncake.json
+    example_value: null
+    fields:
+    - points.default.pd_launch.steps.config[].default_path
+    - points.default.pd_launch.steps.config[].command
+    - points.default.pd_launch.pool_config[].default
+    recipe_count: 1
+    hardware_seen:
+    - ascend_950dt
+  ASCEND_RT_VISIBLE_DEVICES:
+    role_hint: P
+    definition: assigned_in_preset
+    occurrences: 17
+    example_recipe: Qwen3.8-27B/ascend_950dt_4p1d
+    example_point: default
+    example_usage:
+      field: points.default.prefill.env.ASCEND_RT_VISIBLE_DEVICES
+      snippet: $ASCEND_RT_VISIBLE_DEVICES
+    example_value: null
+    fields:
+    - points.default.prefill.instances[].node_commands[].env.ASCEND_RT_VISIBLE_DEVICES
+    - points.default.prefill.env.ASCEND_RT_VISIBLE_DEVICES
+    - points.default.prefill.node_commands[].env.ASCEND_RT_VISIBLE_DEVICES
+    recipe_count: 3
+    hardware_seen:
+    - ascend_910c
+    - ascend_950dt
+    - ascend_950pr_8x
+  LOCAL_SERVICE_IP:
+    role_hint: common
+    definition: external_input
+    occurrences: 17
+    example_recipe: Qwen4-35B-A3B/a3_single_node
+    example_point: default
+    example_usage:
+      field: points.default.env.VLLM_HOST_IP
+      snippet: $LOCAL_SERVICE_IP
+    example_value: null
+    fields:
+    - points.default.docker_command
+    - points.default.docker_argv[]
+    - points.default.env.VLLM_HOST_IP
+    recipe_count: 2
+    hardware_seen:
+    - ascend_910c
+    - ascend_950dt
+  LD_PRELOAD:
+    role_hint: common
+    definition: assigned_in_preset
+    occurrences: 15
+    example_recipe: DeepSeek-V4-Flash/ascend_a3_mixed
+    example_point: default
+    example_usage:
+      field: points.default.env.LD_PRELOAD
+      snippet: /usr/lib/aarch64-linux-gnu/libjemalloc.so.2:$LD_PRELOAD
+    example_value: null
+    fields:
+    - points.default.env.LD_PRELOAD
+    - points.default.docker_command
+    - points.default.docker_argv[]
+    recipe_count: 2
+    hardware_seen:
+    - ascend_910c
+  PREFILL_NODE_6:
+    role_hint: P
+    definition: external_input
+    occurrences: 12
+    example_recipe: Kimi-K3.1-Pro/ascend_a3_w4a8_8p8d
+    example_point: long_context
+    example_usage:
+      field: points.long_context.prefill.instances[].node_commands[].env.HCCL_IF_IP
+      snippet: $PREFILL_NODE_6
+    example_value: null
+    fields:
+    - points.long_context.prefill.instances[].node_commands[].docker_command
+    - points.long_context.prefill.instances[].node_commands[].docker_argv[]
+    - points.basic.prefill.instances[].node_commands[].docker_command
+    recipe_count: 1
+    hardware_seen:
+    - ascend_910c
+  PREFILL_NODE_7:
+    role_hint: P
+    definition: external_input
+    occurrences: 12
+    example_recipe: Kimi-K3.1-Pro/ascend_a3_w4a8_8p8d
+    example_point: long_context
+    example_usage:
+      field: points.long_context.prefill.instances[].node_commands[].env.HCCL_IF_IP
+      snippet: $PREFILL_NODE_7
+    example_value: null
+    fields:
+    - points.long_context.prefill.instances[].node_commands[].docker_command
+    - points.long_context.prefill.instances[].node_commands[].docker_argv[]
+    - points.basic.prefill.instances[].node_commands[].docker_command
+    recipe_count: 1
+    hardware_seen:
+    - ascend_910c
+  PREFILL_NODE_8:
+    role_hint: P
+    definition: external_input
+    occurrences: 12
+    example_recipe: Kimi-K3.1-Pro/ascend_a3_w4a8_8p8d
+    example_point: long_context
+    example_usage:
+      field: points.long_context.prefill.instances[].node_commands[].env.HCCL_IF_IP
+      snippet: $PREFILL_NODE_8
+    example_value: null
+    fields:
+    - points.long_context.prefill.instances[].node_commands[].docker_command
+    - points.long_context.prefill.instances[].node_commands[].docker_argv[]
+    - points.basic.prefill.instances[].node_commands[].docker_command
+    recipe_count: 1
+    hardware_seen:
+    - ascend_910c
+  SERVICE_NIC:
+    role_hint: common
+    definition: external_input
+    occurrences: 9
+    example_recipe: Qwen4-35B-A3B/a3_single_node
+    example_point: default
+    example_usage:
+      field: points.default.env.GLOO_SOCKET_IFNAME
+      snippet: $SERVICE_NIC
+    example_value: null
+    fields:
+    - points.default.docker_command
+    - points.default.docker_argv[]
+    - points.default.env.GLOO_SOCKET_IFNAME
+    recipe_count: 1
+    hardware_seen:
+    - ascend_910c
+  HCCL_OP_EXPANSION_MODE:
+    role_hint: P
+    definition: assigned_in_preset
+    occurrences: 5
+    example_recipe: Qwen3.8-27B/ascend_a3_3p1d
+    example_point: default
+    example_usage:
+      field: points.default.prefill.env.HCCL_OP_EXPANSION_MODE
+      snippet: $HCCL_OP_EXPANSION_MODE
+    example_value: null
+    fields:
+    - points.default.prefill.instances[].node_commands[].env.HCCL_OP_EXPANSION_MODE
+    - points.default.prefill.env.HCCL_OP_EXPANSION_MODE
+    - points.default.prefill.node_commands[].env.HCCL_OP_EXPANSION_MODE
+    recipe_count: 1
+    hardware_seen:
+    - ascend_910c

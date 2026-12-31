@@ -1,0 +1,2126 @@
+schema:
+  version: '1.0'
+tool_version: 1.0.0
+cluster:
+  name: glm53-a3-4n
+refs:
+  kb_version: null
+  rules_version: null
+  templates_version: null
+  version_matrix_version: version-matrix/1.0
+  assets_hash: 0bb8337c386ae12e
+  scenes: builtin
+  cann_params: 31
+  kv_pool_params: 113
+  vllm_ascend_params: 183
+  rules_files: []
+platform:
+  server_type: A3
+  physical_cards_per_node: 8
+  logical_npus_per_node: 16
+  nodes: 4
+  hosts:
+  - 192.0.2.10
+  - 192.0.2.11
+  - 192.0.2.12
+  - 192.0.2.13
+model:
+  name: Eco-Tech/GLM-5.3-w8a8c8
+  family: glm
+  inference_engine: vLLM
+  inference_image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  quantization: ascend/kv=int8
+  engine_version: v0.34.0rc1
+kv_backend:
+  type: memcache
+  mode: standalone
+  level: 2
+  per_npu_dram_gb: 40
+  per_node_dram_gib: 640
+  per_node_ssd_gib: 0
+  total_dram_gib: 2560
+  master_ha: true
+  tested_image: v0.34.0rc1
+  capacity_owner: provider
+  master_addr: '@P0_IP@:19000'
+  connector: &id003
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: false
+  p2p: &id004
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  startup: &id005
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  nodes:
+  - name: N0
+    host: 192.0.2.10
+    role: prefill
+  - name: N1
+    host: 192.0.2.11
+    role: prefill
+  - name: N2
+    host: 192.0.2.12
+    role: decode
+  - name: N3
+    host: 192.0.2.13
+    role: decode
+infra:
+  memory:
+    per_server_gb: 2048
+    per_node_gb: &id001
+      192.0.2.10: 2048
+      192.0.2.11: 2048
+      192.0.2.12: 2048
+      192.0.2.13: 2048
+  ssd:
+    disks_per_server: 0
+    capacity_tb_each: null
+    media: nvme
+    exclusive: true
+    enabled: false
+  nic:
+    name: enp162s0f0
+    source: user
+instances:
+- role: prefill
+  name: P0
+  node: 0
+  host: 192.0.2.10
+  port: 8000
+  engine_id: '0'
+  npus: 16
+  topology:
+    tp: 1
+    dp: 1
+    pp: 2
+    pcp: 16
+    per_node: 16
+  recipe_id: GLM5.3/ascend_a3_w8a8c8_pd
+  source: recipe
+  argv:
+  - vllm
+  - serve
+  - Eco-Tech/GLM-5.3-w8a8c8
+  - --seed
+  - '1024'
+  - --trust-remote-code
+  - --quantization
+  - ascend
+  - --kv-cache-dtype
+  - int8
+  - --attention-config
+  - '{"indexer_kv_dtype":"int8"}'
+  - --tokenizer-mode
+  - auto
+  - --kv-transfer-config
+  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_producer","kv_port":"30000","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":1,"pp_size":2,"pcp_size":16,"dcp_size":1},"decode":{"dp_size":16,"tp_size":2,"pp_size":1,"pcp_size":1,"dcp_size":1}},"engine_id":"0"}'
+  - --tensor-parallel-size
+  - '1'
+  - --pipeline-parallel-size
+  - '2'
+  - --prefill-context-parallel-size
+  - '16'
+  - --nnodes
+  - '2'
+  - --node-rank
+  - '0'
+  - --master-addr
+  - $PREFILL_NODE_1
+  - --distributed-executor-backend
+  - mp
+  - --data-parallel-backend
+  - mp
+  - --host
+  - 0.0.0.0
+  - --served-model-name
+  - glm5
+  - --max-model-len
+  - '135000'
+  - --enable-expert-parallel
+  - --enable-chunked-prefill
+  - --enable-prefix-caching
+  - --async-scheduling
+  - --safetensors-load-strategy
+  - prefetch
+  - --port
+  - '8000'
+  - --master-port
+  - '7060'
+  - --max-num-seqs
+  - '64'
+  - --max-num-batched-tokens
+  - '16384'
+  - --api-server-count
+  - '1'
+  - --gpu-memory-utilization
+  - '0.88'
+  - --compilation-config
+  - '{"cudagraph_mode":"FULL_AND_PIECEWISE"}'
+  - --enable-eplb
+  - --eplb-config
+  - '{"num_redundant_experts":32,"window_size":200,"step_interval":200,"use_async":true,"policy":"stair"}'
+  - --tool-call-parser
+  - glm47
+  - --enable-auto-tool-choice
+  - --reasoning-parser
+  - glm47
+  - --speculative-config
+  - '{"method":"mtp","num_speculative_tokens":1,"enforce_eager":true}'
+  - --additional-config
+  - '{"enable_fused_mc2":3,"eplb_config":{"load_collection_phase":"prefill"}}'
+  docker_argv:
+  - docker
+  - run
+  - --device
+  - /dev/davinci0
+  - --device
+  - /dev/davinci1
+  - --device
+  - /dev/davinci2
+  - --device
+  - /dev/davinci3
+  - --device
+  - /dev/davinci4
+  - --device
+  - /dev/davinci5
+  - --device
+  - /dev/davinci6
+  - --device
+  - /dev/davinci7
+  - --device
+  - /dev/davinci8
+  - --device
+  - /dev/davinci9
+  - --device
+  - /dev/davinci10
+  - --device
+  - /dev/davinci11
+  - --device
+  - /dev/davinci12
+  - --device
+  - /dev/davinci13
+  - --device
+  - /dev/davinci14
+  - --device
+  - /dev/davinci15
+  - --device
+  - /dev/davinci_manager
+  - --device
+  - /dev/hisi_hdc
+  - -v
+  - /usr/local/Ascend/driver:/usr/local/Ascend/driver
+  - -v
+  - /etc/ascend_install.info:/etc/ascend_install.info
+  - -v
+  - /usr/local/dcmi:/usr/local/dcmi
+  - -v
+  - /usr/local/bin/npu-smi:/usr/local/bin/npu-smi
+  - --privileged
+  - --net=host
+  - --shm-size
+  - 1g
+  - --env=ASCEND_RT_VISIBLE_DEVICES
+  - -v
+  - ~/.cache/modelscope:/root/.cache/modelscope
+  - -e
+  - VLLM_USE_V2_MODEL_RUNNER=1
+  - -e
+  - PYTORCH_NPU_ALLOC_CONF=expandable_segments:True
+  - -e
+  - HCCL_OP_EXPANSION_MODE=AIV
+  - -e
+  - GLOO_SOCKET_IFNAME=$IFACE_NAME
+  - -e
+  - VLLM_KV_CACHE_LAYOUT=HND
+  - -e
+  - VLLM_ENGINE_READY_TIMEOUT_S=3600
+  - -e
+  - VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=30000
+  - -e
+  - HCCL_EXEC_TIMEOUT=1800
+  - -e
+  - HCCL_CONNECT_TIMEOUT=1800
+  - -e
+  - ASCEND_TRANSFER_TIMEOUT=10000
+  - -e
+  - MC_TRANSFER_TIMEOUT=120
+  - -e
+  - TP_SOCKET_IFNAME=$IFACE_NAME
+  - -e
+  - HCCL_SOCKET_IFNAME=$IFACE_NAME
+  - -e
+  - PYTHONHASHSEED=0
+  - -e
+  - ACL_OP_INIT_MODE=1
+  - -e
+  - VLLM_HOST_IP=$PREFILL_NODE_1
+  - -e
+  - HCCL_IF_IP=$PREFILL_NODE_1
+  - -e
+  - VLLM_PP_LAYER_PARTITION=41,37
+  - -e
+  - VLLM_USE_FASTOKENS=1
+  - -e
+  - HCCL_BUFFSIZE=512
+  - -e
+  - VLLM_USE_RUST_FRONTEND=0
+  - -e
+  - VLLM_USE_MODELSCOPE=True
+  - quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  - vllm
+  - serve
+  - Eco-Tech/GLM-5.3-w8a8c8
+  - --seed
+  - '1024'
+  - --trust-remote-code
+  - --quantization
+  - ascend
+  - --kv-cache-dtype
+  - int8
+  - --attention-config
+  - '{"indexer_kv_dtype":"int8"}'
+  - --tokenizer-mode
+  - auto
+  - --kv-transfer-config
+  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_producer","kv_port":"30000","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":1,"pp_size":2,"pcp_size":16,"dcp_size":1},"decode":{"dp_size":16,"tp_size":2,"pp_size":1,"pcp_size":1,"dcp_size":1}},"engine_id":"0"}'
+  - --tensor-parallel-size
+  - '1'
+  - --pipeline-parallel-size
+  - '2'
+  - --prefill-context-parallel-size
+  - '16'
+  - --nnodes
+  - '2'
+  - --node-rank
+  - '0'
+  - --master-addr
+  - $PREFILL_NODE_1
+  - --distributed-executor-backend
+  - mp
+  - --data-parallel-backend
+  - mp
+  - --host
+  - 0.0.0.0
+  - --served-model-name
+  - glm5
+  - --max-model-len
+  - '135000'
+  - --enable-expert-parallel
+  - --enable-chunked-prefill
+  - --enable-prefix-caching
+  - --async-scheduling
+  - --safetensors-load-strategy
+  - prefetch
+  - --port
+  - '8000'
+  - --master-port
+  - '7060'
+  - --max-num-seqs
+  - '64'
+  - --max-num-batched-tokens
+  - '16384'
+  - --api-server-count
+  - '1'
+  - --gpu-memory-utilization
+  - '0.88'
+  - --compilation-config
+  - '{"cudagraph_mode":"FULL_AND_PIECEWISE"}'
+  - --enable-eplb
+  - --eplb-config
+  - '{"num_redundant_experts":32,"window_size":200,"step_interval":200,"use_async":true,"policy":"stair"}'
+  - --tool-call-parser
+  - glm47
+  - --enable-auto-tool-choice
+  - --reasoning-parser
+  - glm47
+  - --speculative-config
+  - '{"method":"mtp","num_speculative_tokens":1,"enforce_eager":true}'
+  - --additional-config
+  - '{"enable_fused_mc2":3,"eplb_config":{"load_collection_phase":"prefill"}}'
+  env:
+    VLLM_USE_V2_MODEL_RUNNER: '1'
+    PYTORCH_NPU_ALLOC_CONF: expandable_segments:True
+    HCCL_OP_EXPANSION_MODE: AIV
+    GLOO_SOCKET_IFNAME: $IFACE_NAME
+    VLLM_KV_CACHE_LAYOUT: HND
+    VLLM_ENGINE_READY_TIMEOUT_S: '3600'
+    VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: '30000'
+    HCCL_EXEC_TIMEOUT: '1800'
+    HCCL_CONNECT_TIMEOUT: '1800'
+    ASCEND_TRANSFER_TIMEOUT: '10000'
+    MC_TRANSFER_TIMEOUT: '120'
+    TP_SOCKET_IFNAME: $IFACE_NAME
+    HCCL_SOCKET_IFNAME: $IFACE_NAME
+    PYTHONHASHSEED: '0'
+    ACL_OP_INIT_MODE: '1'
+    VLLM_HOST_IP: $PREFILL_NODE_1
+    HCCL_IF_IP: $PREFILL_NODE_1
+    VLLM_PP_LAYER_PARTITION: 41,37
+    VLLM_USE_FASTOKENS: '1'
+    HCCL_BUFFSIZE: '512'
+    VLLM_USE_RUST_FRONTEND: '0'
+    VLLM_USE_MODELSCOPE: 'True'
+  kv_before:
+    kv_connector: MooncakeConnectorV2
+    kv_role: kv_producer
+    kv_port: '30000'
+    kv_connector_extra_config:
+      prefill:
+        dp_size: 1
+        tp_size: 1
+        pp_size: 2
+        pcp_size: 16
+        dcp_size: 1
+      decode:
+        dp_size: 16
+        tp_size: 2
+        pp_size: 1
+        pcp_size: 1
+        dcp_size: 1
+    engine_id: '0'
+- role: prefill
+  name: P1
+  node: 1
+  host: 192.0.2.11
+  port: 8000
+  engine_id: '0'
+  npus: 16
+  topology:
+    tp: 1
+    dp: 1
+    pp: 2
+    pcp: 16
+    per_node: 16
+  recipe_id: GLM5.3/ascend_a3_w8a8c8_pd
+  source: recipe
+  argv:
+  - vllm
+  - serve
+  - Eco-Tech/GLM-5.3-w8a8c8
+  - --seed
+  - '1024'
+  - --trust-remote-code
+  - --quantization
+  - ascend
+  - --kv-cache-dtype
+  - int8
+  - --attention-config
+  - '{"indexer_kv_dtype":"int8"}'
+  - --tokenizer-mode
+  - auto
+  - --kv-transfer-config
+  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_producer","kv_port":"30000","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":1,"pp_size":2,"pcp_size":16,"dcp_size":1},"decode":{"dp_size":16,"tp_size":2,"pp_size":1,"pcp_size":1,"dcp_size":1}},"engine_id":"0"}'
+  - --tensor-parallel-size
+  - '1'
+  - --pipeline-parallel-size
+  - '2'
+  - --prefill-context-parallel-size
+  - '16'
+  - --nnodes
+  - '2'
+  - --node-rank
+  - '1'
+  - --master-addr
+  - $PREFILL_NODE_1
+  - --distributed-executor-backend
+  - mp
+  - --data-parallel-backend
+  - mp
+  - --headless
+  - --host
+  - 0.0.0.0
+  - --served-model-name
+  - glm5
+  - --max-model-len
+  - '135000'
+  - --enable-expert-parallel
+  - --enable-chunked-prefill
+  - --enable-prefix-caching
+  - --async-scheduling
+  - --safetensors-load-strategy
+  - prefetch
+  - --port
+  - '8000'
+  - --master-port
+  - '7060'
+  - --max-num-seqs
+  - '64'
+  - --max-num-batched-tokens
+  - '16384'
+  - --gpu-memory-utilization
+  - '0.88'
+  - --compilation-config
+  - '{"cudagraph_mode":"FULL_AND_PIECEWISE"}'
+  - --enable-eplb
+  - --eplb-config
+  - '{"num_redundant_experts":32,"window_size":200,"step_interval":200,"use_async":true,"policy":"stair"}'
+  - --tool-call-parser
+  - glm47
+  - --enable-auto-tool-choice
+  - --reasoning-parser
+  - glm47
+  - --speculative-config
+  - '{"method":"mtp","num_speculative_tokens":1,"enforce_eager":true}'
+  - --additional-config
+  - '{"enable_fused_mc2":3,"eplb_config":{"load_collection_phase":"prefill"}}'
+  docker_argv:
+  - docker
+  - run
+  - --device
+  - /dev/davinci0
+  - --device
+  - /dev/davinci1
+  - --device
+  - /dev/davinci2
+  - --device
+  - /dev/davinci3
+  - --device
+  - /dev/davinci4
+  - --device
+  - /dev/davinci5
+  - --device
+  - /dev/davinci6
+  - --device
+  - /dev/davinci7
+  - --device
+  - /dev/davinci8
+  - --device
+  - /dev/davinci9
+  - --device
+  - /dev/davinci10
+  - --device
+  - /dev/davinci11
+  - --device
+  - /dev/davinci12
+  - --device
+  - /dev/davinci13
+  - --device
+  - /dev/davinci14
+  - --device
+  - /dev/davinci15
+  - --device
+  - /dev/davinci_manager
+  - --device
+  - /dev/hisi_hdc
+  - -v
+  - /usr/local/Ascend/driver:/usr/local/Ascend/driver
+  - -v
+  - /etc/ascend_install.info:/etc/ascend_install.info
+  - -v
+  - /usr/local/dcmi:/usr/local/dcmi
+  - -v
+  - /usr/local/bin/npu-smi:/usr/local/bin/npu-smi
+  - --privileged
+  - --net=host
+  - --shm-size
+  - 1g
+  - --env=ASCEND_RT_VISIBLE_DEVICES
+  - -v
+  - ~/.cache/modelscope:/root/.cache/modelscope
+  - -e
+  - VLLM_USE_V2_MODEL_RUNNER=1
+  - -e
+  - PYTORCH_NPU_ALLOC_CONF=expandable_segments:True
+  - -e
+  - HCCL_OP_EXPANSION_MODE=AIV
+  - -e
+  - GLOO_SOCKET_IFNAME=$IFACE_NAME
+  - -e
+  - VLLM_KV_CACHE_LAYOUT=HND
+  - -e
+  - VLLM_ENGINE_READY_TIMEOUT_S=3600
+  - -e
+  - VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=30000
+  - -e
+  - HCCL_EXEC_TIMEOUT=1800
+  - -e
+  - HCCL_CONNECT_TIMEOUT=1800
+  - -e
+  - ASCEND_TRANSFER_TIMEOUT=10000
+  - -e
+  - MC_TRANSFER_TIMEOUT=120
+  - -e
+  - TP_SOCKET_IFNAME=$IFACE_NAME
+  - -e
+  - HCCL_SOCKET_IFNAME=$IFACE_NAME
+  - -e
+  - PYTHONHASHSEED=0
+  - -e
+  - ACL_OP_INIT_MODE=1
+  - -e
+  - VLLM_HOST_IP=$PREFILL_NODE_2
+  - -e
+  - HCCL_IF_IP=$PREFILL_NODE_2
+  - -e
+  - VLLM_PP_LAYER_PARTITION=41,37
+  - -e
+  - VLLM_USE_FASTOKENS=1
+  - -e
+  - HCCL_BUFFSIZE=512
+  - -e
+  - VLLM_USE_RUST_FRONTEND=0
+  - -e
+  - VLLM_USE_MODELSCOPE=True
+  - quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  - vllm
+  - serve
+  - Eco-Tech/GLM-5.3-w8a8c8
+  - --seed
+  - '1024'
+  - --trust-remote-code
+  - --quantization
+  - ascend
+  - --kv-cache-dtype
+  - int8
+  - --attention-config
+  - '{"indexer_kv_dtype":"int8"}'
+  - --tokenizer-mode
+  - auto
+  - --kv-transfer-config
+  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_producer","kv_port":"30000","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":1,"pp_size":2,"pcp_size":16,"dcp_size":1},"decode":{"dp_size":16,"tp_size":2,"pp_size":1,"pcp_size":1,"dcp_size":1}},"engine_id":"0"}'
+  - --tensor-parallel-size
+  - '1'
+  - --pipeline-parallel-size
+  - '2'
+  - --prefill-context-parallel-size
+  - '16'
+  - --nnodes
+  - '2'
+  - --node-rank
+  - '1'
+  - --master-addr
+  - $PREFILL_NODE_1
+  - --distributed-executor-backend
+  - mp
+  - --data-parallel-backend
+  - mp
+  - --headless
+  - --host
+  - 0.0.0.0
+  - --served-model-name
+  - glm5
+  - --max-model-len
+  - '135000'
+  - --enable-expert-parallel
+  - --enable-chunked-prefill
+  - --enable-prefix-caching
+  - --async-scheduling
+  - --safetensors-load-strategy
+  - prefetch
+  - --port
+  - '8000'
+  - --master-port
+  - '7060'
+  - --max-num-seqs
+  - '64'
+  - --max-num-batched-tokens
+  - '16384'
+  - --gpu-memory-utilization
+  - '0.88'
+  - --compilation-config
+  - '{"cudagraph_mode":"FULL_AND_PIECEWISE"}'
+  - --enable-eplb
+  - --eplb-config
+  - '{"num_redundant_experts":32,"window_size":200,"step_interval":200,"use_async":true,"policy":"stair"}'
+  - --tool-call-parser
+  - glm47
+  - --enable-auto-tool-choice
+  - --reasoning-parser
+  - glm47
+  - --speculative-config
+  - '{"method":"mtp","num_speculative_tokens":1,"enforce_eager":true}'
+  - --additional-config
+  - '{"enable_fused_mc2":3,"eplb_config":{"load_collection_phase":"prefill"}}'
+  env:
+    VLLM_USE_V2_MODEL_RUNNER: '1'
+    PYTORCH_NPU_ALLOC_CONF: expandable_segments:True
+    HCCL_OP_EXPANSION_MODE: AIV
+    GLOO_SOCKET_IFNAME: $IFACE_NAME
+    VLLM_KV_CACHE_LAYOUT: HND
+    VLLM_ENGINE_READY_TIMEOUT_S: '3600'
+    VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: '30000'
+    HCCL_EXEC_TIMEOUT: '1800'
+    HCCL_CONNECT_TIMEOUT: '1800'
+    ASCEND_TRANSFER_TIMEOUT: '10000'
+    MC_TRANSFER_TIMEOUT: '120'
+    TP_SOCKET_IFNAME: $IFACE_NAME
+    HCCL_SOCKET_IFNAME: $IFACE_NAME
+    PYTHONHASHSEED: '0'
+    ACL_OP_INIT_MODE: '1'
+    VLLM_HOST_IP: $PREFILL_NODE_2
+    HCCL_IF_IP: $PREFILL_NODE_2
+    VLLM_PP_LAYER_PARTITION: 41,37
+    VLLM_USE_FASTOKENS: '1'
+    HCCL_BUFFSIZE: '512'
+    VLLM_USE_RUST_FRONTEND: '0'
+    VLLM_USE_MODELSCOPE: 'True'
+  kv_before:
+    kv_connector: MooncakeConnectorV2
+    kv_role: kv_producer
+    kv_port: '30000'
+    kv_connector_extra_config:
+      prefill:
+        dp_size: 1
+        tp_size: 1
+        pp_size: 2
+        pcp_size: 16
+        dcp_size: 1
+      decode:
+        dp_size: 16
+        tp_size: 2
+        pp_size: 1
+        pcp_size: 1
+        dcp_size: 1
+    engine_id: '0'
+- role: decode
+  name: D0
+  node: 2
+  host: 192.0.2.12
+  port: 8000
+  engine_id: '1'
+  npus: 16
+  topology:
+    tp: 2
+    dp: 8
+    pp: 1
+    pcp: 1
+    per_node: 16
+  recipe_id: GLM5.3/ascend_a3_w8a8c8_pd
+  source: recipe
+  argv:
+  - vllm
+  - serve
+  - Eco-Tech/GLM-5.3-w8a8c8
+  - --seed
+  - '1024'
+  - --trust-remote-code
+  - --quantization
+  - ascend
+  - --gpu-memory-utilization
+  - '0.92'
+  - --kv-cache-dtype
+  - int8
+  - --attention-config
+  - '{"indexer_kv_dtype":"int8"}'
+  - --tokenizer-mode
+  - auto
+  - --compilation-config
+  - '{"cudagraph_mode":"FULL_DECODE_ONLY"}'
+  - --kv-transfer-config
+  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"30200","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":1,"pp_size":2,"pcp_size":16,"dcp_size":1},"decode":{"dp_size":16,"tp_size":2,"pp_size":1,"pcp_size":1,"dcp_size":1}},"engine_id":"2"}'
+  - --tensor-parallel-size
+  - '2'
+  - --data-parallel-size
+  - '16'
+  - --data-parallel-size-local
+  - '8'
+  - --data-parallel-address
+  - $DECODE_NODE_1
+  - --data-parallel-start-rank
+  - '0'
+  - --data-parallel-multi-port-external-lb
+  - --host
+  - 0.0.0.0
+  - --served-model-name
+  - glm5
+  - --max-model-len
+  - '135000'
+  - --enable-expert-parallel
+  - --enable-chunked-prefill
+  - --enable-prefix-caching
+  - --async-scheduling
+  - --safetensors-load-strategy
+  - prefetch
+  - --port
+  - '8000'
+  - --data-parallel-rpc-port
+  - '16600'
+  - --max-num-seqs
+  - '48'
+  - --max-num-batched-tokens
+  - '288'
+  - --tool-call-parser
+  - glm47
+  - --enable-auto-tool-choice
+  - --reasoning-parser
+  - glm47
+  - --speculative-config
+  - '{"method":"mtp","num_speculative_tokens":5,"enforce_eager":false}'
+  - --additional-config
+  - '{"scheduler_config":{"recompute_scheduler_enable":true},"enable_fused_mc2":3,"enable_shared_expert_dp":true}'
+  docker_argv:
+  - docker
+  - run
+  - --device
+  - /dev/davinci0
+  - --device
+  - /dev/davinci1
+  - --device
+  - /dev/davinci2
+  - --device
+  - /dev/davinci3
+  - --device
+  - /dev/davinci4
+  - --device
+  - /dev/davinci5
+  - --device
+  - /dev/davinci6
+  - --device
+  - /dev/davinci7
+  - --device
+  - /dev/davinci8
+  - --device
+  - /dev/davinci9
+  - --device
+  - /dev/davinci10
+  - --device
+  - /dev/davinci11
+  - --device
+  - /dev/davinci12
+  - --device
+  - /dev/davinci13
+  - --device
+  - /dev/davinci14
+  - --device
+  - /dev/davinci15
+  - --device
+  - /dev/davinci_manager
+  - --device
+  - /dev/hisi_hdc
+  - -v
+  - /usr/local/Ascend/driver:/usr/local/Ascend/driver
+  - -v
+  - /etc/ascend_install.info:/etc/ascend_install.info
+  - -v
+  - /usr/local/dcmi:/usr/local/dcmi
+  - -v
+  - /usr/local/bin/npu-smi:/usr/local/bin/npu-smi
+  - --privileged
+  - --net=host
+  - --shm-size
+  - 1g
+  - --env=ASCEND_RT_VISIBLE_DEVICES
+  - -v
+  - ~/.cache/modelscope:/root/.cache/modelscope
+  - -e
+  - VLLM_USE_V2_MODEL_RUNNER=1
+  - -e
+  - PYTORCH_NPU_ALLOC_CONF=expandable_segments:True
+  - -e
+  - HCCL_OP_EXPANSION_MODE=AIV
+  - -e
+  - GLOO_SOCKET_IFNAME=$IFACE_NAME
+  - -e
+  - VLLM_KV_CACHE_LAYOUT=HND
+  - -e
+  - VLLM_ENGINE_READY_TIMEOUT_S=1800
+  - -e
+  - VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=30000
+  - -e
+  - HCCL_EXEC_TIMEOUT=1800
+  - -e
+  - HCCL_CONNECT_TIMEOUT=1800
+  - -e
+  - ASCEND_TRANSFER_TIMEOUT=10000
+  - -e
+  - MC_TRANSFER_TIMEOUT=120
+  - -e
+  - TP_SOCKET_IFNAME=$IFACE_NAME
+  - -e
+  - HCCL_SOCKET_IFNAME=$IFACE_NAME
+  - -e
+  - PYTHONHASHSEED=0
+  - -e
+  - ACL_OP_INIT_MODE=1
+  - -e
+  - VLLM_HOST_IP=$DECODE_NODE_1
+  - -e
+  - HCCL_IF_IP=$DECODE_NODE_1
+  - -e
+  - HCCL_BUFFSIZE=1024
+  - -e
+  - VLLM_USE_RUST_FRONTEND=0
+  - -e
+  - VLLM_USE_MODELSCOPE=True
+  - quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  - vllm
+  - serve
+  - Eco-Tech/GLM-5.3-w8a8c8
+  - --seed
+  - '1024'
+  - --trust-remote-code
+  - --quantization
+  - ascend
+  - --gpu-memory-utilization
+  - '0.92'
+  - --kv-cache-dtype
+  - int8
+  - --attention-config
+  - '{"indexer_kv_dtype":"int8"}'
+  - --tokenizer-mode
+  - auto
+  - --compilation-config
+  - '{"cudagraph_mode":"FULL_DECODE_ONLY"}'
+  - --kv-transfer-config
+  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"30200","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":1,"pp_size":2,"pcp_size":16,"dcp_size":1},"decode":{"dp_size":16,"tp_size":2,"pp_size":1,"pcp_size":1,"dcp_size":1}},"engine_id":"2"}'
+  - --tensor-parallel-size
+  - '2'
+  - --data-parallel-size
+  - '16'
+  - --data-parallel-size-local
+  - '8'
+  - --data-parallel-address
+  - $DECODE_NODE_1
+  - --data-parallel-start-rank
+  - '0'
+  - --data-parallel-multi-port-external-lb
+  - --host
+  - 0.0.0.0
+  - --served-model-name
+  - glm5
+  - --max-model-len
+  - '135000'
+  - --enable-expert-parallel
+  - --enable-chunked-prefill
+  - --enable-prefix-caching
+  - --async-scheduling
+  - --safetensors-load-strategy
+  - prefetch
+  - --port
+  - '8000'
+  - --data-parallel-rpc-port
+  - '16600'
+  - --max-num-seqs
+  - '48'
+  - --max-num-batched-tokens
+  - '288'
+  - --tool-call-parser
+  - glm47
+  - --enable-auto-tool-choice
+  - --reasoning-parser
+  - glm47
+  - --speculative-config
+  - '{"method":"mtp","num_speculative_tokens":5,"enforce_eager":false}'
+  - --additional-config
+  - '{"scheduler_config":{"recompute_scheduler_enable":true},"enable_fused_mc2":3,"enable_shared_expert_dp":true}'
+  env:
+    VLLM_USE_V2_MODEL_RUNNER: '1'
+    PYTORCH_NPU_ALLOC_CONF: expandable_segments:True
+    HCCL_OP_EXPANSION_MODE: AIV
+    GLOO_SOCKET_IFNAME: $IFACE_NAME
+    VLLM_KV_CACHE_LAYOUT: HND
+    VLLM_ENGINE_READY_TIMEOUT_S: '1800'
+    VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: '30000'
+    HCCL_EXEC_TIMEOUT: '1800'
+    HCCL_CONNECT_TIMEOUT: '1800'
+    ASCEND_TRANSFER_TIMEOUT: '10000'
+    MC_TRANSFER_TIMEOUT: '120'
+    TP_SOCKET_IFNAME: $IFACE_NAME
+    HCCL_SOCKET_IFNAME: $IFACE_NAME
+    PYTHONHASHSEED: '0'
+    ACL_OP_INIT_MODE: '1'
+    VLLM_HOST_IP: $DECODE_NODE_1
+    HCCL_IF_IP: $DECODE_NODE_1
+    HCCL_BUFFSIZE: '1024'
+    VLLM_USE_RUST_FRONTEND: '0'
+    VLLM_USE_MODELSCOPE: 'True'
+  kv_before:
+    kv_connector: MooncakeConnectorV2
+    kv_role: kv_consumer
+    kv_port: '30200'
+    kv_connector_extra_config:
+      prefill:
+        dp_size: 1
+        tp_size: 1
+        pp_size: 2
+        pcp_size: 16
+        dcp_size: 1
+      decode:
+        dp_size: 16
+        tp_size: 2
+        pp_size: 1
+        pcp_size: 1
+        dcp_size: 1
+    engine_id: '2'
+- role: decode
+  name: D1
+  node: 3
+  host: 192.0.2.13
+  port: 8000
+  engine_id: '1'
+  npus: 16
+  topology:
+    tp: 2
+    dp: 8
+    pp: 1
+    pcp: 1
+    per_node: 16
+  recipe_id: GLM5.3/ascend_a3_w8a8c8_pd
+  source: recipe
+  argv:
+  - vllm
+  - serve
+  - Eco-Tech/GLM-5.3-w8a8c8
+  - --seed
+  - '1024'
+  - --trust-remote-code
+  - --quantization
+  - ascend
+  - --gpu-memory-utilization
+  - '0.92'
+  - --kv-cache-dtype
+  - int8
+  - --attention-config
+  - '{"indexer_kv_dtype":"int8"}'
+  - --tokenizer-mode
+  - auto
+  - --compilation-config
+  - '{"cudagraph_mode":"FULL_DECODE_ONLY"}'
+  - --kv-transfer-config
+  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"30200","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":1,"pp_size":2,"pcp_size":16,"dcp_size":1},"decode":{"dp_size":16,"tp_size":2,"pp_size":1,"pcp_size":1,"dcp_size":1}},"engine_id":"2"}'
+  - --tensor-parallel-size
+  - '2'
+  - --data-parallel-size
+  - '16'
+  - --data-parallel-size-local
+  - '8'
+  - --data-parallel-address
+  - $DECODE_NODE_1
+  - --data-parallel-start-rank
+  - '8'
+  - --data-parallel-multi-port-external-lb
+  - --host
+  - 0.0.0.0
+  - --served-model-name
+  - glm5
+  - --max-model-len
+  - '135000'
+  - --enable-expert-parallel
+  - --enable-chunked-prefill
+  - --enable-prefix-caching
+  - --async-scheduling
+  - --safetensors-load-strategy
+  - prefetch
+  - --port
+  - '8000'
+  - --data-parallel-rpc-port
+  - '16600'
+  - --max-num-seqs
+  - '48'
+  - --max-num-batched-tokens
+  - '288'
+  - --tool-call-parser
+  - glm47
+  - --enable-auto-tool-choice
+  - --reasoning-parser
+  - glm47
+  - --speculative-config
+  - '{"method":"mtp","num_speculative_tokens":5,"enforce_eager":false}'
+  - --additional-config
+  - '{"scheduler_config":{"recompute_scheduler_enable":true},"enable_fused_mc2":3,"enable_shared_expert_dp":true}'
+  docker_argv:
+  - docker
+  - run
+  - --device
+  - /dev/davinci0
+  - --device
+  - /dev/davinci1
+  - --device
+  - /dev/davinci2
+  - --device
+  - /dev/davinci3
+  - --device
+  - /dev/davinci4
+  - --device
+  - /dev/davinci5
+  - --device
+  - /dev/davinci6
+  - --device
+  - /dev/davinci7
+  - --device
+  - /dev/davinci8
+  - --device
+  - /dev/davinci9
+  - --device
+  - /dev/davinci10
+  - --device
+  - /dev/davinci11
+  - --device
+  - /dev/davinci12
+  - --device
+  - /dev/davinci13
+  - --device
+  - /dev/davinci14
+  - --device
+  - /dev/davinci15
+  - --device
+  - /dev/davinci_manager
+  - --device
+  - /dev/hisi_hdc
+  - -v
+  - /usr/local/Ascend/driver:/usr/local/Ascend/driver
+  - -v
+  - /etc/ascend_install.info:/etc/ascend_install.info
+  - -v
+  - /usr/local/dcmi:/usr/local/dcmi
+  - -v
+  - /usr/local/bin/npu-smi:/usr/local/bin/npu-smi
+  - --privileged
+  - --net=host
+  - --shm-size
+  - 1g
+  - --env=ASCEND_RT_VISIBLE_DEVICES
+  - -v
+  - ~/.cache/modelscope:/root/.cache/modelscope
+  - -e
+  - VLLM_USE_V2_MODEL_RUNNER=1
+  - -e
+  - PYTORCH_NPU_ALLOC_CONF=expandable_segments:True
+  - -e
+  - HCCL_OP_EXPANSION_MODE=AIV
+  - -e
+  - GLOO_SOCKET_IFNAME=$IFACE_NAME
+  - -e
+  - VLLM_KV_CACHE_LAYOUT=HND
+  - -e
+  - VLLM_ENGINE_READY_TIMEOUT_S=1800
+  - -e
+  - VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=30000
+  - -e
+  - HCCL_EXEC_TIMEOUT=1800
+  - -e
+  - HCCL_CONNECT_TIMEOUT=1800
+  - -e
+  - ASCEND_TRANSFER_TIMEOUT=10000
+  - -e
+  - MC_TRANSFER_TIMEOUT=120
+  - -e
+  - TP_SOCKET_IFNAME=$IFACE_NAME
+  - -e
+  - HCCL_SOCKET_IFNAME=$IFACE_NAME
+  - -e
+  - PYTHONHASHSEED=0
+  - -e
+  - ACL_OP_INIT_MODE=1
+  - -e
+  - VLLM_HOST_IP=$DECODE_NODE_2
+  - -e
+  - HCCL_IF_IP=$DECODE_NODE_2
+  - -e
+  - HCCL_BUFFSIZE=1024
+  - -e
+  - VLLM_USE_RUST_FRONTEND=0
+  - -e
+  - VLLM_USE_MODELSCOPE=True
+  - quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  - vllm
+  - serve
+  - Eco-Tech/GLM-5.3-w8a8c8
+  - --seed
+  - '1024'
+  - --trust-remote-code
+  - --quantization
+  - ascend
+  - --gpu-memory-utilization
+  - '0.92'
+  - --kv-cache-dtype
+  - int8
+  - --attention-config
+  - '{"indexer_kv_dtype":"int8"}'
+  - --tokenizer-mode
+  - auto
+  - --compilation-config
+  - '{"cudagraph_mode":"FULL_DECODE_ONLY"}'
+  - --kv-transfer-config
+  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"30200","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":1,"pp_size":2,"pcp_size":16,"dcp_size":1},"decode":{"dp_size":16,"tp_size":2,"pp_size":1,"pcp_size":1,"dcp_size":1}},"engine_id":"2"}'
+  - --tensor-parallel-size
+  - '2'
+  - --data-parallel-size
+  - '16'
+  - --data-parallel-size-local
+  - '8'
+  - --data-parallel-address
+  - $DECODE_NODE_1
+  - --data-parallel-start-rank
+  - '8'
+  - --data-parallel-multi-port-external-lb
+  - --host
+  - 0.0.0.0
+  - --served-model-name
+  - glm5
+  - --max-model-len
+  - '135000'
+  - --enable-expert-parallel
+  - --enable-chunked-prefill
+  - --enable-prefix-caching
+  - --async-scheduling
+  - --safetensors-load-strategy
+  - prefetch
+  - --port
+  - '8000'
+  - --data-parallel-rpc-port
+  - '16600'
+  - --max-num-seqs
+  - '48'
+  - --max-num-batched-tokens
+  - '288'
+  - --tool-call-parser
+  - glm47
+  - --enable-auto-tool-choice
+  - --reasoning-parser
+  - glm47
+  - --speculative-config
+  - '{"method":"mtp","num_speculative_tokens":5,"enforce_eager":false}'
+  - --additional-config
+  - '{"scheduler_config":{"recompute_scheduler_enable":true},"enable_fused_mc2":3,"enable_shared_expert_dp":true}'
+  env:
+    VLLM_USE_V2_MODEL_RUNNER: '1'
+    PYTORCH_NPU_ALLOC_CONF: expandable_segments:True
+    HCCL_OP_EXPANSION_MODE: AIV
+    GLOO_SOCKET_IFNAME: $IFACE_NAME
+    VLLM_KV_CACHE_LAYOUT: HND
+    VLLM_ENGINE_READY_TIMEOUT_S: '1800'
+    VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: '30000'
+    HCCL_EXEC_TIMEOUT: '1800'
+    HCCL_CONNECT_TIMEOUT: '1800'
+    ASCEND_TRANSFER_TIMEOUT: '10000'
+    MC_TRANSFER_TIMEOUT: '120'
+    TP_SOCKET_IFNAME: $IFACE_NAME
+    HCCL_SOCKET_IFNAME: $IFACE_NAME
+    PYTHONHASHSEED: '0'
+    ACL_OP_INIT_MODE: '1'
+    VLLM_HOST_IP: $DECODE_NODE_2
+    HCCL_IF_IP: $DECODE_NODE_2
+    HCCL_BUFFSIZE: '1024'
+    VLLM_USE_RUST_FRONTEND: '0'
+    VLLM_USE_MODELSCOPE: 'True'
+  kv_before:
+    kv_connector: MooncakeConnectorV2
+    kv_role: kv_consumer
+    kv_port: '30200'
+    kv_connector_extra_config:
+      prefill:
+        dp_size: 1
+        tp_size: 1
+        pp_size: 2
+        pcp_size: 16
+        dcp_size: 1
+      decode:
+        dp_size: 16
+        tp_size: 2
+        pp_size: 1
+        pcp_size: 1
+        dcp_size: 1
+    engine_id: '2'
+workload: &id002
+  scene: coding
+  input_len_p90: 6000
+  input_len_max: 9000
+  output_len_p90: 2000
+  output_len_max: 2000
+  concurrency_normal: 4
+  concurrency_peak: 4
+  reuse_pct: 60
+  max_model_len: 135000
+acceptance:
+  targets:
+  - 192.0.2.10:8000
+  - 192.0.2.11:8000
+  - 192.0.2.12:8000
+  - 192.0.2.13:8000
+  sla:
+    ttft_p90: 3000
+    tpot_p90: 50
+  tier: standard
+pool_policy_ref: pool_policy.json
+param_liveness:
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  version: v0.34.0rc1
+  newer_than_matrix: false
+  counts:
+    present: 69
+    absent: 0
+    unknown: 0
+    not_in_matrix: 0
+  params:
+  - name: --additional-config
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --api-server-count
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - P0
+  - name: --async-scheduling
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --attention-config
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --compilation-config
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --data-parallel-address
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+  - name: --data-parallel-backend
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - P0
+    - P1
+  - name: --data-parallel-multi-port-external-lb
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+  - name: --data-parallel-rpc-port
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+  - name: --data-parallel-size
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+  - name: --data-parallel-size-local
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+  - name: --data-parallel-start-rank
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+  - name: --distributed-executor-backend
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - P0
+    - P1
+  - name: --enable-auto-tool-choice
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --enable-chunked-prefill
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --enable-eplb
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - P0
+    - P1
+  - name: --enable-expert-parallel
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --enable-prefix-caching
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --eplb-config
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - P0
+    - P1
+  - name: --gpu-memory-utilization
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --headless
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - P1
+  - name: --host
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --kv-cache-dtype
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --kv-transfer-config
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --master-addr
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - P0
+    - P1
+  - name: --master-port
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - P0
+    - P1
+  - name: --max-model-len
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --max-num-batched-tokens
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --max-num-seqs
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --nnodes
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - P0
+    - P1
+  - name: --node-rank
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - P0
+    - P1
+  - name: --pipeline-parallel-size
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - P0
+    - P1
+  - name: --port
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --prefill-context-parallel-size
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - P0
+    - P1
+  - name: --quantization
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --reasoning-parser
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --safetensors-load-strategy
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --seed
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --served-model-name
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --speculative-config
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --tensor-parallel-size
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --tokenizer-mode
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --tool-call-parser
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: --trust-remote-code
+    kind: cli
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: ACL_OP_INIT_MODE
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: ASCEND_TRANSFER_TIMEOUT
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: GLOO_SOCKET_IFNAME
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: HCCL_BUFFSIZE
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: HCCL_CONNECT_TIMEOUT
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: HCCL_EXEC_TIMEOUT
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: HCCL_IF_IP
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: HCCL_OP_EXPANSION_MODE
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: HCCL_SOCKET_IFNAME
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: LD_LIBRARY_PATH
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - pool
+  - name: MC_TRANSFER_TIMEOUT
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: MEMCACHE_HYBRID_HOME_PATH
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - pool
+  - name: MMC_LOCAL_CONFIG_PATH
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - pool
+  - name: PYTHONHASHSEED
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: PYTORCH_NPU_ALLOC_CONF
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: TP_SOCKET_IFNAME
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: VLLM_ENGINE_READY_TIMEOUT_S
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: VLLM_HOST_IP
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: VLLM_KV_CACHE_LAYOUT
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: VLLM_PP_LAYER_PARTITION
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - P0
+    - P1
+  - name: VLLM_USE_FASTOKENS
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - P0
+    - P1
+  - name: VLLM_USE_MODELSCOPE
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: VLLM_USE_RUST_FRONTEND
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+  - name: VLLM_USE_V2_MODEL_RUNNER
+    kind: env
+    status: present
+    version: v0.34.0rc1
+    renamed_to: null
+    replaced_by: null
+    used_by:
+    - D0
+    - D1
+    - P0
+    - P1
+gates:
+- id: META-HA
+  level: RISK
+  msg: MemCache MetaService 主备尚未实测（R5 为单实例）；plan 按默认主备生成，首台真机确认
+  source: kb
+metadata:
+  resolved:
+    server_type:
+      value: A3
+      source: user
+    nodes:
+      value:
+      - host: 192.0.2.10
+        memory_gb: null
+      - host: 192.0.2.11
+        memory_gb: null
+      - host: 192.0.2.12
+        memory_gb: null
+      - host: 192.0.2.13
+        memory_gb: null
+      source: user
+    model:
+      value: GLM-5.3
+      source: user
+    scene:
+      value: coding
+      source: user
+    engine:
+      value: vLLM
+      source: default
+    backend:
+      value: memcache
+      source: user
+    mode:
+      value: standalone
+      source: default
+    level:
+      value: 2
+      source: user
+    per_npu_dram_gb:
+      value: 40
+      source: user
+    master_ha:
+      value: true
+      source: default
+    quantization:
+      value: null
+      source: default
+    image:
+      value: null
+      source: default
+    nic:
+      value: enp162s0f0
+      source: user
+    tier:
+      value: standard
+      source: default
+    memory_per_server_gb:
+      value: 2048
+      source: default
+    memory_per_node_gb:
+      value: *id001
+      source: derived
+    ssd:
+      value:
+        disks_per_server: 0
+        capacity_tb_each: null
+        media: nvme
+        exclusive: true
+      source: default
+    sla:
+      value:
+        ttft_p90: 3000
+        tpot_p90: 50
+      source: default
+    cluster:
+      value: glm53-a3-4n
+      source: user
+    workload:
+      value: *id002
+      source: kb
+      note: 场景画像 coding
+      evidence:
+        name: AI Coding
+        input_len_p90: 6000
+        input_len_max: 9000
+        output_len_p90: 2000
+        output_len_max: 2000
+        concurrency_normal: 4
+        concurrency_peak: 4
+        opt: TPOT
+        reuse_pct: 60
+        max_seq_len: 43000
+    model.inference_image:
+      value: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+      source: recipe
+      evidence: GLM5.3/ascend_a3_w8a8c8_pd
+    model.name:
+      value: Eco-Tech/GLM-5.3-w8a8c8
+      source: recipe
+      note: 官方 recipe 的模型标识
+    workload.max_model_len:
+      value: 135000
+      source: recipe
+      evidence: GLM5.3/ascend_a3_w8a8c8_pd
+    model.quantization:
+      value: ascend/kv=int8
+      source: recipe
+      evidence: GLM5.3/ascend_a3_w8a8c8_pd
+    kv_backend.connector:
+      value: *id003
+      source: kb
+      evidence: pool_policy.json
+    kv_backend.p2p:
+      value: *id004
+      source: kb
+      evidence: pool_policy.json
+    kv_backend.startup:
+      value: *id005
+      source: kb
+  recipe:
+    selected: GLM5.3/ascend_a3_w8a8c8_pd
+    hits:
+    - recipe_id: GLM5.3/ascend_a3_w8a8c8_pd
+      score: 9
+      deploy: pd
+      image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+      instances: 4
+      already_pooled: false
+    - recipe_id: GLM5.3/ascend_910c_core_python
+      score: 8
+      deploy: single
+      image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+      instances: 1
+      already_pooled: false
+    - recipe_id: GLM-5.3-Flash/ascend_910c_core_python
+      score: 7
+      deploy: single
+      image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+      instances: 1
+      already_pooled: false
+    - recipe_id: GLM-5.3-Flash/ascend_a3_w8a8_pd
+      score: 7
+      deploy: pd
+      image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+      instances: 2
+      already_pooled: false
+    - recipe_id: GLM-5.3-Flash/ascend_a3_w8a8_single
+      score: 7
+      deploy: single
+      image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+      instances: 1
+      already_pooled: false
+    corpus:
+      recipes: 88
+      docs_with_commands: 31
+  decisions: []
