@@ -1185,12 +1185,14 @@ def render_accept_bundle(ctx: dict, out_dir) -> list:
 def sh_syntax_check(directory) -> list:
     """对目录下所有 .sh 跑 ``bash -n``（cwd=目录、相对路径）；返回不通过的文件名列表。"""
     import subprocess
+    from ..render.static_gate import _find_bash
     # K2：--noconsole GUI 进程里 subprocess 默认给每个子进程开新 cmd 窗口（狂闪根因之一）
     no_window = 0x08000000 if sys.platform == "win32" else 0
+    bash = _find_bash() or "bash"
     directory = Path(directory)
     bad = []
     for sh in sorted(directory.glob("*.sh")):
-        proc = subprocess.run(["bash", "-n", sh.name], cwd=str(directory),
+        proc = subprocess.run([bash, "-n", sh.name], cwd=str(directory),
                               capture_output=True, text=True, encoding="utf-8", errors="replace",
                               creationflags=no_window)
         if proc.returncode != 0:
