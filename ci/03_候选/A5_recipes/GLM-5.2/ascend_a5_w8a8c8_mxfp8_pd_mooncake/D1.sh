@@ -1,0 +1,75 @@
+source <(sed 's/\r$//' "$(dirname "$0")/00_env.sh")
+# ===== KV 池（Mooncake standalone）：本机参数，可用同名环境变量覆盖 =====
+: "${POOL_CFG_DIR:=/mnt/share_space/kvpool/ascend_a5_w8a8c8_mxfp8_pd_mooncake}"
+: "${POOL_CLUSTER_ID:=ascend_a5_w8a8c8_mxfp8_pd_mooncake}"
+test -d "$POOL_CFG_DIR" || { echo "缺少池配置目录：$POOL_CFG_DIR" >&2; exit 1; }
+test -r "$POOL_CFG_DIR/client_D.json" || { echo "缺少 $POOL_CFG_DIR/client_D.json（先跑 steps/01_pool-config.sh）" >&2; exit 1; }
+# =====================================================
+docker run -d --name "${OWNER}-${CASE_ID}-d1" --label owner="${OWNER}" --label case="${CASE_ID}" --label role=d1 --log-opt max-size=100m --log-opt max-file=1 --ulimit memlock=-1 -v /mnt/weight:/mnt/weight:ro -v /mnt/weight2:/mnt/weight2:ro --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=512g \
+  --env=ASCEND_RT_VISIBLE_DEVICES \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_IF_IP=$DECODE_NODE_2 \
+  -e VLLM_HOST_IP=$DECODE_NODE_2 \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e TP_SOCKET_IFNAME=$IFACE_NAME \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e VLLM_ASCEND_DP_ALLREDUCE_ON_NPU=1 \
+  -e HCCL_ALGO=level0:fullmesh \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=10 \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e VLLM_USE_FASTOKENS=1 \
+  -e VLLM_DISABLE_COMPILE_CACHE=1 \
+  -e HCCL_BUFFSIZE=1800 \
+  -e VLLM_SSM_CONV_STATE_LAYOUT=DS \
+  -e VLLM_KV_CACHE_LAYOUT=HND \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  -v "$POOL_CFG_DIR":"$POOL_CFG_DIR" \
+  -e MOONCAKE_CONFIG_PATH="$POOL_CFG_DIR/client_D.json" \
+  -e MC_STORE_CLUSTER_ID="$POOL_CLUSTER_ID" \
+  -e MOONCAKE_OFFLOAD_LOCAL_BUFFER_SIZE_BYTES="17179869184" \
+  -e MOONCAKE_OFFLOAD_CLIENT_BUFFER_GC_TTL_MS="2000" \
+  -e PYTHONHASHSEED="0" \
+  -e ASCEND_ENABLE_USE_FABRIC_MEM="1" \
+  -e ASCEND_GLOBAL_RESOURCE_CONFIG="{\"comm_resource_config.protocol_desc\":[\"hccs:device\"]}" \
+  -e VLLM_USE_MODELSCOPE="False" \
+  quay.io/ascend/vllm-ascend:nightly-releases-v0.32.0rc-a5 \
+  vllm serve "${MODEL_PATH}" \
+  --served-model-name glm \
+  --gpu-memory-utilization 0.95 \
+  --trust-remote-code \
+  --quantization ascend \
+  --enable-prefix-caching \
+  --kv-cache-dtype fp8 \
+  --attention-config '{"indexer_kv_dtype": "fp8"}' \
+  --max-model-len 135000 \
+  --tokenizer-mode auto \
+  --async-scheduling \
+  --port 8002 \
+  --kv-transfer-config '{"kv_connector":"MultiConnector","kv_role":"kv_consumer","kv_port":"29200","engine_id":"2","kv_connector_extra_config":{"connectors":[{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"29200","kv_connector_extra_config":{"prefill":{"dp_size":2,"tp_size":1,"pp_size":1,"pcp_size":8},"decode":{"dp_size":16,"tp_size":1,"pp_size":1},"use_ascend_direct":true}},{"kv_connector":"AscendStoreConnector","kv_role":"kv_consumer","kv_connector_extra_config":{"backend":"mooncake","lookup_rpc_port":"1","use_layerwise":false}}]}}' \
+  --tensor-parallel-size 1 \
+  --data-parallel-size 16 \
+  --data-parallel-size-local 8 \
+  --data-parallel-start-rank 8 \
+  --data-parallel-address $DECODE_NODE_1 \
+  --data-parallel-rpc-port $DECODE_DP_RPC_PORT \
+  --data-parallel-multi-port-external-lb \
+  --enable-expert-parallel \
+  --max-num-seqs 60 \
+  --max-num-batched-tokens 360 \
+  --compilation-config '{"cudagraph_mode": "FULL_DECODE_ONLY"}' \
+  --additional-config '{"weight_nz_mode": 1, "enable_cpu_binding": true,"ascend_compilation_config":{"enable_npugraph_ex":true,"enable_static_kernel":false, "enable_super_kernel": false}, "scheduler_config": {"recompute_scheduler_enable": true}, "multistream_overlap_shared_expert": true,"finegrained_tp_config": {"lmhead_tensor_parallel_size":8}, "enable_mlapo": true, "enable_shared_expert_dp": true}' \
+  --speculative-config '{"method": "deepseek_mtp", "num_speculative_tokens": 5, "enforce_eager": true}' \
+  --tool-call-parser glm47 \
+  --enable-auto-tool-choice \
+  --reasoning-parser glm47

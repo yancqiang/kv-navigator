@@ -1,0 +1,61 @@
+source <(sed 's/\r$//' "$(dirname "$0")/00_env.sh")
+set -eu
+unset VLLM_SSM_CONV_STATE_LAYOUT VLLM_KV_CACHE_LAYOUT UCX_NET_DEVICES VLLM_ENGINE_READY_TIMEOUT_S
+export VLLM_USE_V2_MODEL_RUNNER=1
+export PYTORCH_NPU_ALLOC_CONF=expandable_segments:True
+export HCCL_OP_EXPANSION_MODE=AIV
+export HCCL_SOCKET_IFNAME="${IFACE_NAME}"
+export GLOO_SOCKET_IFNAME="${IFACE_NAME}"
+export TP_SOCKET_IFNAME="${IFACE_NAME}"
+export ASCEND_LOCAL_COMM_RES='{"version":"1.3"}'
+export PYTHONHASHSEED=0
+export HCCL_IF_IP="${HOST_P}"
+export VLLM_HOST_IP="${HOST_P}"
+export HCCL_BUFFSIZE=3072
+export VLLM_USE_RUST_FRONTEND=0
+export VLLM_USE_MODELSCOPE=True
+export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
+# ===== KV 池（Mooncake standalone）：本机参数，可用同名环境变量覆盖 =====
+: "${POOL_CFG_DIR:=/mnt/share_space/kvpool/ascend_a5_w8a8_mxfp8_memcache_pd_mooncake}"
+: "${POOL_CLUSTER_ID:=ascend_a5_w8a8_mxfp8_memcache_pd_mooncake}"
+test -d "$POOL_CFG_DIR" || { echo "缺少池配置目录：$POOL_CFG_DIR" >&2; exit 1; }
+test -r "$POOL_CFG_DIR/client_P.json" || { echo "缺少 $POOL_CFG_DIR/client_P.json（先跑 steps/04_pool-config.sh）" >&2; exit 1; }
+# =====================================================
+export MOONCAKE_CONFIG_PATH="$POOL_CFG_DIR/client_P.json"
+export MC_STORE_CLUSTER_ID="$POOL_CLUSTER_ID"
+export MOONCAKE_OFFLOAD_LOCAL_BUFFER_SIZE_BYTES="17179869184"
+export MOONCAKE_OFFLOAD_CLIENT_BUFFER_GC_TTL_MS="2000"
+export ASCEND_ENABLE_USE_FABRIC_MEM="1"
+export ASCEND_GLOBAL_RESOURCE_CONFIG="{\"comm_resource_config.protocol_desc\":[\"hccs:device\"]}"
+export VLLM_USE_MODELSCOPE="False"
+exec vllm serve "${MODEL_PATH}" \
+  --seed 1024 \
+  --served-model-name glm \
+  --kv-cache-dtype fp8 \
+  --attention-config.indexer_kv_dtype fp8 \
+  --trust-remote-code \
+  --quantization ascend \
+  --enable-prefix-caching \
+  --kv-transfer-config '{"kv_connector":"MultiConnector","kv_role":"kv_producer","kv_connector_extra_config":{"connectors":[{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_producer","kv_port":"30100","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":1,"pcp_size":8},"decode":{"dp_size":8,"tp_size":1,"pcp_size":1}}},{"kv_connector":"AscendStoreConnector","kv_role":"kv_producer","kv_connector_extra_config":{"backend":"mooncake","use_layerwise":true,"lookup_rpc_port":37000}}]},"engine_id":"0"}' \
+  --port 8000 \
+  --tensor-parallel-size 1 \
+  --pipeline-parallel-size 1 \
+  --prefill-context-parallel-size 8 \
+  --enable-expert-parallel \
+  --tool-call-parser glm47 \
+  --enable-auto-tool-choice \
+  --reasoning-parser glm47 \
+  --use-replayssm \
+  --speculative-config '{"method":"deepseek_mtp","num_speculative_tokens":5}' \
+  --host 0.0.0.0 \
+  --data-parallel-rpc-port 12325 \
+  --safetensors-load-strategy prefetch \
+  --max-model-len 1048576 \
+  --limit-mm-per-prompt '{"image":7,"video":0}' \
+  --gpu-memory-utilization 0.95 \
+  --data-parallel-address "${HOST_P}" \
+  --max-num-seqs 32 \
+  --max-num-batched-tokens 32768 \
+  --enforce-eager \
+  --additional-config '{"enable_cpu_binding":true,"enable_fused_mc2":2}' \
+  --data-parallel-size 1
