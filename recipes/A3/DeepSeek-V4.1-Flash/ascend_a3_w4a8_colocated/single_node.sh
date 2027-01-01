@@ -1,0 +1,42 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \
+  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --ipc=host \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=36000 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e HCCL_BUFFSIZE=1024 \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \
+  vllm serve Eco-Tech/DeepSeek-V4.1-Flash-1017-w4a8 \
+  --tokenizer-mode deepseek_v41 \
+  --quantization ascend \
+  --block-size 128 \
+  --safetensors-load-strategy lazy \
+  --host 0.0.0.0 \
+  --engram-config '{"cpu_offload":true,"dp_shared_memory":true}' \
+  --served-model-name dsv41 \
+  --enable-expert-parallel \
+  --port 8900 \
+  --tensor-parallel-size 4 \
+  --data-parallel-size 4 \
+  --max-model-len 150000 \
+  --max-num-batched-tokens 8192 \
+  --max-num-seqs 32 \
+  --gpu-memory-utilization 0.9 \
+  --async-scheduling \
+  --no-swa-bounded-replay \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --additional-config '{"ascend_compilation_config":{"enable_npugraph_ex":true,"enable_static_kernel":false},"enable_cpu_binding":true,"enable_fused_mc2":1,"enable_flashcomm1":false,"enable_shared_expert_dp":true}' \
+  --tool-call-parser deepseek_v41 \
+  --enable-auto-tool-choice \
+  --reasoning-parser deepseek_v41 \
+  --speculative-config '{"num_speculative_tokens":5,"method":"dspark"}'
