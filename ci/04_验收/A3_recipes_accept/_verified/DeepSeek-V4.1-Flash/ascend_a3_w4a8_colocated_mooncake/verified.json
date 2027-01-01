@@ -1,0 +1,10 @@
+{
+  "case": "DeepSeek-V4.1-Flash/ascend_a3_w4a8_colocated_mooncake",
+  "status": "PASS",
+  "source_run": "20261231_a_round",
+  "source_result": "06_验证/20261231_a_round/DeepSeek-V4.1-Flash/D7.json",
+  "content_hash": "2034595dbe4bcd041c3cf91a6371ee787934075cc598207bf857d420353ee101",
+  "stale": false,
+  "verified_at": "2026-01-01",
+  "note": "A 轮真机重验 PASS（1P1D/单机 + 池 + router 全链路）"
+}

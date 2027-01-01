@@ -1,0 +1,10 @@
+{
+  "case": "DeepSeek-V4.1-Flash/ascend_a3_w4a8_pd_memcache",
+  "status": "PASS",
+  "source_run": "20261231_a_round",
+  "source_result": "06_验证/20261231_a_round/DeepSeek-V4.1-Flash/D6.json",
+  "content_hash": "912b609223ace68cedaca1ff8f60c676c53d8ba46c086109b520a86819a23695",
+  "stale": false,
+  "verified_at": "2026-01-01",
+  "note": "MemCache standalone 默认容量改为 640GB（可配 POOL_DRAM_GB）；用户确认不需重测"
+}
