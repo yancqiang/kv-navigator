@@ -26,6 +26,18 @@ KV Navigator 的 recipes 代次流水线。**所有命令在仓库根执行**（
 4. **不改上游 preset 内容**：原样落盘，不做裁剪/改写；不猜代次——`GEN-CONFLICT` 必须停下来问人。
 5. `--kv-cache-dtype fp8` **不是**错误（官方 A2/A3 配方自己也这么配），只有 `mxfp8/mxfp4` 才是 A5 专属。
 
+## 页面按钮 = preset + point
+
+- **第一排按钮 = preset**：每个对应 `presets/<id>.json`，必须逐个抓；`fetch --model` 遍历全部 `ascend_*`
+  （清单取 `.md` 目录与页面 payload 的并集，防目录漏项）。
+- **第二排按钮 = point**（如 `132K` / `135K PCP16` / `1M DCP16`）：都在**同一个** `preset.json` 的 `points` 里，
+  不需要单独抓。`fetch` 每行打印 `points=...`，`check --verbose` 列出本地覆盖；含多负载点的 recipe 数在汇总行。
+- `preset=baseline` 是页面伪选项（`presets/baseline.json` 返回 404），不是 recipe，按"全部"处理。
+- URL 里的 `hardware / variant / strategy / nodes / pd_router / pd_connector / kv_offload` 是**筛选条件**，
+  最终只落到某个 preset id；不要按 URL 组合建目录，也不要按 URL 判断"少抓了"。
+- 上游模型名与本地目录名可能不同（`zai-org/GLM-5.3` ↔ 本地 `GLM5.3`）：`fetch` 会按归一化名字归到已有目录；
+  `check` 出现 `MODEL-DIR-ALIAS` 说明同一模型有两套目录，先合并。
+
 ## 工作流
 
 ```bash
@@ -64,6 +76,7 @@ python -m kv_navigator.selfcheck
 | `LAYOUT-FLAT` | E | 还是旧扁平布局 `<模型>/<recipe>` | `python tools/recipes_sync.py migrate` |
 | `PRESET-BROKEN` | E | preset.json 读不了 | 重抓该条 |
 | `GEN-UNKNOWN` | W | 无 hardware/镜像/名字信号 | 人工确认代次后再落盘 |
+| `MODEL-DIR-ALIAS` | W | 同一模型有多个目录（如 `GLM5.3` 与 `GLM-5.3`） | 合并目录后再抓 |
 | `NO-HARDWARE` | W | preset 没 `hardware` 字段 | 仅记录；代次靠镜像/目录名推断 |
 | `KV-FP8-DTYPE` | I | A2/A3 带 `--kv-cache-dtype fp8` | 官方配方如此，不拦 |
 
