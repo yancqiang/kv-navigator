@@ -1,0 +1,34 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=128g \
+  -v ~/.cache/huggingface:/root/.cache/huggingface \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e HCCL_BUFFSIZE=1024 \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e OMP_PROC_BIND=false \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e OMP_NUM_THREADS=1 \
+  -e VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000 \
+  -e OPENBLAS_NUM_THREADS=1 \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1 \
+  quay.io/ascend/vllm-ascend:qwen4-35b-a3b \
+  vllm serve Qwen/Qwen4-35B-A3B \
+  --trust-remote-code \
+  --enable-prefix-caching \
+  --enable-expert-parallel \
+  --max-num-seqs 32 \
+  --max-model-len 1048576 \
+  --max-num-batched-tokens 4096 \
+  --gpu-memory-utilization 0.90 \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --additional-config '{"enable_cpu_binding":true,"multistream_overlap_shared_expert":true,"enable_shared_expert_dp":true}' \
+  --tensor-parallel-size 2 \
+  --speculative-config '{"method":"mtp","num_speculative_tokens":3}' \
+  --reasoning-parser qwen4 \
+  --enable-auto-tool-choice \
+  --tool-call-parser qwen4
