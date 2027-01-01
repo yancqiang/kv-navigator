@@ -42,13 +42,21 @@ def _pick_src(root):
 
 
 SRC = os.path.abspath(os.environ.get("KVN_RECIPES_SRC") or _pick_src(_ROOT))
-# 官方 recipes 按代次分目录：recipes/A3/<model>/<recipe>；没有 A3 子目录时用根目录
+# 官方 recipes 按代次分目录：recipes/<A2|A3|A5>/<model>/<recipe>
 SRC_A3 = os.path.join(SRC, "A3") if os.path.isdir(os.path.join(SRC, "A3")) else SRC
-DST = os.environ.get("KVN_RECIPES_DST",
-                     os.path.join(os.path.dirname(_HERE), "03_候选", "A3_recipes"))
-DST = os.path.abspath(DST)
+DST_ROOT = os.path.abspath(os.environ.get(
+    "KVN_RECIPES_DST", os.path.join(os.path.dirname(_HERE), "03_候选")))
+if os.path.basename(DST_ROOT).endswith("_recipes"):
+    DST_ROOT = os.path.dirname(DST_ROOT)
+DST = os.path.join(DST_ROOT, "A3_recipes")
 
 GIB = 1024 ** 3
+# 每代默认池容量（GiB/台）；A2 按 8 die、A3/A5 按 16 die
+GEN_CFG = {
+    "A2": {"dram_gib": 320, "ssd_gib": 800, "die_gb": 40, "dies": 8},
+    "A3": {"dram_gib": 640, "ssd_gib": 800, "die_gb": 40, "dies": 16},
+    "A5": {"dram_gib": 640, "ssd_gib": 800, "die_gb": 40, "dies": 16},
+}
 DRAM_PER_SERVER = 640 * GIB          # 687194767360
 SSD_PER_SERVER = 800 * GIB           # 858993459200
 STAGING_BYTES = 16 * GIB
@@ -255,7 +263,14 @@ def insert_kv_flag(text, role, backend):
             indent = re.match(r"\s*", line).group(0)
             lines.insert(i + 1, f"{indent}--kv-transfer-config '{cfg}' \\\n")
             return "".join(lines)
-    raise RuntimeError("cannot find `vllm serve ... \\` line")
+    # 新 CLI（A5 等）：docker run ... IMAGE MODEL --flags，没有 `vllm serve` 字样
+    for i in range(len(lines) - 1, -1, -1):
+        s = lines[i].rstrip("\n")
+        if s.strip().startswith("--") and s.rstrip().endswith("\\"):
+            indent = re.match(r"\s*", lines[i]).group(0)
+            lines.insert(i + 1, f"{indent}--kv-transfer-config '{cfg}' \\\n")
+            return "".join(lines)
+    raise RuntimeError("cannot find a vllm command line to insert --kv-transfer-config")
 
 
 # ---------------------------------------------------------------- env blocks
@@ -424,7 +439,14 @@ def offline_model(text, changed):
             return m.group(0)
         changed["removed"].append("model %s" % model)
         return m.group(1) + '"${MODEL_PATH}"'
-    return re.sub(r"((?:exec\s+)?vllm\s+serve\s+)([^\s\\]+)", repl, text)
+    if "vllm serve" in text:
+        return re.sub(r"((?:exec\s+)?vllm\s+serve\s+)([^\s\\]+)", repl, text)
+    # 新 CLI：docker run ... IMAGE MODEL --flags
+    m = re.search(r"(quay\.io/ascend/[^\s\\]+)\s+([^\s\\]+)", text)
+    if m and not m.group(2).startswith("$"):
+        changed["removed"].append("model %s" % m.group(2))
+        return text[:m.start(2)] + '"${MODEL_PATH}"' + text[m.end(2):]
+    return text
 
 
 def drop_version_envs(text, image, declared):
@@ -910,17 +932,18 @@ sed -e "s/__META_IP__/$META_IP/g" -e "s/__META_PORT__/%(mport)d/g" \\
     "$HERE/pool/mmc-local.conf.template"             > "$POOL_CFG_DIR/mmc-local.conf"
 sed -e "s/__META_IP__/$META_IP/g" -e "s/__META_PORT__/%(mport)d/g" \\
     -e "s/__CFG_PORT__/%(cport)d/g" -e "s/__WORLD_SIZE__/256/g" \\
-    -e "s/__DRAM_PER_DIE__/${POOL_DRAM_GB:-640}/g" \\
+    -e "s/__DRAM_PER_DIE__/${POOL_DRAM_GB:-%(dram_gib)d}/g" \\
     "$HERE/pool/mmc-local-standalone.conf.template"  > "$POOL_CFG_DIR/mmc-local-standalone.conf"
 cp -f "$HERE/pool/memcache_standalone.py" "$POOL_CFG_DIR/memcache_standalone.py"
 
 echo "已生成:"
 ls -l "$POOL_CFG_DIR"/mmc-*.conf "$POOL_CFG_DIR"/memcache_standalone.py
 echo
-echo "容量口径：standalone 每台 ${POOL_DRAM_GB:-640}GB（默认 640GB，可配）；共 %(n)d 台"
+echo "容量口径：standalone 每台 ${POOL_DRAM_GB:-%(dram_gib)d}GB（默认 %(dram_gib)dGB，可配）；共 %(n)d 台"
 echo "下一步：起 steps/%(meta_step)s，再在每台起 steps/*_pool-standalone-*.sh"
 """ % {"name": "steps/" + ctx["config_step"], "dir": ctx["pool_dir"], "mport": ctx["mport"],
        "cport": ctx["cport"], "metrics": ctx["metrics"], "dram_die": DRAM_PER_DIE_GB,
+       "dram_gib": DRAM_PER_SERVER // GIB,
        "dies": DIES_PER_SERVER, "n": ctx["n_hosts"], "dram": DRAM_PER_SERVER,
        "meta_step": ctx["master_step"]}
     return s
@@ -1127,9 +1150,9 @@ def write_preset_pool(ctx):
         "tier": "L2+L3 (HBM->DRAM->SSD)" if ctx["pool"] == "mooncake" else "L2 (HBM->DRAM)",
         "per_server": {
             "dram_bytes": DRAM_PER_SERVER,
-            "dram_gib": 640,
+            "dram_gib": DRAM_PER_SERVER // GIB,
             "ssd_bytes": SSD_PER_SERVER,
-            "ssd_gib": 800,
+            "ssd_gib": SSD_PER_SERVER // GIB,
             "ssd_enabled": ctx["pool"] == "mooncake",
         },
         "servers": [h["label"] for h in ctx["hosts"]],
@@ -1482,6 +1505,7 @@ def verify(res):
                            or body.startswith("source <(sed 's/\\r$//'")
                            or body.startswith('vllm serve "${MODEL_PATH}"')
                            or body.startswith('exec vllm serve "${MODEL_PATH}"')
+                           or (body.startswith("quay.io/ascend/") and "${MODEL_PATH}" in body)
                            or (body.startswith("docker run") and "--label case=" in body))
                 if not allowed:
                     print("  !! %s: unexpected added line: %r" % (fname, body))
@@ -1492,6 +1516,7 @@ def verify(res):
                            or body.startswith("vllm serve ")
                            or body.startswith("exec vllm serve ")
                            or body.startswith("docker run")
+                           or body.startswith("quay.io/ascend/")
                            or re.match(r"-e\s+VLLM_KV_CACHE_LAYOUT=HND", body))
                 if not allowed:
                     print("  !! %s: unexpected removed line: %r" % (fname, body))
@@ -1531,8 +1556,14 @@ INDEX_HEAD = """# A3 recipes × KV 池（mooncake standalone / memcache standalo
 """
 
 
-def write_index(rows):
-    lines = [INDEX_HEAD.rstrip("\n")]
+def write_index(rows, gen="A3"):
+    head = INDEX_HEAD.replace("A3", gen)
+    head = head.replace("640 GiB", "%d GiB" % (DRAM_PER_SERVER // GIB))
+    head = head.replace("800 GiB", "%d GiB" % (SSD_PER_SERVER // GIB))
+    head = head.replace("687194767360", str(DRAM_PER_SERVER))
+    head = head.replace("858993459200", str(SSD_PER_SERVER))
+    head = head.replace("40 GB/die × 16 die", "40 GB/die × %d die" % DIES_PER_SERVER)
+    lines = [head.rstrip("\n")]
     for model, recipe, n, md, mc in sorted(rows):
         lines.append("| %s | `%s` | %d | %s | %s |" % (
             model, recipe, n,
@@ -1545,7 +1576,7 @@ def write_index(rows):
     lines.append("# 1) 池配置（在任一能写共享目录的节点执行一次）")
     lines.append("bash steps/<NN>_pool-config.sh <MASTER_IP 或 META_IP>")
     lines.append("# 2) 起池：mooncake = master 1 台 + 每台 holder；memcache = meta 1 台 + 每台 standalone")
-    lines.append("# 3) 查池：bash steps/<NN>_pool-check.sh <MASTER_IP>   # 期望 DRAM = 台数 x 640 GiB")
+    lines.append("# 3) 查池：bash steps/<NN>_pool-check.sh <MASTER_IP>   # 期望 DRAM = 台数 x %d GiB" % (DRAM_PER_SERVER // GIB))
     lines.append("# 4) 起 vLLM / router：顺序与基线一致（池先起，引擎后起）")
     lines.append("```")
     lines.append("")
@@ -1557,43 +1588,63 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default=None, help="substring filter on model/recipe")
     ap.add_argument("--pool", default="both", choices=["mooncake", "memcache", "both"])
+    ap.add_argument("--gen", default="A3", choices=["A2", "A3", "A5", "all"])
     a = ap.parse_args()
 
-    recipes = []
-    for model in sorted(os.listdir(SRC_A3)):
-        md = os.path.join(SRC_A3, model)
-        if not os.path.isdir(md):
-            continue
-        for r in sorted(os.listdir(md)):
-            rd = os.path.join(md, r)
-            if not os.path.isdir(rd):
-                continue
-            pre = read_preset(rd) or {}
-            hw = str(pre.get("hardware") or "")
-            # A3 = 910C：既认命名前缀，也认 preset.hardware（如 ascend_910c_core_python）
-            if r.startswith(("ascend_a3", "a3_", "ascend_910c")) or hw == "ascend_910c":
-                recipes.append((model, r))
-
     pools = ["mooncake", "memcache"] if a.pool == "both" else [a.pool]
-    fails = []
-    rows = {}
-    for model, recipe in recipes:
-        if a.only and a.only not in "%s/%s" % (model, recipe):
-            continue
-        for pool in pools:
-            print("== %s/%s_%s" % (model, recipe, pool))
-            res = generate(model, recipe, pool)
-            if not res:
+    gens = ["A2", "A3", "A5"] if a.gen == "all" else [a.gen]
+    all_fails = []
+    for gen in gens:
+        global SRC_A3, DST, DRAM_PER_SERVER, SSD_PER_SERVER, DRAM_PER_DIE_GB, DIES_PER_SERVER
+        cfg = GEN_CFG[gen]
+        DRAM_PER_SERVER = cfg["dram_gib"] * GIB
+        SSD_PER_SERVER = cfg["ssd_gib"] * GIB
+        DRAM_PER_DIE_GB = cfg["die_gb"]
+        DIES_PER_SERVER = cfg["dies"]
+        gen_dir = os.path.join(SRC, gen)
+        gen_mode = os.path.isdir(gen_dir)
+        SRC_A3 = gen_dir if gen_mode else SRC
+        DST = os.path.join(DST_ROOT, gen + "_recipes")
+        recipes = []
+        for model in sorted(os.listdir(SRC_A3)):
+            md = os.path.join(SRC_A3, model)
+            if not os.path.isdir(md):
                 continue
-            if not verify(res):
-                fails.append("%s/%s_%s" % (model, recipe, pool))
-            row = rows.setdefault((model, recipe), [0, None, None])
-            row[0] = res["ctx"]["n_hosts"]
-            row[1 if pool == "mooncake" else 2] = "%s_%s" % (recipe, pool)
-    if not a.only and a.pool == "both":
-        write_index([(m, r, v[0], v[1], v[2]) for (m, r), v in rows.items()])
-    print("\nFAILS:", fails if fails else "none")
-    return 1 if fails else 0
+            for r in sorted(os.listdir(md)):
+                rd = os.path.join(md, r)
+                if not os.path.isdir(rd):
+                    continue
+                pre = read_preset(rd) or {}
+                hw = str(pre.get("hardware") or "")
+                # 代次目录已分类：全部纳入；旧扁平布局仍按 A3 过滤
+                if gen_mode or r.startswith(("ascend_a3", "a3_", "ascend_910c")) or hw == "ascend_910c":
+                    recipes.append((model, r))
+        fails = []
+        rows = {}
+        for model, recipe in recipes:
+            if a.only and a.only not in "%s/%s" % (model, recipe):
+                continue
+            for pool in pools:
+                print("== [%s] %s/%s_%s" % (gen, model, recipe, pool))
+                try:
+                    res = generate(model, recipe, pool)
+                except Exception as e:
+                    print("  !! skip:", e)
+                    fails.append("%s/%s_%s: %s" % (gen, model, recipe, pool, e))
+                    continue
+                if not res:
+                    continue
+                if not verify(res):
+                    fails.append("%s/%s_%s" % (gen, model, recipe, pool))
+                row = rows.setdefault((model, recipe), [0, None, None])
+                row[0] = res["ctx"]["n_hosts"]
+                row[1 if pool == "mooncake" else 2] = "%s_%s" % (recipe, pool)
+        if not a.only and a.pool == "both":
+            write_index([(m, r, v[0], v[1], v[2]) for (m, r), v in rows.items()], gen)
+        print("FAILS[%s]:" % gen, fails if fails else "none")
+        all_fails += fails
+    print("\nFAILS:", all_fails if all_fails else "none")
+    return 1 if all_fails else 0
 
 
 if __name__ == "__main__":

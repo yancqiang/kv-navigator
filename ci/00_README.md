@@ -9,7 +9,7 @@
 |---|---|
 | `01_方法/` | 三层基准链、从测试目录生成 recipe、加池方法、A/B 验证手册 |
 | `02_工具/` | `gen_a3_recipes.py`、`make_accept.py`、`diff_chain.py`、`check_recipe_delta.py`、`match_recipe.py` |
-| `03_候选/` | 候选变体（**不随仓库分发**，由生成器从官方 recipes 生成） |
+| `03_候选/` | 候选变体：`A2_recipes`（48）、`A3_recipes`（50）、`A5_recipes`（78） |
 | `04_验收/A3_recipes_accept/` | **16 个已验证用例**（字节拷贝）+ `_verified/` 记录 |
 
 ## 用例怎么跑
@@ -28,7 +28,7 @@ curl /v1/models → warmup 3 → 1+1
 
 ## 怎么重新生成候选
 
-基础 recipe 在仓库根 `recipes/A3/`（官方脚本原样，25 个）：
+基础 recipe 在仓库根 `recipes/A2|A3|A5/`（官方脚本原样）；生成 A2/A3/A5 候选：
 
 ```bash
 export KVN_RECIPES_SRC=$PWD/recipes
