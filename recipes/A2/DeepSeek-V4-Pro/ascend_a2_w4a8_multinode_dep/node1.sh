@@ -1,0 +1,56 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=512g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e HCCL_BUFFSIZE=512 \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e HCCL_CONNECT_TIMEOUT=7200 \
+  -e ASCEND_CONNECT_TIMEOUT=10000 \
+  -e ASCEND_TRANSFER_TIMEOUT=10000 \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=3600 \
+  -e ACL_OP_INIT_MODE=1 \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e PYTHONHASHSEED=0 \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=10 \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e NCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_IF_IP=$NODE_IP \
+  -e VLLM_HOST_IP=$NODE_IP \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e TP_SOCKET_IFNAME=$IFACE_NAME \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.32.0rc1 \
+  vllm serve Eco-Tech/DeepSeek-V4-Pro-0813-w4a8 \
+  --quantization ascend \
+  --speculative-config '{"num_speculative_tokens":7,"method":"dspark","enforce_eager":true}' \
+  --trust-remote-code \
+  --block-size 128 \
+  --max-model-len 135000 \
+  --gpu-memory-utilization 0.9 \
+  --seed 1024 \
+  --host 0.0.0.0 \
+  --served-model-name dsv4 \
+  --attention_config.indexer_kv_dtype int8 \
+  --model-loader-extra-config '{"enable_multithread_load": true, "num_threads": 128}' \
+  --enable-expert-parallel \
+  --data-parallel-size 4 \
+  --data-parallel-address $HEAD_IP \
+  --data-parallel-start-rank 1 \
+  --data-parallel-size-local 1 \
+  --tensor-parallel-size 8 \
+  --max-num-batched-tokens 4096 \
+  --max-num-seqs 16 \
+  --no-enable-prefix-caching \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --additional-config '{"ascend_compilation_config":{"enable_npugraph_ex":true,"enable_static_kernel":false},"enable_cpu_binding":true,"enable_shared_expert_dp":true,"enable_flashcomm1":true,"multistream_overlap_shared_expert":true}' \
+  --tokenizer-mode deepseek_v4 \
+  --tool-call-parser deepseek_v4 \
+  --enable-auto-tool-choice \
+  --reasoning-parser deepseek_v4
