@@ -1,0 +1,76 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=500g \
+  --env=ASCEND_RT_VISIBLE_DEVICES \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e GLOO_SOCKET_IFNAME="$IFACE_NAME" \
+  -e HCCL_SOCKET_IFNAME="$IFACE_NAME" \
+  -e TP_SOCKET_IFNAME="$IFACE_NAME" \
+  -e VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=30000 \
+  -e HCCL_INTRA_ROCE_ENABLE=1 \
+  -e ASCEND_LOCAL_COMM_RES='{"version":"1.2"}' \
+  -e HCCL_EXEC_TIMEOUT=7200 \
+  -e HCCL_CONNECT_TIMEOUT=7200 \
+  -e VLLM_RPC_TIMEOUT=360000 \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=1200 \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=10 \
+  -e HCCL_BUFFSIZE=2048 \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e CPU_AFFINITY_CONF=1 \
+  -e ACL_OP_INIT_MODE=1 \
+  -e VLLM_HOST_IP="$PREFILL_NODE_1" \
+  -e HCCL_IF_IP="$PREFILL_NODE_1" \
+  -e VLLM_USE_FASTOKENS=1 \
+  -e VLLM_PP_LAYER_PARTITION=20,20,20,18 \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1 \
+  vllm serve Eco-Tech/GLM-5.3-w8a8c8 \
+  --seed 1024 \
+  --served-model-name glm \
+  --trust-remote-code \
+  --quantization ascend \
+  --gpu-memory-utilization 0.92 \
+  --kv-cache-dtype int8 \
+  --attention-config '{"indexer_kv_dtype":"int8"}' \
+  --tokenizer-mode auto \
+  --kv-transfer-config '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_producer","kv_port":"30000","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":1,"pp_size":4,"pp_layer_partition":"20,20,20,18","pcp_size":8,"dcp_size":1},"decode":{"dp_size":16,"tp_size":2,"pp_size":1,"pcp_size":1,"dcp_size":1}},"engine_id":"0"}' \
+  --tensor-parallel-size 1 \
+  --pipeline-parallel-size 4 \
+  --prefill-context-parallel-size 8 \
+  --nnodes 4 \
+  --node-rank 0 \
+  --master-addr $PREFILL_NODE_1 \
+  --distributed-executor-backend mp \
+  --data-parallel-backend mp \
+  --host 0.0.0.0 \
+  --max-model-len 200000 \
+  --enable-expert-parallel \
+  --enable-chunked-prefill \
+  --enable-prefix-caching \
+  --async-scheduling \
+  --safetensors-load-strategy prefetch \
+  --port 8077 \
+  --master-port 29501 \
+  --data-parallel-address $PREFILL_NODE_1 \
+  --data-parallel-rpc-port 12321 \
+  --max-num-seqs 64 \
+  --max-num-batched-tokens 8192 \
+  --api-server-count 1 \
+  --enforce-eager \
+  --enable-eplb \
+  --eplb-config '{"num_redundant_experts":32,"window_size":200,"step_interval":200,"use_async":true,"policy":"stair"}' \
+  --tool-call-parser glm47 \
+  --enable-auto-tool-choice \
+  --reasoning-parser glm47 \
+  --speculative-config '{"method":"deepseek_mtp","num_speculative_tokens":1,"enforce_eager":true}' \
+  --additional-config '{"enable_fused_mc2":2,"eplb_config":{"load_collection_phase":"prefill"}}'

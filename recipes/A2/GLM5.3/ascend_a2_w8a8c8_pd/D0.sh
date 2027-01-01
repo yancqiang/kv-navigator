@@ -1,0 +1,54 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=500g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_BUFFSIZE=1024 \
+  -e HCCL_IF_IP=$DECODE_NODE_1 \
+  -e VLLM_HOST_IP=$DECODE_NODE_1 \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e TP_SOCKET_IFNAME=$IFACE_NAME \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1 \
+  vllm serve Eco-Tech/GLM-5.3-w8a8c8 \
+  --seed 1024 \
+  --served-model-name glm \
+  --trust-remote-code \
+  --quantization ascend \
+  --gpu-memory-utilization 0.92 \
+  --kv-cache-dtype int8 \
+  --attention-config '{"indexer_kv_dtype":"int8"}' \
+  --tokenizer-mode auto \
+  --port 8002 \
+  --kv-transfer-config '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"30100","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":8,"pp_size":4,"pp_layer_partition":"20,20,20,18"},"decode":{"dp_size":16,"tp_size":2,"pp_size":1},"use_ascend_direct":true},"engine_id":"1"}' \
+  --tensor-parallel-size 2 \
+  --data-parallel-size 16 \
+  --data-parallel-size-local 4 \
+  --data-parallel-start-rank 0 \
+  --data-parallel-address $DECODE_NODE_1 \
+  --data-parallel-rpc-port $DECODE_DP_RPC_PORT \
+  --data-parallel-multi-port-external-lb \
+  --enable-expert-parallel \
+  --enable-chunked-prefill \
+  --safetensors-load-strategy prefetch \
+  --enable-prefix-caching \
+  --async-scheduling \
+  --max-model-len 200000 \
+  --max-num-seqs 32 \
+  --max-num-batched-tokens 256 \
+  --compilation-config '{"cudagraph_mode": "FULL_DECODE_ONLY"}' \
+  --additional-config '{"scheduler_config":{"recompute_scheduler_enable":true},"enable_sparse_sfa_c8":true,"enable_sparse_li_c8":true,"enable_shared_expert_dp":true}' \
+  --tool-call-parser glm47 \
+  --enable-auto-tool-choice \
+  --reasoning-parser glm47 \
+  --speculative-config '{"method":"deepseek_mtp","num_speculative_tokens":3,"enforce_eager":true}'

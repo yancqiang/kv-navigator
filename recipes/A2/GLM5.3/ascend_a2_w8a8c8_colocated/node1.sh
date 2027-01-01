@@ -1,0 +1,55 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=500g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e NCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_IF_IP=$NODE_IP \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e TP_SOCKET_IFNAME=$IFACE_NAME \
+  -e VLLM_RPC_TIMEOUT=360000 \
+  -e VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=30000 \
+  -e HCCL_EXEC_TIMEOUT=3600 \
+  -e HCCL_CONNECT_TIMEOUT=120 \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=10 \
+  -e ACL_OP_INIT_MODE=1 \
+  -e CPU_AFFINITY_CONF=1 \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=1200 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1 \
+  vllm serve Eco-Tech/GLM-5.3-w8a8c8 \
+  --seed 1024 \
+  --served-model-name glm \
+  --trust-remote-code \
+  --quantization ascend \
+  --gpu-memory-utilization 0.92 \
+  --kv-cache-dtype int8 \
+  --attention-config '{"indexer_kv_dtype":"int8"}' \
+  --tokenizer-mode auto \
+  --enable-expert-parallel \
+  --data-parallel-size 4 \
+  --data-parallel-address $HEAD_IP \
+  --data-parallel-start-rank 1 \
+  --tensor-parallel-size 8 \
+  --data-parallel-size-local 1 \
+  --data-parallel-rpc-port 12980 \
+  --max-model-len 135000 \
+  --max-num-seqs 128 \
+  --max-num-batched-tokens 8192 \
+  --safetensors-load-strategy prefetch \
+  --enable-prefix-caching \
+  --async-scheduling \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --additional-config '{"scheduler_config":{"enable_balance_scheduling":true},"ascend_compilation_config":{"fuse_muls_add":true},"multistream_overlap_shared_expert":true,"enable_flashcomm1":true}' \
+  --reasoning-parser glm47 \
+  --speculative-config '{"method":"deepseek_mtp","num_speculative_tokens":3,"enforce_eager":true}' \
+  --headless
