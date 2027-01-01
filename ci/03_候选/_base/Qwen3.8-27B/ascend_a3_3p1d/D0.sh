@@ -1,0 +1,40 @@
+docker run --device /dev/davinci14 --device /dev/davinci15 --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=128g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e HCCL_BUFFSIZE=1024 \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e OMP_NUM_THREADS=1 \
+  -e HCCL_IF_IP=127.0.0.1 \
+  -e ASCEND_BUFFER_POOL=0:0 \
+  -e NETWORK_CARD_NAME="$IFACE_NAME" \
+  -e VLLM_KV_CACHE_LAYOUT=HND \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  -e ASCEND_RT_VISIBLE_DEVICES=14,15 \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \
+  vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \
+  --host 0.0.0.0 \
+  --data-parallel-size 1 \
+  --served-model-name qwen3.8 \
+  --max-num-seqs 32 \
+  --max-model-len 262144 \
+  --trust-remote-code \
+  --additional-config '{"enable_cpu_binding":true,"enable_flashcomm1":true,"scheduler_config":{"recompute_scheduler_enable":true}}' \
+  --dtype bfloat16 \
+  --kv-cache-dtype int8 \
+  --speculative-config '{"method":"mtp","num_speculative_tokens":3}' \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --kv-transfer-config '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"58080","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":2},"decode":{"dp_size":1,"tp_size":2}},"kv_buffer_device":"npu","engine_id":"7"}' \
+  --tensor-parallel-size 2 \
+  --no-enable-prefix-caching \
+  --distributed-executor-backend mp \
+  --no-disable-hybrid-kv-cache-manager \
+  --port 8088 \
+  --max-num-batched-tokens 512 \
+  --gpu-memory-utilization 0.90

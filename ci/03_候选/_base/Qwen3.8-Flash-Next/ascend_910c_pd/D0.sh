@@ -1,0 +1,57 @@
+docker run --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \
+  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=128g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=21600 \
+  -e PYTHONHASHSEED=0 \
+  -e VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000 \
+  -e ACL_OP_INIT_MODE=1 \
+  -e ASCEND_ENABLE_USE_FABRIC_MEM=1 \
+  -e PYTORCH_NPU_ALLOC_CONF=pinned_mem_register:True \
+  -e GLOO_SOCKET_IFNAME="$IFACE_NAME" \
+  -e TP_SOCKET_IFNAME="$IFACE_NAME" \
+  -e HCCL_SOCKET_IFNAME="$IFACE_NAME" \
+  -e VLLM_HOST_IP="$DECODE_NODE_1" \
+  -e HCCL_IF_IP="$DECODE_NODE_1" \
+  -e OMP_NUM_THREADS=1 \
+  -e OPENBLAS_NUM_THREADS=1 \
+  -e OMP_PROC_BIND=false \
+  -e HCCL_BUFFSIZE=1024 \
+  -e HCCL_NPU_SOCKET_PORT_RANGE=62500-62599 \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  -e ASCEND_RT_VISIBLE_DEVICES=8,9,10,11,12,13,14,15 \
+  quay.io/ascend/vllm-ascend:nightly-main-a3 \
+  vllm serve Eco-Tech/Qwen3.8-Flash-Next-w4a8c8 \
+  --trust-remote-code \
+  --quantization ascend \
+  --async-scheduling \
+  --engram-config '{"cpu_offload":true,"dp_shared_memory":true}' \
+  --additional-config '{"enable_cpu_binding":true,"enable_shared_expert_dp":true,"enable_flashcomm1":true,"multistream_overlap_shared_expert":true,"ascend_compilation_config":{"fuse_norm_quant":false,"enable_npugraph_ex":true,"enable_static_kernel":false,"enable_super_kernel":false},"scheduler_config":{"recompute_scheduler_enable":true}}' \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --kv-transfer-config '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"33480","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":2,"pp_size":4,"pcp_size":1,"dcp_size":1},"decode":{"dp_size":4,"tp_size":2,"pp_size":1,"pcp_size":1,"dcp_size":1}},"engine_id":"8"}' \
+  --tensor-parallel-size 2 \
+  --data-parallel-size 4 \
+  --data-parallel-size-local 4 \
+  --enable-expert-parallel \
+  --served-model-name qwen38-pool-pd-slo \
+  --generation-config auto \
+  --max-model-len 143360 \
+  --max-num-seqs 32 \
+  --max-num-batched-tokens 8192 \
+  --gpu-memory-utilization 0.9 \
+  --mamba-ssm-cache-dtype bfloat16 \
+  --host $DECODE_NODE_1 \
+  --port 18348 \
+  --data-parallel-address $DECODE_NODE_1 \
+  --data-parallel-rpc-port 19346 \
+  --master-addr $DECODE_NODE_1 \
+  --master-port 29460 \
+  --no-enable-prefix-caching \
+  --speculative-config '{"method":"qwen3_5_mtp","num_speculative_tokens":3,"enforce_eager":false}'

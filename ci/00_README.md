@@ -28,10 +28,10 @@ curl /v1/models → warmup 3 → 1+1
 
 ## 怎么重新生成候选
 
-官方 recipes 语料（`知识库/recipes`）不随仓库分发。把它放到本地后：
+仓库已自包含 25 个 A3 基础 recipe（`ci/03_候选/_base/`，官方脚本原样）：
 
 ```bash
-export KVN_RECIPES_SRC=/path/to/知识库/recipes
+export KVN_RECIPES_SRC=$PWD/ci/03_候选/_base
 export KVN_RECIPES_DST=$PWD/ci/03_候选/A3_recipes
 python ci/02_工具/gen_a3_recipes.py
 python ci/02_工具/make_accept.py
