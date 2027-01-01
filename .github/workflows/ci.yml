@@ -9,6 +9,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # 隐私门禁需要看全历史提交作者
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -20,6 +22,8 @@ jobs:
           $paths | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Install
         run: python -m pip install --upgrade pip PyYAML pytest
+      - name: Privacy gate
+        run: python ci/02_工具/check_privacy.py
       - name: Validate data
         run: python 01_知识库补齐/三库一表/validate.py
       - name: Unit tests
