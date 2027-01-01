@@ -1,0 +1,64 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc --device /dev/ummu --device /dev/uburma \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /etc/hccl_rootinfo.json:/etc/hccl_rootinfo.json:ro \
+  -v /etc/hixlep:/etc/hixlep:ro \
+  -v /usr/local/sbin:/usr/local/sbin:ro \
+  -v /usr/bin/urma_admin:/usr/bin/urma_admin:ro \
+  -v /lib/route.conf:/lib/route.conf:ro \
+  --privileged --net=host --shm-size=1g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e NCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_DFS_CONFIG=task_exception:off,inconsistent_check:off \
+  -e HCCL_IF_IP=$NODE_IP \
+  -e TP_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_ALGO=level0:fullmesh \
+  -e VLLM_RPC_TIMEOUT=3600000 \
+  -e VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=30000 \
+  -e HCCL_EXEC_TIMEOUT=3600 \
+  -e HCCL_CONNECT_TIMEOUT=1800 \
+  -e HCCL_BUFFSIZE=1200 \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=10 \
+  -e VLLM_PP_LAYER_PARTITION=42,36 \
+  -e VLLM_USE_FASTOKENS=1 \
+  -e VLLM_DISABLE_COMPILE_CACHE=1 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a5 \
+  vllm serve Eco-Tech/GLM-5.3-W8A8C8-mxfp8 \
+  --served-model-name glm \
+  --trust-remote-code \
+  --tokenizer-mode auto \
+  --quantization ascend \
+  --kv-cache-dtype fp8 \
+  --attention-config '{"indexer_kv_dtype":"fp8"}' \
+  --gpu-memory-utilization 0.9 \
+  --enable-expert-parallel \
+  --enable-prefix-caching \
+  --max-model-len 135000 \
+  --max-num-batched-tokens 16384 \
+  --tensor-parallel-size 8 \
+  --pipeline-parallel-size 2 \
+  --nnodes 2 \
+  --node-rank 1 \
+  --master-addr $HEAD_IP \
+  --headless \
+  --distributed-executor-backend mp \
+  --master-port 7060 \
+  --max-num-seqs 500 \
+  --enforce-eager \
+  --async-scheduling \
+  --additional-config '{"enable_cpu_binding":true,"enable_flashcomm1":true,"enable_fused_mc2":1}' \
+  --tool-call-parser glm47 \
+  --enable-auto-tool-choice \
+  --reasoning-parser glm47 \
+  --speculative-config '{"method":"deepseek_mtp","num_speculative_tokens":5,"enforce_eager":true}'
