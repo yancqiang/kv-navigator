@@ -1,0 +1,58 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \
+  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --ipc=host \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=36000 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 \
+  -e VLLM_DEEP_GEMM_WARMUP=skip \
+  -e VLLM_USE_FASTOKENS=1 \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e TP_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_IF_IP=$DECODE_NODE_1 \
+  -e HCCL_BUFFSIZE=4096 \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \
+  vllm serve Eco-Tech/DeepSeek-V4.1-Flash-1017-w4a8 \
+  --tokenizer-mode deepseek_v41 \
+  --quantization ascend \
+  --trust-remote-code \
+  --block-size 128 \
+  --max-model-len 1048576 \
+  --safetensors-load-strategy lazy \
+  --seed 1024 \
+  --host 0.0.0.0 \
+  --engram-config '{"cpu_offload":true,"dp_shared_memory":true}' \
+  --served-model-name dsv41 \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --kv-transfer-config '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"30100","kv_connector_extra_config":{"prefill":{"dp_size":16,"tp_size":1,"pp_size":1,"pcp_size":1,"dcp_size":1},"decode":{"dp_size":16,"tp_size":1,"pp_size":1,"pcp_size":1,"dcp_size":1}}}' \
+  --tensor-parallel-size 1 \
+  --data-parallel-size 16 \
+  --data-parallel-size-local 16 \
+  --data-parallel-start-rank 0 \
+  --data-parallel-address $DECODE_NODE_1 \
+  --data-parallel-multi-port-external-lb \
+  --enable-expert-parallel \
+  --port 7100 \
+  --data-parallel-rpc-port 12321 \
+  --max-num-batched-tokens 432 \
+  --max-num-seqs 72 \
+  --gpu-memory-utilization 0.95 \
+  --async-scheduling \
+  --no-enable-prefix-caching \
+  --no-swa-bounded-replay \
+  --tool-call-parser deepseek_v41 \
+  --enable-auto-tool-choice \
+  --reasoning-parser deepseek_v41 \
+  --speculative-config '{"num_speculative_tokens":5,"method":"dspark"}' \
+  --additional-config '{"ascend_compilation_config":{"enable_npugraph_ex":true,"enable_static_kernel":false},"enable_cpu_binding":true,"weight_nz_mode":2,"recompute_scheduler_enable":true,"enable_fused_mc2":3}'
