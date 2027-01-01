@@ -1,0 +1,39 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=512g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e HCCL_BUFFSIZE=1024 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e OMP_NUM_THREADS=10 \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e OMP_PROC_BIND=false \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.32.0rc1 \
+  vllm serve Eco-Tech/DeepSeek-V4-Flash-0731-w8a8 \
+  --trust-remote-code \
+  --quantization ascend \
+  --kv-cache-dtype auto \
+  --max-model-len 800000 \
+  --max-num-batched-tokens 8192 \
+  --max-num-seqs 32 \
+  --gpu-memory-utilization 0.95 \
+  --block-size 128 \
+  --attention_config.indexer_kv_dtype int8 \
+  --no-disable-hybrid-kv-cache-manager \
+  --model-loader-extra-config '{"enable_multithread_load": true, "num_threads": 128}' \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --speculative-config '{"method":"dspark","num_speculative_tokens":7,"enforce_eager":true}' \
+  --enable-expert-parallel \
+  --tensor-parallel-size 8 \
+  --tokenizer-mode deepseek_v4 \
+  --tool-call-parser deepseek_v4 \
+  --enable-auto-tool-choice \
+  --reasoning-parser deepseek_v4 \
+  --reasoning-config '{"reasoning_parser":"deepseek_v4","reasoning_start_str":"","reasoning_end_str":""}'
