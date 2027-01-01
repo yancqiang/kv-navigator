@@ -1,0 +1,56 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \
+  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=1g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e NCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_IF_IP=$NODE_IP \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e TP_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_TRANSFER_TIMEOUT=600 \
+  -e HCCL_EXEC_TIMEOUT=3600 \
+  -e HCCL_CONNECT_TIMEOUT=3600 \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=1 \
+  -e HCCL_BUFFSIZE=400 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \
+  vllm serve Eco-Tech/GLM-5.3-w8a8c8 \
+  --seed 1024 \
+  --served-model-name glm \
+  --trust-remote-code \
+  --quantization ascend \
+  --kv-cache-dtype int8 \
+  --attention-config '{"indexer_kv_dtype":"int8"}' \
+  --tokenizer-mode auto \
+  --enable-expert-parallel \
+  --data-parallel-size 8 \
+  --data-parallel-address $HEAD_IP \
+  --tensor-parallel-size 4 \
+  --data-parallel-size-local 4 \
+  --data-parallel-rpc-port 12980 \
+  --api-server-count 1 \
+  --max-model-len 202752 \
+  --max-num-seqs 6 \
+  --max-num-batched-tokens 4096 \
+  --safetensors-load-strategy prefetch \
+  --gpu-memory-utilization 0.90 \
+  --enable-chunked-prefill \
+  --enable-prefix-caching \
+  --async-scheduling \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --additional-config '{"scheduler_config":{"enable_balance_scheduling":true},"enable_fused_mc2":1,"enable_flashcomm1":true}' \
+  --tool-call-parser glm47 \
+  --enable-auto-tool-choice \
+  --reasoning-parser glm47 \
+  --speculative-config '{"method":"deepseek_mtp","num_speculative_tokens":3,"enforce_eager":true}'
