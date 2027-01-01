@@ -1,0 +1,48 @@
+docker run --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=128g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e HCCL_BUFFSIZE=1024 \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e OMP_NUM_THREADS=1 \
+  -e ASCEND_BUFFER_POOL=0:0 \
+  -e VLLM_ASCEND_ENABLE_FLASHCOMM1=1 \
+  -e VLLM_USE_MODELSCOPE=True \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e TP_SOCKET_IFNAME=$IFACE_NAME \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e ASCEND_RT_VISIBLE_DEVICES=4,5 \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1 \
+  vllm serve Eco-Tech/Qwen3.8-27B-w8a8 \
+  --host 0.0.0.0 \
+  --data-parallel-size 1 \
+  --served-model-name qwen3.8 \
+  --trust-remote-code \
+  --mm-processor-cache-gb 0 \
+  --mm-processor-cache-type shm \
+  --additional-config '{"enable_cpu_binding":true,"recompute_scheduler_enable":true}' \
+  --dtype bfloat16 \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY","cudagraph_capture_sizes":[5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100,105,110,115,120,125,130,135,140,145,150,155,160,180,200]}' \
+  --kv-transfer-config '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"58180","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":2,"pp_size":1},"decode":{"dp_size":1,"tp_size":2,"pp_size":1}},"kv_buffer_device":"npu","engine_id":"100"}' \
+  --tensor-parallel-size 2 \
+  --quantization ascend \
+  --data-parallel-size-local 1 \
+  --enable-prefix-caching \
+  --async-scheduling \
+  --allowed-local-media-path / \
+  --distributed-executor-backend mp \
+  --no-disable-hybrid-kv-cache-manager \
+  --port 18188 \
+  --max-model-len 262144 \
+  --max-num-batched-tokens 512 \
+  --max-num-seqs 12 \
+  --gpu-memory-utilization 0.92 \
+  --reasoning-parser qwen3 \
+  --speculative-config '{"method":"mtp","num_speculative_tokens":4}' \
+  --mm-encoder-tp-mode data
