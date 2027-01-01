@@ -1,0 +1,53 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc --device /dev/ummu --device /dev/uburma \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /etc/hccl_rootinfo.json:/etc/hccl_rootinfo.json:ro \
+  -v /etc/hixlep:/etc/hixlep:ro \
+  -v /usr/local/sbin:/usr/local/sbin:ro \
+  -v /usr/bin/urma_admin:/usr/bin/urma_admin:ro \
+  -v /lib/route.conf:/lib/route.conf:ro \
+  --privileged --net=host --shm-size=500g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000 \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3 \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=4800 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=1 \
+  -e OPENBLAS_NUM_THREADS=1 \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e HCCL_BUFFSIZE=1024 \
+  -e HCCL_NPU_SOCKET_PORT_RANGE=auto \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:nightly-main-a5 \
+  vllm serve Eco-Tech/Qwen3.8-Flash-Next-w4a8c8-mxfp \
+  --host 0.0.0.0 \
+  --port 8087 \
+  --served-model-name qwen38-flash-next-a5 \
+  --trust-remote-code \
+  --quantization ascend \
+  --kv-cache-dtype mxfp8 \
+  --block-size 1792 \
+  --kv-cache-dtype-skip-layers 48 \
+  --mamba-ssm-cache-dtype bfloat16 \
+  --max-model-len 141312 \
+  --max-num-seqs 32 \
+  --max-num-batched-tokens 4096 \
+  --gpu-memory-utilization 0.90 \
+  --enable-prefix-caching \
+  --async-scheduling \
+  --enable-expert-parallel \
+  --engram-config '{"cpu_offload":true,"dp_shared_memory":false}' \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --additional-config '{"enable_cpu_binding":true,"enable_shared_expert_dp":true,"enable_fused_mc2":0,"enable_flashcomm1":true,"multistream_overlap_shared_expert":true,"ascend_compilation_config":{"fuse_norm_quant":false,"enable_npugraph_ex":true,"enable_static_kernel":false,"enable_super_kernel":false}}' \
+  --tensor-parallel-size 4 \
+  --data-parallel-size 1 \
+  --enable-auto-tool-choice \
+  --tool-call-parser qwen3_xml \
+  --reasoning-parser qwen3 \
+  --speculative-config '{"method":"qwen3_5_mtp","num_speculative_tokens":3,"enforce_eager":false}'

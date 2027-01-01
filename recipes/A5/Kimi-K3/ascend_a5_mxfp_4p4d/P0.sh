@@ -1,0 +1,63 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=16g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=1 \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e HCCL_BUFFSIZE=800 \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=7200 \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e VLLM_SSM_CONV_STATE_LAYOUT=DS \
+  -e VLLM_KIMI_K3_SHARD_SP_SHARED_EXPERT=1 \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_OP_EXPANSION_MODE=CCU_SCHED \
+  -e VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=30000 \
+  -e HCCL_IF_IP=$PREFILL_NODE_1 \
+  -e VLLM_HOST_IP=$PREFILL_NODE_1 \
+  -e VLLM_PP_LAYER_PARTITION=24,24,24,21 \
+  -e PYTHONHASHSEED=0 \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.32.0rc1-a5 \
+  vllm serve Eco-Tech/Kimi-K3-w4a8-mxfp-QuaRot \
+  --trust-remote-code \
+  --quantization ascend \
+  --enable-prefix-caching \
+  --mm-encoder-tp-mode data \
+  --limit-mm-per-prompt '{"vision_chunk": 2}' \
+  --kv-transfer-config '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_producer","kv_port":30100,"kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":8,"pp_size":4},"decode":{"dp_size":4,"tp_size":8,"pp_size":1}}}' \
+  --tensor-parallel-size 8 \
+  --pipeline-parallel-size 4 \
+  --enable-expert-parallel \
+  --nnodes 4 \
+  --node-rank 0 \
+  --master-addr $PREFILL_NODE_1 \
+  --host 0.0.0.0 \
+  --port 8000 \
+  --served-model-name kimi-k3 \
+  --seed 1024 \
+  --max-model-len 1048576 \
+  --max-num-seqs 32 \
+  --tokenizer-mode kimi_k3 \
+  --mm-processor-cache-gb 1 \
+  --skip-mm-profiling \
+  --data-parallel-size 1 \
+  --distributed-executor-backend mp \
+  --master-port 41000 \
+  --enforce-eager \
+  --max-num-batched-tokens 16384 \
+  --gpu-memory-utilization 0.80 \
+  --additional-config '{"enable_flashcomm1":true,"multistream_overlap_shared_expert":false,"enable_fused_mc2":2,"enable_shared_expert_dp":true}' \
+  --enable-auto-tool-choice \
+  --tool-call-parser kimi_k3 \
+  --reasoning-parser kimi_k3 \
+  --speculative-config '{"method":"dspark","model":"Inferact/Kimi-K3-DSpark-Block5","num_speculative_tokens":7,"draft_sample_method":"greedy","enforce_eager":true,"draft_tensor_parallel_size":8}'

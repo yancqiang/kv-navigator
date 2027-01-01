@@ -1,0 +1,52 @@
+docker run --device /dev/davinci3 --device /dev/davinci_manager --device /dev/hisi_hdc --device /dev/ummu \
+  --device /dev/uburma \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /etc/hccl_rootinfo.json:/etc/hccl_rootinfo.json:ro \
+  -v /etc/hixlep:/etc/hixlep:ro \
+  -v /usr/local/sbin:/usr/local/sbin:ro \
+  -v /usr/bin/urma_admin:/usr/bin/urma_admin:ro \
+  -v /lib/route.conf:/lib/route.conf:ro \
+  --privileged --net=host --shm-size=500g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e OMP_NUM_THREADS=1 \
+  -e OPENBLAS_NUM_THREADS=1 \
+  -e VLLM_KV_CACHE_LAYOUT=BLHNC \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e ASCEND_LOCAL_COMM_RES='{"version":"1.3"}' \
+  -e HCCL_IF_IP="$DECODE_NODE_1" \
+  -e VLLM_HOST_IP="$DECODE_NODE_1" \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=4800 \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  -e ASCEND_RT_VISIBLE_DEVICES=3 \
+  quay.io/ascend/vllm-ascend:nightly-main-a5 \
+  vllm serve Eco-Tech/Qwen4-35B-A3B-w4a8c8-mxfp \
+  --trust-remote-code \
+  --tokenizer-mode qwen4 \
+  --quantization ascend \
+  --kv-cache-dtype mxfp8 \
+  --dtype bfloat16 \
+  --mamba-ssm-cache-dtype bfloat16 \
+  --engram-config '{"cpu_offload":true}' \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --kv-transfer-config '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"32100","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":1,"pp_size":1,"pcp_size":1,"dcp_size":1},"decode":{"dp_size":1,"tp_size":1,"pp_size":1,"pcp_size":1,"dcp_size":1}},"kv_buffer_device":"npu","engine_id":"3"}' \
+  --tensor-parallel-size 1 \
+  --served-model-name Qwen4-35B-A3B-W4A8C8-PLE-MXFP8 \
+  --max-model-len 143360 \
+  --max-num-seqs 128 \
+  --max-num-batched-tokens 8192 \
+  --host $DECODE_NODE_1 \
+  --port 8112 \
+  --master-port 29613 \
+  --gpu-memory-utilization 0.85 \
+  --enable-prefix-caching \
+  --enable-auto-tool-choice \
+  --tool-call-parser qwen4 \
+  --reasoning-parser qwen4 \
+  --speculative-config '{"method":"mtp","num_speculative_tokens":2}' \
+  --override-generation-config '{"max_new_tokens":133120}' \
+  --additional-config '{"ascend_compilation_config":{"enable_npugraph_ex":true,"enable_static_kernel":false,"enable_super_kernel":false}}'

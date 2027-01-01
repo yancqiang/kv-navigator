@@ -1,0 +1,47 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc --device /dev/ummu --device /dev/uburma \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /etc/hccl_rootinfo.json:/etc/hccl_rootinfo.json:ro \
+  -v /etc/hixlep:/etc/hixlep:ro \
+  -v /usr/local/sbin:/usr/local/sbin:ro \
+  -v /usr/bin/urma_admin:/usr/bin/urma_admin:ro \
+  -v /lib/route.conf:/lib/route.conf:ro \
+  --privileged --net=host --shm-size=500g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e OMP_NUM_THREADS=1 \
+  -e OPENBLAS_NUM_THREADS=1 \
+  -e VLLM_KV_CACHE_LAYOUT=BLHNC \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e ASCEND_RT_VISIBLE_DEVICES=2 \
+  -e VLLM_HOST_IP=$LOCAL_SERVICE_IP \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=2400 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:nightly-main-a5 \
+  vllm serve Eco-Tech/Qwen4-35B-A3B-w4a8c8-mxfp \
+  --trust-remote-code \
+  --enable-prefix-caching \
+  --tokenizer-mode qwen4 \
+  --quantization ascend \
+  --kv-cache-dtype mxfp8 \
+  --dtype bfloat16 \
+  --mamba-ssm-cache-dtype bfloat16 \
+  --engram-config '{"cpu_offload":true}' \
+  --tensor-parallel-size 1 \
+  --host 0.0.0.0 \
+  --port 8062 \
+  --master-port 29762 \
+  --served-model-name Qwen4-35B-A3B-W4A8C8-PLE-MXFP8 \
+  --max-model-len 131072 \
+  --max-num-seqs 8 \
+  --max-num-batched-tokens 8192 \
+  --gpu-memory-utilization 0.85 \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --enable-auto-tool-choice \
+  --tool-call-parser qwen4 \
+  --reasoning-parser qwen4 \
+  --speculative-config '{"method":"mtp","num_speculative_tokens":3}'

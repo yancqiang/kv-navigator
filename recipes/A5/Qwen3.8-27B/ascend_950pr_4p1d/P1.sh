@@ -1,0 +1,44 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=1g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e HCCL_BUFFSIZE=1024 \
+  -e ASCEND_RT_VISIBLE_DEVICES \
+  -e OMP_NUM_THREADS=1 \
+  -e HCCL_IF_IP=127.0.0.1 \
+  -e ASCEND_BUFFER_POOL=0:0 \
+  -e NETWORK_CARD_NAME="$IFACE_NAME" \
+  -e ASCEND_LOCAL_COMM_RES='{"version":"1.3"}' \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e HCCL_OP_EXPANSION_MODE=AI_CPU \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a5 \
+  vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8-mxfp8 \
+  --host 0.0.0.0 \
+  --data-parallel-size 1 \
+  --served-model-name qwen3.8 \
+  --max-num-seqs 32 \
+  --max-model-len 262144 \
+  --max-num-batched-tokens 16384 \
+  --trust-remote-code \
+  --mm-processor-cache-type shm \
+  --additional-config '{"enable_cpu_binding":true,"enable_flashcomm1":true}' \
+  --kv-cache-dtype mxfp8 \
+  --speculative-config '{"method":"mtp","num_speculative_tokens":3}' \
+  --kv-transfer-config '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_producer","kv_port":"58020","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":1},"decode":{"dp_size":1,"tp_size":1}},"kv_buffer_device":"npu","engine_id":"4"}' \
+  --tensor-parallel-size 1 \
+  --gpu-memory-utilization 0.90 \
+  --async-scheduling \
+  --mm-processor-cache-gb 3 \
+  --distributed-executor-backend mp \
+  --no-disable-hybrid-kv-cache-manager \
+  --enforce-eager \
+  --mm-encoder-tp-mode data \
+  --port 9092
