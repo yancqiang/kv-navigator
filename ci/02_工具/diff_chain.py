@@ -492,6 +492,8 @@ def main(argv=None):
         cwd = Path.cwd()
         recipes = cwd / "03_候选" / "A3_recipes"
         if not recipes.is_dir():
+            recipes = cwd / "ci" / "03_候选" / "A3_recipes"
+        if not recipes.is_dir():
             recipes = cwd / "A3_recipes"
         if not recipes.is_dir():
             recipes = cwd.parent / "03_候选" / "A3_recipes"

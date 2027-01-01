@@ -34,6 +34,7 @@
 | DeepSeek-V4.1-Flash | `ascend_a3_memcache_pool` | 2 | `ascend_a3_memcache_pool_mooncake` | `ascend_a3_memcache_pool_memcache` |
 | DeepSeek-V4.1-Flash | `ascend_a3_w4a8_colocated` | 1 | `ascend_a3_w4a8_colocated_mooncake` | `ascend_a3_w4a8_colocated_memcache` |
 | DeepSeek-V4.1-Flash | `ascend_a3_w4a8_pd` | 2 | `ascend_a3_w4a8_pd_mooncake` | `ascend_a3_w4a8_pd_memcache` |
+| DeepSeek-V4.1-Flash | `ascend_a3_w4a8_pd__dp16` | 2 | `ascend_a3_w4a8_pd__dp16_mooncake` | `ascend_a3_w4a8_pd__dp16_memcache` |
 | GLM-5.3-Flash | `ascend_910c_core_python` | 1 | `ascend_910c_core_python_mooncake` | `ascend_910c_core_python_memcache` |
 | GLM-5.3-Flash | `ascend_a3_w8a8_memcache_pd` | 2 | `ascend_a3_w8a8_memcache_pd_mooncake` | `ascend_a3_w8a8_memcache_pd_memcache` |
 | GLM-5.3-Flash | `ascend_a3_w8a8_pd` | 2 | `ascend_a3_w8a8_pd_mooncake` | `ascend_a3_w8a8_pd_memcache` |
@@ -42,8 +43,11 @@
 | GLM5.3 | `ascend_a3_w8a8c8_colocated` | 2 | `ascend_a3_w8a8c8_colocated_mooncake` | `ascend_a3_w8a8c8_colocated_memcache` |
 | GLM5.3 | `ascend_a3_w8a8c8_memcache` | 4 | `ascend_a3_w8a8c8_memcache_mooncake` | `ascend_a3_w8a8c8_memcache_memcache` |
 | GLM5.3 | `ascend_a3_w8a8c8_pd` | 4 | `ascend_a3_w8a8c8_pd_mooncake` | `ascend_a3_w8a8c8_pd_memcache` |
+| GLM5.3 | `ascend_a3_w8a8c8_pd__input_4k` | 4 | `ascend_a3_w8a8c8_pd__input_4k_mooncake` | `ascend_a3_w8a8c8_pd__input_4k_memcache` |
+| GLM5.3 | `ascend_a3_w8a8c8_pd__long_context` | 4 | `ascend_a3_w8a8c8_pd__long_context_mooncake` | `ascend_a3_w8a8c8_pd__long_context_memcache` |
 | GLM5.3 | `ascend_a3_w8a8c8_single` | 1 | `ascend_a3_w8a8c8_single_mooncake` | `ascend_a3_w8a8c8_single_memcache` |
 | Kimi-K3.1-Pro | `ascend_a3_w4a8_8p8d` | 16 | `ascend_a3_w4a8_8p8d_mooncake` | `ascend_a3_w4a8_8p8d_memcache` |
+| Kimi-K3.1-Pro | `ascend_a3_w4a8_8p8d__basic` | 12 | `ascend_a3_w4a8_8p8d__basic_mooncake` | `ascend_a3_w4a8_8p8d__basic_memcache` |
 | Kimi-K3.1-Pro | `ascend_a3_w4a8_memcache` | 12 | `ascend_a3_w4a8_memcache_mooncake` | `ascend_a3_w4a8_memcache_memcache` |
 | Qwen3.8-27B | `ascend_910c_python` | 1 | `ascend_910c_python_mooncake` | `ascend_910c_python_memcache` |
 | Qwen3.8-27B | `ascend_a3_3p1d` | 4 | `ascend_a3_3p1d_mooncake` | `ascend_a3_3p1d_memcache` |
