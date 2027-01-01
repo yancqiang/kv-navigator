@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _ROOT = os.path.dirname(os.path.dirname(_HERE))
@@ -51,11 +52,11 @@ if os.path.basename(DST_ROOT).endswith("_recipes"):
 DST = os.path.join(DST_ROOT, "A3_recipes")
 
 GIB = 1024 ** 3
-# 每代默认池容量（GiB/台）；A2 按 8 die、A3/A5 按 16 die
+# 每代默认池容量（GiB/台）：A2/A5 按 8 die × 40 GB = 320 GiB，A3 按 16 die × 40 GB = 640 GiB
 GEN_CFG = {
     "A2": {"dram_gib": 320, "ssd_gib": 800, "die_gb": 40, "dies": 8},
     "A3": {"dram_gib": 640, "ssd_gib": 800, "die_gb": 40, "dies": 16},
-    "A5": {"dram_gib": 640, "ssd_gib": 800, "die_gb": 40, "dies": 16},
+    "A5": {"dram_gib": 320, "ssd_gib": 800, "die_gb": 40, "dies": 8},
 }
 DRAM_PER_SERVER = 640 * GIB          # 687194767360
 SSD_PER_SERVER = 800 * GIB           # 858993459200
@@ -87,7 +88,7 @@ def rel(p):
 
 
 def discover(model, recipe):
-    d = os.path.join(SRC_A3, model, recipe)
+    d = src_of(model, recipe)
     files = sorted(f for f in os.listdir(d) if f.endswith(".sh") and ENGINE_RE.match(f))
     hosts = []
     for f in files:
@@ -114,6 +115,76 @@ def read_preset(d):
         return json.loads(read(p))
     except Exception:
         return None
+
+
+# point 副本（一个 point 一份 recipe）只有 preset.json，没有引擎脚本：
+# 先从 preset.points.<default_point> 渲染出脚本，再走同一套加池流程。
+SRC_POINT = {}
+
+
+def src_of(model, recipe):
+    return SRC_POINT.get((model, recipe)) or os.path.join(SRC_A3, model, recipe)
+
+
+def _q(tok):
+    if tok and re.fullmatch(r"[A-Za-z0-9_@%+=:,./${}\[\]~-]+", tok):
+        return tok
+    return "'" + tok.replace("'", "'\"'\"'") + "'"
+
+
+def render_instance_script(inst, image):
+    """把一个实例渲染成官方配方风格的 bash 脚本（docker run + vllm serve）。"""
+    docker = list(inst.docker_argv)
+    argv = list(inst.argv)
+    if argv and len(docker) >= len(argv) and docker[-len(argv):] == argv:
+        docker = docker[:len(docker) - len(argv)]
+    if image in docker:          # 有的 preset 把镜像也算进 docker_argv
+        k = docker.index(image)
+        docker = docker[:k] + docker[k + 1:]
+    out = [" ".join(_q(t) for t in docker) + " \\", "  " + _q(image) + " \\"]
+    if len(argv) >= 3:
+        out.append("  %s %s %s \\" % tuple(_q(t) for t in argv[:3]))
+        rest = argv[3:]
+    else:
+        rest = argv
+    items = []
+    i = 0
+    while i < len(rest):
+        t = rest[i]
+        if t.startswith("--") and i + 1 < len(rest) and not rest[i + 1].startswith("--"):
+            items.append((t, rest[i + 1]))
+            i += 2
+        else:
+            items.append((t, None))
+            i += 1
+    for k, (flag, val) in enumerate(items):
+        line = "  " + _q(flag) + ("" if val is None else " " + _q(val))
+        out.append(line + (" \\" if k < len(items) - 1 else ""))
+    return "\n".join(out) + "\n"
+
+
+def render_point_scripts(model, recipe):
+    d = os.path.join(SRC_A3, model, recipe)
+    pre = read_preset(d) or {}
+    if not pre.get("points"):
+        return None
+    if _ROOT not in sys.path:
+        sys.path.insert(0, _ROOT)
+    from kv_navigator.recipe_io import load_recipe
+    rec = load_recipe(d)
+    tmp = tempfile.mkdtemp(prefix="kvn_point_")
+    shutil.copy2(os.path.join(d, "preset.json"), os.path.join(tmp, "preset.json"))
+    for inst in rec.instances:
+        name = inst.name
+        if len(rec.instances) == 1 and name == "node0":
+            name = "single_node"
+        write(os.path.join(tmp, name + ".sh"), render_instance_script(inst, rec.image))
+    if rec.router is not None:
+        env = "".join('export %s="%s"\n' % (k, str(v).replace('"', '\\"'))
+                      for k, v in (rec.router.env or {}).items())
+        write(os.path.join(tmp, "router.sh"),
+              "#!/bin/bash\n" + env + " ".join(_q(x) for x in rec.router.argv) + "\n")
+    return tmp
 
 
 def engine_ports(d, hosts):
@@ -1260,7 +1331,7 @@ def copy_base(src, dst, pool, skip_mmc):
 
 
 def generate(model, recipe, pool, verify_only=False):
-    src = os.path.join(SRC_A3, model, recipe)
+    src = src_of(model, recipe)
     name = "%s_%s" % (recipe, pool)
     dst = os.path.join(DST, model, name)
     hosts = discover(model, recipe)
@@ -1619,6 +1690,14 @@ def main():
                 # 代次目录已分类：全部纳入；旧扁平布局仍按 A3 过滤
                 if gen_mode or r.startswith(("ascend_a3", "a3_", "ascend_910c")) or hw == "ascend_910c":
                     recipes.append((model, r))
+        # point 副本只有 preset.json：先渲染引擎脚本，再走同一套加池流程
+        SRC_POINT.clear()
+        for model, recipe in recipes:
+            rd = os.path.join(SRC_A3, model, recipe)
+            if not any(f.endswith(".sh") and ENGINE_RE.match(f) for f in os.listdir(rd)):
+                tmp = render_point_scripts(model, recipe)
+                if tmp:
+                    SRC_POINT[(model, recipe)] = tmp
         fails = []
         rows = {}
         for model, recipe in recipes:

@@ -213,8 +213,10 @@ def build_catalog() -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--no-copy", action="store_true",
+                    help="只重建 catalog，不从知识库覆盖 preset（保留 fetch 下来的上游内容）")
     args = ap.parse_args(argv)
-    if not args.check:
+    if not args.check and not args.no_copy:
         n = _copytree()
         print("copied presets:", n)
     doc = build_catalog()
