@@ -177,8 +177,14 @@ def main():
     print("test scripts:", [n for n, _ in tests])
 
     candidates = []
+    # 支持两种布局：recipes/<模型>/<recipe>/ 与 recipes/<A2|A3|A5>/<模型>/<recipe>/
     for model_dir in sorted(p for p in recipes_dir.iterdir() if p.is_dir()):
-        for recipe_dir in sorted(p for p in model_dir.iterdir() if p.is_dir()):
+        if model_dir.name in ("A2", "A3", "A5"):
+            pairs = [(m.name, r) for m in sorted(p for p in model_dir.iterdir() if p.is_dir())
+                     for r in sorted(p for p in m.iterdir() if p.is_dir())]
+        else:
+            pairs = [(model_dir.name, r) for r in sorted(p for p in model_dir.iterdir() if p.is_dir())]
+        for model_name, recipe_dir in pairs:
             cmds = recipe_commands(recipe_dir)
             if not cmds:
                 continue
@@ -187,7 +193,7 @@ def main():
                 best = min(diff_count(t, r) for r in cmds)
                 total += best
                 details.append(best)
-            candidates.append((total, model_dir.name, recipe_dir.name, details))
+            candidates.append((total, model_name, recipe_dir.name, details))
 
     if not candidates:
         print("no recipe command found (no *.sh with vllm serve, no preset.json argv)",
