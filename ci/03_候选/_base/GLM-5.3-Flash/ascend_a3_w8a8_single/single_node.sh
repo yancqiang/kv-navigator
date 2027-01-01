@@ -1,0 +1,40 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \
+  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=100g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=3600 \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e HCCL_BUFFSIZE=1024 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \
+  vllm serve Eco-Tech/GLM-5.3-Flash-w8a8 \
+  --seed 1024 \
+  --served-model-name glm \
+  --safetensors-load-strategy prefetch \
+  --trust-remote-code \
+  --quantization ascend \
+  --enable-expert-parallel \
+  --tensor-parallel-size 16 \
+  --host 0.0.0.0 \
+  --port 8000 \
+  --max-model-len 1048576 \
+  --data-parallel-size 1 \
+  --max-num-seqs 32 \
+  --max-num-batched-tokens 8192 \
+  --kv-cache-dtype int8 \
+  --mamba-ssm-cache-dtype bfloat16 \
+  --limit-mm-per-prompt '{"image":1,"video":0}' \
+  --gpu-memory-utilization 0.92 \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --additional-config '{"multistream_overlap_shared_expert":true}' \
+  --api-server-count 1 \
+  --speculative-config '{"method":"deepseek_mtp","num_speculative_tokens":5,"enforce_eager":false}'
