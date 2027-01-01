@@ -62,13 +62,14 @@ python tools/e2e_regression.py
 |---|---|
 | `kv_navigator/` | 内核包：契约、三库一表加载、方案推导、部署/环境检查/验收生成、UI、CLI |
 | `kv_navigator/data/` | `pool_policy.json`、`param_meta.json`、`model_facts.json` |
-| `recipes/` | 88 条 recipe preset + `catalog.yaml` |
+| `recipes/` | 88 条 recipe preset，按代次分 `A2/`、`A3/`、`A5/` 三个目录 + `catalog.yaml` |
 | `01_知识库补齐/三库一表/` | 规则库、场景表、硬件表、变量映射等机器可读数据 |
 | `01_知识库补齐/版本矩阵/` | 引擎 / KV 池化 / CANN 参数×版本矩阵 |
 | `examples/` | 输入样例（IP 均为文档示例地址） |
 | `docs/` | 刷新后的项目文档（建议从这里开始） |
 | `samples/` | 外部验收样例的放置说明；样例日志不随仓库分发 |
-| `tools/` | `e2e_regression.py`、`build_portable.py` 等辅助工具 |
+| `tools/` | `e2e_regression.py`、`build_portable.py`、`recipes_sync.py`（recipes 抓取/代次校验）等辅助工具 |
+| `skills/` | 随工具交付的 agent skill（`vllm-recipes-fetch`：抓 recipes + 代次校验），安装方式见 `skills/README.md` |
 
 详细文档见 [`docs/00_文档索引.md`](docs/00_文档索引.md)。
 

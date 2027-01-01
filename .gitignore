@@ -33,3 +33,6 @@ samples/*
 Thumbs.db
 .idea/
 .vscode/
+
+# local agent config（skill 正文随仓库交付在 skills/，这里只是本机设置）
+.cac/settings.local.json

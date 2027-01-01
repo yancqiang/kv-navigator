@@ -16,10 +16,34 @@ import shutil
 import sys
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-# 本地默认：.../工程交付件测试建议/知识库/recipes；仓库/其它位置用环境变量覆盖
-SRC = os.environ.get("KVN_RECIPES_SRC",
-                     os.path.join(os.path.dirname(os.path.dirname(_HERE)), "..", "知识库", "recipes"))
-SRC = os.path.abspath(SRC)
+_ROOT = os.path.dirname(os.path.dirname(_HERE))
+
+
+def _walk_dirs(root):
+    for dirpath, _, _ in os.walk(root):
+        yield dirpath
+
+
+def _pick_src(root):
+    """优先仓库 recipes（含完整脚本）；兼容本地 知识库/recipes。"""
+    cands = [
+        os.path.join(root, "recipes"),
+        os.path.join(os.path.dirname(root), "github代码仓", "recipes"),
+        os.path.join(os.path.dirname(root), "知识库", "recipes"),
+    ]
+    for p in cands:
+        if os.path.isdir(p) and any(
+            os.path.exists(os.path.join(d, "preset.json"))
+            and any(f.endswith(".sh") for f in os.listdir(d))
+            for d in _walk_dirs(p)
+        ):
+            return p
+    return cands[0]
+
+
+SRC = os.path.abspath(os.environ.get("KVN_RECIPES_SRC") or _pick_src(_ROOT))
+# 官方 recipes 按代次分目录：recipes/A3/<model>/<recipe>；没有 A3 子目录时用根目录
+SRC_A3 = os.path.join(SRC, "A3") if os.path.isdir(os.path.join(SRC, "A3")) else SRC
 DST = os.environ.get("KVN_RECIPES_DST",
                      os.path.join(os.path.dirname(_HERE), "03_候选", "A3_recipes"))
 DST = os.path.abspath(DST)
@@ -51,11 +75,11 @@ def write(p, s):
 
 
 def rel(p):
-    return os.path.relpath(p, SRC).replace("\\", "/")
+    return os.path.relpath(p, SRC_A3).replace("\\", "/")
 
 
 def discover(model, recipe):
-    d = os.path.join(SRC, model, recipe)
+    d = os.path.join(SRC_A3, model, recipe)
     files = sorted(f for f in os.listdir(d) if f.endswith(".sh") and ENGINE_RE.match(f))
     hosts = []
     for f in files:
@@ -1213,7 +1237,7 @@ def copy_base(src, dst, pool, skip_mmc):
 
 
 def generate(model, recipe, pool, verify_only=False):
-    src = os.path.join(SRC, model, recipe)
+    src = os.path.join(SRC_A3, model, recipe)
     name = "%s_%s" % (recipe, pool)
     dst = os.path.join(DST, model, name)
     hosts = discover(model, recipe)
@@ -1477,9 +1501,9 @@ def verify(res):
 
 INDEX_HEAD = """# A3 recipes × KV 池（mooncake standalone / memcache standalone）
 
-> 由 `知识库/recipes` 的 A3 配方派生：**vLLM 普通参数一字不改**，只加 KV 池底座与启动形态。
+> 由仓库 `recipes/A3` 的官方配方派生：**vLLM 普通参数一字不改**，只加 KV 池底座与启动形态。
 > 生成器：`02_工具/gen_a3_recipes.py`（可重跑，确定性）；对拍：`02_工具/diff_chain.py`（FAIL=0 才算通过）。
-> 三层基准链：`知识库/recipes`（唯一格式基准）→ `A3_recipes`（候选）→ `A3_recipes_accept`（字节拷贝 + 验证记录）。
+> 三层基准链：`recipes/A3`（唯一格式基准）→ `A3_recipes`（候选）→ `A3_recipes_accept`（字节拷贝 + 验证记录）。
 
 ## 口径（统一）
 
@@ -1536,8 +1560,8 @@ def main():
     a = ap.parse_args()
 
     recipes = []
-    for model in sorted(os.listdir(SRC)):
-        md = os.path.join(SRC, model)
+    for model in sorted(os.listdir(SRC_A3)):
+        md = os.path.join(SRC_A3, model)
         if not os.path.isdir(md):
             continue
         for r in sorted(os.listdir(md)):

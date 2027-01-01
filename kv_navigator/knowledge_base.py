@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional
 import yaml
 
 from . import contract
+from .generation import GEN_DIRS
 from .recipe_io import Recipe, load_recipe
 
 def _data_home() -> Path:
@@ -82,14 +83,28 @@ def norm_model_core(model: str) -> str:
 
 
 def iter_recipe_dirs(root: Path = RECIPES_ROOT):
+    """recipes 根下的 recipe 目录。
+
+    代次分层是交付口径：`recipes/<A2|A3|A5>/<模型>/<recipe>/preset.json`；
+    兼容旧的扁平布局 `recipes/<模型>/<recipe>/preset.json`（未迁移的副本）。
+    recipe_id 始终是 `<模型>/<recipe>`，不含代次层。
+    产出顺序与布局无关（按 模型、recipe 排序），代次分层不改变既有加载顺序。
+    """
     if not root.is_dir():
         return
-    for model_dir in sorted(p for p in root.iterdir() if p.is_dir()):
+    found: List[Path] = []
+    for model_dir in (p for p in root.iterdir() if p.is_dir()):
+        if model_dir.name in GEN_DIRS:
+            for gen_model_dir in (p for p in model_dir.iterdir() if p.is_dir()):
+                if gen_model_dir.name.startswith(("官方", "基于", "_")):
+                    continue
+                found += [d for d in gen_model_dir.iterdir() if (d / "preset.json").is_file()]
+            continue
         if model_dir.name.startswith(("官方", "基于", "_")):
             continue
-        for recipe_dir in sorted(p for p in model_dir.iterdir() if p.is_dir()):
-            if (recipe_dir / "preset.json").is_file():
-                yield recipe_dir
+        found += [d for d in model_dir.iterdir() if (d / "preset.json").is_file()]
+    for recipe_dir in sorted(found, key=lambda p: (p.parent.name, p.name)):
+        yield recipe_dir
 
 
 _RECIPES: Dict[str, List[Recipe]] = {}

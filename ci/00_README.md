@@ -28,10 +28,10 @@ curl /v1/models → warmup 3 → 1+1
 
 ## 怎么重新生成候选
 
-仓库已自包含 25 个 A3 基础 recipe（`ci/03_候选/_base/`，官方脚本原样）：
+基础 recipe 在仓库根 `recipes/A3/`（官方脚本原样，25 个）：
 
 ```bash
-export KVN_RECIPES_SRC=$PWD/ci/03_候选/_base
+export KVN_RECIPES_SRC=$PWD/recipes
 export KVN_RECIPES_DST=$PWD/ci/03_候选/A3_recipes
 python ci/02_工具/gen_a3_recipes.py
 python ci/02_工具/make_accept.py

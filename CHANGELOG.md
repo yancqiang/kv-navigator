@@ -1,5 +1,17 @@
 # 变更记录
 
+## 2027-01-01 · recipes 按代次分目录
+
+- `recipes/` 由 `<模型>/<recipe>` 改为 `<代次>/<模型>/<recipe>`（A2 / A3 / A5），88 条全部归位：
+  A2 24 条、A3 25 条、A5 39 条。`recipe_id` 仍是 `<模型>/<recipe>`，下游调用方无需改 ID。
+- 新增 `kv_navigator/generation.py`：代次判定（hardware / 镜像 tag / 目录名）与一致性校验。
+  拦截两类事故：代次放错目录（`GEN-DIR-MISMATCH`）、A2/A3 出现 FP8/MXFP 低精度（`PRECISION-A5-ONLY`）。
+- 新增 `tools/recipes_sync.py`：`check`（离线校验）、`fetch`（从 recipes.vllm.ai 按代次落盘）、`migrate`（扁平布局归位）。
+- 版本矩阵 `recipes/...` 证据路径同步加上代次层；`recipe_var_map.yaml` 的 `source.path` 更新为 `<代次>/<模型>/<recipe>`。
+- 文档：`docs/04`、`docs/09`、`README.md` 更新目录口径；`recipes/README.md` 说明禁止跨代次混放。
+- 新增 `skills/vllm-recipes-fetch/`：随工具交付的 agent skill（抓取 + 代次校验流程、校验码表、排错红线），
+  与 `tools/recipes_sync.py`、`kv_navigator/generation.py` 配套；安装方式见 `skills/README.md`。
+
 ## 2026-12-31 · 初始公开仓库整理
 
 - 从内部交付件整理出第一个公开版本 1.0 的可独立运行源码仓库：

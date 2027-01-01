@@ -1,8 +1,8 @@
 # A3 recipes × KV 池（mooncake standalone / memcache standalone）
 
-> 由 `知识库/recipes` 的 A3 配方派生：**vLLM 普通参数一字不改**，只加 KV 池底座与启动形态。
+> 由仓库 `recipes/A3` 的官方配方派生：**vLLM 普通参数一字不改**，只加 KV 池底座与启动形态。
 > 生成器：`02_工具/gen_a3_recipes.py`（可重跑，确定性）；对拍：`02_工具/diff_chain.py`（FAIL=0 才算通过）。
-> 三层基准链：`知识库/recipes`（唯一格式基准）→ `A3_recipes`（候选）→ `A3_recipes_accept`（字节拷贝 + 验证记录）。
+> 三层基准链：`recipes/A3`（唯一格式基准）→ `A3_recipes`（候选）→ `A3_recipes_accept`（字节拷贝 + 验证记录）。
 
 ## 口径（统一）
 

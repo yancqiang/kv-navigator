@@ -11,7 +11,7 @@
 不要凭感觉选。用 vLLM 参数做指纹：
 
 1. 取被测脚本 `P*.sh` / `D*.sh`，抽出 `vllm serve` 后面的 flag/值。
-2. 在 `知识库/recipes/<模型>/` 下逐个 recipe 比对，**flag 集合与取值完全一致**的那个就是基线。
+2. 在 `recipes/A3/<模型>/` 下逐个 recipe 比对，**flag 集合与取值完全一致**的那个就是基线。
 3. 只看拓扑容易选错（例如 GLM 的 memcache 版和 PD 版拓扑相同，但 `--kv-transfer-config` 不同）。
 
 判据：`check_recipe_delta.py` 的 `flag-diffs=0`。
@@ -89,7 +89,7 @@
 
 ```bash
 python tools/check_recipe_delta.py \
-  --base 知识库/recipes/<模型>/<基线recipe> \
+  --base recipes/A3/<模型>/<基线recipe> \
   --new  KV_NAVIGATOR\ V5.0/人工验收/<新recipe>
 ```
 

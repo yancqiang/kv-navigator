@@ -53,7 +53,7 @@ python tools/match_recipe.py \
 > 匹配依据是 **vLLM flag 指纹**（flag 名 + 取值，变量/IP/路径归一化），不是拓扑/端口。只看拓扑会选错（例如 GLM 的 memcache 版和 PD 版拓扑相同）。
 >
 > 两个实现细节：
-> - `KV_NAVIGATOR V5.0/recipes` 里每个 recipe 可能**只有 `preset.json`**（没有 P0/D0 脚本）；匹配器会读 `points.*.prefill/decode.argv`，包括 `bash -c` 包装和 `node_commands`。完整脚本版在 `知识库/recipes`，同样支持。
+> - `KV_NAVIGATOR V5.0/recipes` 里每个 recipe 可能**只有 `preset.json`**（没有 P0/D0 脚本）；匹配器会读 `points.*.prefill/decode.argv`，包括 `bash -c` 包装和 `node_commands`。完整脚本版在仓库 `recipes/A3`，同样支持。
 > - 匹配时**忽略 `--kv-transfer-config`**：测试目录本来就会加池连接器，这一项允许不同；其余 flag 必须一致。
 
 ### 3.3 生成新目录

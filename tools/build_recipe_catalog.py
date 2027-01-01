@@ -113,13 +113,23 @@ def _tags(recipe_id: str, variant: str, base: str, ck: str) -> List[str]:
 
 
 def _copytree() -> int:
+    """复制 preset 到 `recipes/<代次>/<模型>/<recipe>/`；源是扁平布局时按代次归位。"""
+    from kv_navigator.generation import GEN_DIRS, classify, load_preset  # 延迟导入
+
     DST.mkdir(parents=True, exist_ok=True)
     n = 0
-    for preset in sorted(SRC.glob("*/*/preset.json")):
+    presets = sorted(SRC.glob("*/*/preset.json")) + sorted(SRC.glob("*/*/*/preset.json"))
+    for preset in presets:
         rel = preset.relative_to(SRC)
-        if rel.parts and rel.parts[0] in _NOISE_TOP:
+        if rel.parts[0] in _NOISE_TOP or rel.parts[0].startswith("_") or "points" in rel.parts:
             continue
-        dst = DST / rel
+        if rel.parts[0] in GEN_DIRS:                     # 源已按代次分层
+            dst = DST / rel
+        else:
+            gen, findings = classify(load_preset(preset), rel.parts[1])
+            if not gen:
+                raise SystemExit("无法判定代次：%s（%s）" % (preset, "; ".join(map(str, findings))))
+            dst = DST / gen / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(preset, dst)
         n += 1

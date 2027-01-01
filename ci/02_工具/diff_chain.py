@@ -464,15 +464,18 @@ def main(argv=None):
         recipes = root / "03_候选" / "A3_recipes"
         if not recipes.is_dir():
             recipes = root / "A3_recipes"
-        kb = root / "知识库" / "recipes"
+        kb = root / "recipes"
+        if not kb.is_dir():
+            kb = root / "知识库" / "recipes"
         if not kb.is_dir():
             kb = root.parent / "知识库" / "recipes"
+        kb_a3 = kb / "A3" if (kb / "A3").is_dir() else kb
         bad = 0
         for meta_p in stages:
             meta = json.loads(read(meta_p))
             md, rc = meta.get("model_dir"), meta.get("recipe")
             base_name = re.sub(r"_(?:mooncake|memcache)$", "", rc)
-            base = kb / md / base_name
+            base = kb_a3 / md / base_name
             cand = recipes / md / rc
             acc = meta_p.parent / "recipe"
             if not base.is_dir() or not cand.is_dir():
@@ -492,11 +495,14 @@ def main(argv=None):
             recipes = cwd / "A3_recipes"
         if not recipes.is_dir():
             recipes = cwd.parent / "03_候选" / "A3_recipes"
-        kb = cwd / "知识库" / "recipes"
+        kb = cwd / "recipes"
+        if not kb.is_dir():
+            kb = cwd / "知识库" / "recipes"
         if not kb.is_dir():
             kb = cwd.parent.parent / "知识库" / "recipes"
+        kb_a3 = kb / "A3" if (kb / "A3").is_dir() else kb
         if not recipes.is_dir() or not kb.is_dir():
-            print(f"找不到 A3_recipes 或 知识库/recipes（cwd={cwd}）", file=sys.stderr)
+            print(f"找不到 A3_recipes 或 recipes（cwd={cwd}）", file=sys.stderr)
             return 2
         bad = 0
         for cand in sorted(recipes.glob("*/*")):
@@ -504,7 +510,7 @@ def main(argv=None):
                 continue
             model, name = cand.parent.name, cand.name
             base_name = re.sub(r"_(?:mooncake|memcache)$", "", name)
-            base = kb / model / base_name
+            base = kb_a3 / model / base_name
             acc = acc_root / model / name
             if not base.is_dir():
                 print(f"[SKIP] {model}/{name}: base missing ({base})")

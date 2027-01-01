@@ -55,9 +55,10 @@ def stage_data(root: Path) -> dict:
     counts = {"recipes": 0, "matrix": 0, "rules": 0, "catalog": 0}
     recipes_src = REPO_ROOT / "recipes" if (REPO_ROOT / "recipes").is_dir() else DELIVERY / "知识库" / "recipes"
     noise = ("官方recipes", "基于官方recipes_加KVpool", "_tools", "_sources")
-    for preset in recipes_src.glob("*/*/preset.json"):
+    presets = sorted(recipes_src.glob("*/*/preset.json")) + sorted(recipes_src.glob("*/*/*/preset.json"))
+    for preset in presets:
         rel = preset.relative_to(recipes_src)
-        if rel.parts and rel.parts[0] in noise:
+        if rel.parts[0] in noise or "points" in rel.parts:
             continue
         dst = data / "recipes" / rel
         dst.parent.mkdir(parents=True, exist_ok=True)

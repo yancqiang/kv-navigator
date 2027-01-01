@@ -1,6 +1,6 @@
 schema: kb/1.0
 source:
-  path: recipes/<模型>/<recipe>/preset.json
+  path: recipes/<代次>/<模型>/<recipe>/preset.json
   preset_count: 88
 scan_rule:
   scanned_fields:
