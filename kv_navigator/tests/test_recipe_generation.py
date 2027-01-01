@@ -28,7 +28,7 @@ class LayoutTest(unittest.TestCase):
     def test_every_preset_lives_under_generation_dir(self):
         root = Path(kb.RECIPES_ROOT)
         presets = generation.iter_presets(root)
-        self.assertEqual(len(presets), 88)
+        self.assertEqual(len(presets), 105)
         for preset, gen in presets:
             self.assertIn(gen, generation.GEN_DIRS,
                           "%s 不在 A2/A3/A5 代次目录下" % preset.relative_to(root))

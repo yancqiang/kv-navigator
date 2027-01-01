@@ -113,8 +113,9 @@ def _tags(recipe_id: str, variant: str, base: str, ck: str) -> List[str]:
 
 
 def _copytree() -> int:
-    """复制 preset 到 `recipes/<代次>/<模型>/<recipe>/`；源是扁平布局时按代次归位。"""
+    """复制 preset 到 `recipes/<代次>/<模型>/<recipe>/`；源是扁平布局时按代次归位，多 point 拆开。"""
     from kv_navigator.generation import GEN_DIRS, classify, load_preset  # 延迟导入
+    from kv_navigator.recipe_points import split_preset
 
     DST.mkdir(parents=True, exist_ok=True)
     n = 0
@@ -123,16 +124,20 @@ def _copytree() -> int:
         rel = preset.relative_to(SRC)
         if rel.parts[0] in _NOISE_TOP or rel.parts[0].startswith("_") or "points" in rel.parts:
             continue
+        data = load_preset(preset)
         if rel.parts[0] in GEN_DIRS:                     # 源已按代次分层
-            dst = DST / rel
+            gen, base = rel.parts[0], DST / rel.parent
         else:
-            gen, findings = classify(load_preset(preset), rel.parts[1])
+            gen, findings = classify(data, rel.parts[1])
             if not gen:
                 raise SystemExit("无法判定代次：%s（%s）" % (preset, "; ".join(map(str, findings))))
-            dst = DST / gen / rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(preset, dst)
-        n += 1
+            base = DST / gen / rel.parent
+        for dir_name, payload in split_preset(data, base.name):
+            dst = base.parent / dir_name / "preset.json"
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n",
+                           encoding="utf-8", newline="\n")
+            n += 1
     return n
 
 
@@ -221,11 +226,11 @@ def main(argv=None) -> int:
         old = yaml.safe_load(out.read_text(encoding="utf-8")) or {}
         old_n = int(old.get("recipe_count") or 0)
         print("catalog recipes:", old_n, "now:", doc["recipe_count"])
-        return 0 if old_n == doc["recipe_count"] == 88 else 1
+        return 0 if old_n == doc["recipe_count"] == 105 else 1
     out.write_text(yaml.safe_dump(doc, allow_unicode=True, sort_keys=False), encoding="utf-8", newline="\n")
     print("catalog:", out, "recipes:", doc["recipe_count"],
           "families:", len(doc["families"]))
-    return 0 if doc["recipe_count"] == 88 else 1
+    return 0 if doc["recipe_count"] == 105 else 1
 
 
 if __name__ == "__main__":

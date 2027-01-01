@@ -37,6 +37,8 @@ if str(REPO_ROOT) not in sys.path:
 
 from kv_navigator.generation import (  # noqa: E402
     GEN_DIRS, Finding, audit, classify, iter_presets, load_preset)
+from kv_navigator.recipe_points import (  # noqa: E402
+    POINT_SEP, pin_point, point_of_dir, points_of, resolve_default, split_preset)
 
 BASE = "https://recipes.vllm.ai"
 _ASCEND_PREFIX = "ascend_"
@@ -71,7 +73,12 @@ def check(root: Path, verbose: bool = False) -> int:
     point_map: Dict[str, List[str]] = {}
     models_by_norm: Dict[str, set] = {}
 
-    for preset, gen in iter_presets(root):
+    items = list(iter_presets(root))
+    siblings: Dict[Path, set] = {}
+    for preset, _gen in items:
+        siblings.setdefault(preset.parent.parent, set()).add(preset.parent.name)
+
+    for preset, gen in items:
         rel = preset.relative_to(root).as_posix()
         name = preset.parent.name
         model = preset.parent.parent.name
@@ -96,9 +103,33 @@ def check(root: Path, verbose: bool = False) -> int:
             findings.append((rel, Finding("E", "PRESET-BROKEN", "preset.json 读不了：%s: %s"
                                           % (type(exc).__name__, exc))))
             continue
-        point_map[rid] = [str(k) for k in (data.get("points") or {})]
+        point_map[rid] = points_of(data)
         for f in audit(data, name, gen):
             findings.append((rel, f))
+
+        # 一个 point = 一份 recipe：`<preset>__<point>` 目录必须钉住该 point，且裸 preset 必须在
+        sib = siblings.get(preset.parent.parent, set())
+        point = point_of_dir(name)
+        base = name.rsplit(POINT_SEP, 1)[0] if point else name
+        if point:
+            if base not in sib:
+                findings.append((rel, Finding(
+                    "E", "POINT-ORPHAN", "%s 是 %s 的 point 副本，但缺裸 preset 目录 %s" % (name, base, base))))
+            if str(data.get("default_point") or "") != point:
+                findings.append((rel, Finding(
+                    "E", "POINT-MISMATCH",
+                    "%s 的 default_point=%s，与目录名要求的 %s 不一致"
+                    % (name, data.get("default_point"), point))))
+        else:
+            default = resolve_default(data)
+            for p in points_of(data):
+                if p == default:
+                    continue
+                want = "%s%s%s" % (name, POINT_SEP, p)
+                if want not in sib:
+                    findings.append((rel, Finding(
+                        "E", "MISSING-POINT",
+                        "%s 的 point=%s 是独立 recipe，应存在 %s/preset.json" % (name, p, want))))
 
     for key, names in sorted(models_by_norm.items()):
         if len(names) > 1:
@@ -302,28 +333,32 @@ def fetch(args: argparse.Namespace) -> int:
                 print("  %-42s SKIP  %s" % (pid, "; ".join(str(f) for f in errs) or "代次无法判定"))
                 problems += 1
                 continue
-            dst = root / gen / model_dir / pid / "preset.json"
-            if not dst.exists():
-                created += 1
-            points = [str(k) for k in (data.get("points") or {})]
-            old_points: List[str] = []
-            if dst.is_file():
-                try:
-                    old_points = [str(k) for k in (load_preset(dst).get("points") or {})]
-                except Exception:  # noqa: BLE001
-                    old_points = []
-            changed = _write_preset(dst, data, args.dry_run)
-            stale = [g for g in GEN_DIRS
-                     if g != gen and (root / g / model_dir / pid / "preset.json").is_file()]
-            note = "更新" if changed else "无变化"
-            if args.dry_run:
-                note = "将写入" if changed else "无变化"
-            point_note = ""
-            if old_points and set(old_points) != set(points):
-                point_note = "  ⚠ 负载点变化：%s → %s" % (",".join(old_points), ",".join(points))
-            print("  %-42s %-2s %s points=%s %s%s%s" % (
-                pid, gen, note, ",".join(points) or "-", dst.relative_to(root).as_posix(),
-                "  ⚠ 另有同名副本在 %s" % ",".join(stale) if stale else "", point_note))
+            default = resolve_default(data)
+            points = points_of(data)
+            for dir_name, payload in split_preset(data, pid):
+                dst = root / gen / model_dir / dir_name / "preset.json"
+                if not dst.exists():
+                    created += 1
+                old_points: List[str] = []
+                if dst.is_file():
+                    try:
+                        old_points = points_of(load_preset(dst))
+                    except Exception:  # noqa: BLE001
+                        old_points = []
+                changed = _write_preset(dst, payload, args.dry_run)
+                stale = [g for g in GEN_DIRS
+                         if g != gen and (root / g / model_dir / dir_name / "preset.json").is_file()]
+                note = "更新" if changed else "无变化"
+                if args.dry_run:
+                    note = "将写入" if changed else "无变化"
+                point_note = ""
+                if old_points and set(old_points) != set(points):
+                    point_note = "  ⚠ 负载点变化：%s → %s" % (",".join(old_points), ",".join(points))
+                pin = payload.get("default_point")
+                print("  %-46s %-2s %s points=%s(default=%s) %s%s%s" % (
+                    dir_name, gen, note, ",".join(points) or "-", pin or "-",
+                    dst.relative_to(root).as_posix(),
+                    "  ⚠ 另有同名副本在 %s" % ",".join(stale) if stale else "", point_note))
             for f in findings:
                 if f.level != "I":
                     print("      %s" % f)
@@ -332,7 +367,7 @@ def fetch(args: argparse.Namespace) -> int:
     if not args.dry_run and not problems:
         print("下一步：python tools/build_recipe_catalog.py && python tools/recipes_sync.py check")
     if created:
-        print("新增 recipe 会改变 88 这个基线数字，同步以下位置后再跑测试：")
+        print("新增 recipe 会改变基线条数，同步以下位置后再跑测试：")
         print("  01_知识库补齐/三库一表/kb/recipe_var_map.yaml  source.preset_count")
         print("  01_知识库补齐/三库一表/validate.py              preset_count 断言")
         print("  kv_navigator/tests/test_recipe_picker.py        recipe_count / len(ids) 断言")
@@ -340,6 +375,38 @@ def fetch(args: argparse.Namespace) -> int:
         print("  tools/build_recipe_catalog.py                   recipe_count == 88")
         print("  README.md / docs/04 / recipes/README.md         条数说明")
     return 1 if problems else 0
+
+
+# ------------------------------------------------------------------ point 拆分
+def split_points(root: Path, dry_run: bool = False) -> int:
+    """把已有 preset 的多 point 拆成独立 recipe 目录（离线，幂等）。"""
+    created = 0
+    for preset, gen in iter_presets(root):
+        if gen is None:
+            continue
+        name = preset.parent.name
+        if point_of_dir(name):
+            continue
+        try:
+            data = load_preset(preset)
+        except Exception as exc:  # noqa: BLE001
+            print("  SKIP %-52s preset 读不了：%s" % (preset.relative_to(root).as_posix(), exc))
+            continue
+        default = resolve_default(data)
+        for point in points_of(data):
+            if point == default:
+                continue
+            target = preset.parent.parent / ("%s%s%s" % (name, POINT_SEP, point)) / "preset.json"
+            if target.is_file():
+                continue
+            print("  %s %s" % ("DRY " if dry_run else "NEW ", target.relative_to(root).as_posix()))
+            if not dry_run:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(json.dumps(pin_point(data, point), ensure_ascii=False, indent=1) + "\n",
+                                  encoding="utf-8", newline="\n")
+            created += 1
+    print("拆分结束：%d 个 point 副本%s" % (created, "（dry-run）" if dry_run else ""))
+    return 0
 
 
 # ------------------------------------------------------------------ 迁移
@@ -381,7 +448,7 @@ def migrate(root: Path, dry_run: bool = False) -> int:
 
 # ------------------------------------------------------------------ CLI
 def main(argv: Optional[List[str]] = None) -> int:
-    ap = argparse.ArgumentParser(description="recipes 代次分层：抓取 / 校验 / 迁移")
+    ap = argparse.ArgumentParser(description="recipes 代次分层：抓取 / 校验 / point 拆分 / 迁移")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p_check = sub.add_parser("check", help="校验本地 recipes 的代次归属与低精度能力")
@@ -396,6 +463,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_fetch.add_argument("--dry-run", action="store_true")
     p_fetch.add_argument("--force", action="store_true", help="校验有 E 级问题时仍然落盘")
 
+    p_split = sub.add_parser("split", help="把多 point 的 preset 拆成每个 point 一份 recipe（离线）")
+    p_split.add_argument("--root", type=Path, default=REPO_ROOT / "recipes")
+    p_split.add_argument("--dry-run", action="store_true")
+
     p_mv = sub.add_parser("migrate", help="把扁平布局迁到 recipes/<代次>/<模型>/<recipe>/")
     p_mv.add_argument("--root", type=Path, default=REPO_ROOT / "recipes")
     p_mv.add_argument("--dry-run", action="store_true")
@@ -405,6 +476,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return check(args.root, args.verbose)
     if args.cmd == "fetch":
         return fetch(args)
+    if args.cmd == "split":
+        return split_points(args.root, args.dry_run)
     return migrate(args.root, args.dry_run)
 
 

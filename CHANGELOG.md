@@ -1,5 +1,17 @@
 # 变更记录
 
+## 2027-01-01 · point 拆成独立 recipe（88 → 105）
+
+- 上游一个 `preset.json` 里的多个 **point**（页面第二排按钮，如 `135K with PCP16 Prefill` /
+  `135K with eager PCP16 Prefill (4K inputs)` / `1M with DCP16 Prefill and DCP8 Decode`）是不同可部署配置，
+  但 KV Navigator 一条 recipe 只读 `default_point`，此前另外两个 point 实际用不上。
+- 现在按 point 拆分：default point 用裸 preset 名，其余为 `<preset>__<point>`（只改 `default_point`）。
+  88 个上游 preset → **105 条 recipe**（A2 26 / A3 31 / A5 48）。
+- 新增 `kv_navigator/recipe_points.py`（拆分/钉 point），`tools/recipes_sync.py` 增加 `split` 子命令；
+  `fetch` 落盘自动拆分，`check` 新增 `MISSING-POINT` / `POINT-MISMATCH` / `POINT-ORPHAN`。
+- 基线条数同步：`selfcheck` 105 recipes / 210 plans；catalog、测试、`recipe_var_map.yaml`
+  （`preset_count: 88` + `recipe_count: 105`）、`validate.py`、README/docs 全部更新。
+
 ## 2027-01-01 · recipes 按代次分目录
 
 - `recipes/` 由 `<模型>/<recipe>` 改为 `<代次>/<模型>/<recipe>`（A2 / A3 / A5），88 条全部归位：

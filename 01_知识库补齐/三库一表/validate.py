@@ -303,6 +303,7 @@ def check_recipe_vars(data, rel):
         choice(v, 'definition', ['external_input', 'assigned_in_preset', 'default_in_preset', 'system_env'], where)
     src = data.get('source') or {}
     check(src.get('preset_count') == 88, '%s: source.preset_count must be 88' % rel)
+    check(src.get('recipe_count') == 105, '%s: source.recipe_count must be 105（一个 point 一份 recipe）' % rel)
     for key in ('PREFILL_NODE_1', 'DECODE_NODE_1', 'HEAD_IP', 'IFACE_NAME', 'LOCAL_SERVICE_IP', 'SERVICE_NIC'):
         check(key in variables, '%s: expected variable "%s" not found' % (rel, key))
 

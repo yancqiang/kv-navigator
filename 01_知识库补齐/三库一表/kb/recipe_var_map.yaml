@@ -1,7 +1,8 @@
 schema: kb/1.0
 source:
   path: recipes/<代次>/<模型>/<recipe>/preset.json
-  preset_count: 88
+  preset_count: 88      # 上游 ascend preset 数
+  recipe_count: 105     # 落盘 recipe 数（一个 point = 一份 recipe，88 preset 拆出 17 个 point 副本）
 scan_rule:
   scanned_fields:
   - argv

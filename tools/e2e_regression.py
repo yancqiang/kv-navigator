@@ -94,7 +94,7 @@ def main(argv=None) -> int:
     # 4) 内核全量
     if not a.quick:
         rc, out, dt = _run([sys.executable, "-m", "kv_navigator.selfcheck", "--out", str(run_dir / "selfcheck.json")], timeout=1800)
-        record("selfcheck:88_recipes", rc == 0 and "SELFCHECK_OK" in out, out.strip().splitlines()[0][:300] if out.strip() else "no output",
+        record("selfcheck:recipes", rc == 0 and "SELFCHECK_OK" in out, out.strip().splitlines()[0][:300] if out.strip() else "no output",
                "PASS" if rc == 0 else "FAIL")
     # 5) 真机项：三态之 NOT_VERIFIED
     record("real_machine:W0-W5", False, "环境非独占，无人值守期间未触碰任何远端机器；需在授权的真机上执行", "NOT_VERIFIED")

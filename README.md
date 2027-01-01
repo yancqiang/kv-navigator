@@ -18,7 +18,7 @@ KV 池化方案与交付脚本。
 ## 特性
 
 - **确定性推导**：三库一表 + 版本矩阵驱动，不依赖在线服务；AI 不参与门禁和正式取值。
-- **Recipe 匹配**：内置 88 条 recipe preset，支持精确/模糊/基础三级匹配，也支持显式指定 `recipe_id`。
+- **Recipe 匹配**：内置 105 条 recipe（88 个上游 preset，一个 point 一份 recipe），支持精确/模糊/基础三级匹配，也支持显式指定 `recipe_id`。
 - **池化策略**：MemCache / Mooncake standalone；二级（HBM+DRAM）/ 三级（+SSD）；P/D 分离与合并部署。
 - **三件套生成**：环境检查（宿主机 + 容器内）、部署脚本（容器/池进程/serve/编排/收集）、验收脚本（W0–W5 + 判定器）。
 - **三个界面**：分步向导 / 智能单页 / 工作台，每个界面可切快速、推荐、高级三种能力档；另有 CLI。
@@ -62,7 +62,7 @@ python tools/e2e_regression.py
 |---|---|
 | `kv_navigator/` | 内核包：契约、三库一表加载、方案推导、部署/环境检查/验收生成、UI、CLI |
 | `kv_navigator/data/` | `pool_policy.json`、`param_meta.json`、`model_facts.json` |
-| `recipes/` | 88 条 recipe preset，按代次分 `A2/`、`A3/`、`A5/` 三个目录 + `catalog.yaml` |
+| `recipes/` | 105 条 recipe preset（88 个上游 preset + 17 个 point 副本），按代次分 `A2/`、`A3/`、`A5/` 三个目录 + `catalog.yaml` |
 | `01_知识库补齐/三库一表/` | 规则库、场景表、硬件表、变量映射等机器可读数据 |
 | `01_知识库补齐/版本矩阵/` | 引擎 / KV 池化 / CANN 参数×版本矩阵 |
 | `examples/` | 输入样例（IP 均为文档示例地址） |
@@ -78,7 +78,7 @@ python tools/e2e_regression.py
 | 项目 | 状态 |
 |---|---|
 | 全量单元测试 | **1087 项**；带外部样例时 1087 通过；不含样例时 1081 通过 + 6 跳过 |
-| 88 条 recipe 自检 | **176 个方案**（88 × 2 后端），0 失败 |
+| 105 条 recipe 自检 | **210 个方案**（105 × 2 后端），0 失败 |
 | 端到端回归 | 带外部样例 **13 通过 / 0 失败 / 1 未验证**；不含样例 **12 通过 / 0 失败 / 2 未验证**（golden + 真机） |
 | 验收 golden | **14 套样例 / 211 项断言**（需要外部样例；不随仓库分发） |
 | 真机 | A2 单机 + MemCache standalone L2 + 合并部署：**4 例部署成功且请求成功**；其中 2 例 W0 PASS；**W1–W5 未完成** |
