@@ -1,0 +1,63 @@
+source <(sed 's/\r$//' "$(dirname "$0")/00_env.sh")
+# ===== KV 池（MemCache standalone）：本机参数，可用同名环境变量覆盖 =====
+: "${POOL_CFG_DIR:=/mnt/share_space/kvpool/ascend_a2_w4a8_pd_memcache}"
+: "${MEMCACHE_INSTALL_PATH:?请先 export MEMCACHE_INSTALL_PATH=<pip show memcache_hybrid 的 Location>}"
+test -d "$POOL_CFG_DIR" || { echo "缺少池配置目录：$POOL_CFG_DIR" >&2; exit 1; }
+test -r "$POOL_CFG_DIR/mmc-local.conf" || { echo "缺少 $POOL_CFG_DIR/mmc-local.conf（先跑 steps/01_pool-config.sh）" >&2; exit 1; }
+# =====================================================
+docker run -d --name "${OWNER}-${CASE_ID}-d0" --label owner="${OWNER}" --label case="${CASE_ID}" --label role=d0 --log-opt max-size=100m --log-opt max-file=1 --ulimit memlock=-1 -v /mnt/weight:/mnt/weight:ro -v /mnt/weight2:/mnt/weight2:ro --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=128g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000 \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=4800 \
+  -e HCCL_CONNECT_TIMEOUT=600 \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  -e PYTHONUNBUFFERED=1 \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e HCCL_BUFFSIZE=512 \
+  -e HCCL_NPU_SOCKET_PORT_RANGE=61500-61599 \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  -v "$POOL_CFG_DIR":"$POOL_CFG_DIR" \
+  -e HCCL_SOCKET_IFNAME="$IFACE_NAME" \
+  -e GLOO_SOCKET_IFNAME="$IFACE_NAME" \
+  -e TP_SOCKET_IFNAME="$IFACE_NAME" \
+  -e HCCL_IF_IP="$NODE_IP" \
+  -e MMC_LOCAL_CONFIG_PATH="$POOL_CFG_DIR/mmc-local.conf" \
+  -e LD_LIBRARY_PATH="$MEMCACHE_INSTALL_PATH/memcache_hybrid/lib:/usr/local/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  -e PYTHONHASHSEED="0" \
+  -e VLLM_USE_MODELSCOPE="False" \
+  quay.io/ascend/vllm-ascend:nightly-main \
+  vllm serve "${MODEL_PATH}" \
+  --host 0.0.0.0 \
+  --served-model-name qwen38-flash-next-a2-pd \
+  --trust-remote-code \
+  --quantization ascend \
+  --max-model-len 141312 \
+  --max-num-seqs 32 \
+  --max-num-batched-tokens 8192 \
+  --gpu-memory-utilization 0.90 \
+  --enable-prefix-caching \
+  --async-scheduling \
+  --port 8002 \
+  --kv-transfer-config '{"kv_connector":"MultiConnector","kv_role":"kv_consumer","kv_port":"32700","kv_connector_extra_config":{"connectors":[{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"32700","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":4,"pp_size":2},"decode":{"dp_size":4,"tp_size":2,"pp_size":1}}},{"kv_connector":"AscendStoreConnector","kv_role":"kv_consumer","kv_connector_extra_config":{"backend":"memcache","lookup_rpc_port":"1","use_layerwise":false}}]}}' \
+  --tensor-parallel-size 2 \
+  --data-parallel-size 4 \
+  --data-parallel-size-local 4 \
+  --data-parallel-start-rank 0 \
+  --data-parallel-address $DECODE_NODE_1 \
+  --data-parallel-rpc-port $DECODE_DP_RPC_PORT \
+  --data-parallel-multi-port-external-lb \
+  --enable-expert-parallel \
+  --mamba-ssm-cache-dtype bfloat16 \
+  --engram-config '{"cpu_offload":true,"dp_shared_memory":true}' \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --additional-config '{"enable_flashcomm1":true,"enable_cpu_binding":true,"enable_shared_expert_dp":true,"multistream_overlap_shared_expert":true,"scheduler_config":{"recompute_scheduler_enable":true},"ascend_compilation_config":{"fuse_norm_quant":false,"enable_npugraph_ex":true,"enable_static_kernel":false,"enable_super_kernel":false}}' \
+  --speculative-config '{"method":"qwen3_5_mtp","num_speculative_tokens":3,"enforce_eager":false}'
