@@ -1,0 +1,75 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=1g \
+  --env=ASCEND_RT_VISIBLE_DEVICES \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e VLLM_SSM_CONV_STATE_LAYOUT=SD \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  -e TP_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e ASCEND_LOCAL_COMM_RES \
+  -e VLLM_RPC_TIMEOUT=3600000 \
+  -e VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=30000 \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=7200 \
+  -e HCCL_EXEC_TIMEOUT=2040 \
+  -e HCCL_CONNECT_TIMEOUT=1200 \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=10 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e HCCL_OP_EXPANSION_MODE=CCU_SCHED \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e HCCL_IF_IP=$DECODE_NODE_4 \
+  -e VLLM_HOST_IP=$DECODE_NODE_4 \
+  -e HCCL_BUFFSIZE=512 \
+  -e VLLM_KV_CACHE_LAYOUT=HND \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a5 \
+  vllm serve Eco-Tech/Kimi-K3.1-Pro-w4a8-mxfp \
+  --trust-remote-code \
+  --quantization ascend \
+  --tensor-parallel-size 1 \
+  --data-parallel-size 64 \
+  --data-parallel-size-local 8 \
+  --data-parallel-start-rank 24 \
+  --data-parallel-address $DECODE_NODE_1 \
+  --data-parallel-multi-port-external-lb \
+  --host 0.0.0.0 \
+  --served-model-name kimi-k3.1-pro \
+  --allowed-local-media-path / \
+  --enable-expert-parallel \
+  --enable-prefix-caching \
+  --kv-cache-dtype fp8 \
+  --attention_config.indexer_kv_dtype fp8 \
+  --tokenizer-mode kimi_k3 \
+  --mm-processor-cache-gb 0 \
+  --mm-encoder-tp-mode data \
+  --block-size 1536 \
+  --cp-kv-cache-interleave-size 1536 \
+  --port 18564 \
+  --distributed-executor-backend mp \
+  --data-parallel-backend mp \
+  --data-parallel-rpc-port 22564 \
+  --api-server-count 1 \
+  --data-parallel-supervisor-port 18572 \
+  --decode-context-parallel-size 1 \
+  --safetensors-load-strategy lazy \
+  --max-num-seqs 9 \
+  --max-model-len 1048576 \
+  --max-num-batched-tokens 128 \
+  --gpu-memory-utilization 0.93 \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY","cudagraph_num_of_warmups":1,"max_cudagraph_capture_size":40}' \
+  --kv-transfer-config '{"kv_connector":"MultiConnector","kv_role":"kv_consumer","kv_connector_extra_config":{"connectors":[{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":30300,"kv_connector_extra_config":{"prefill":{"dp_size":1,"pp_size":4,"tp_size":1,"pcp_size":8,"dcp_size":8},"decode":{"dp_size":64,"pp_size":1,"tp_size":1,"pcp_size":1,"dcp_size":1}}},{"kv_connector":"PreemptOffloadConnector","kv_role":"kv_consumer","kv_connector_extra_config":{"cpu_bytes_to_use_per_rank":4294967296}}]}}' \
+  --additional-config '{"finegrained_tp_config":{"qkv_iproj_tensor_parallel_size":8,"gproj_tensor_parallel_size":8,"oproj_tensor_parallel_size":8,"mlp_tensor_parallel_size":8,"embedding_tensor_parallel_size":8,"lmhead_tensor_parallel_size":8,"shared_expert_tensor_parallel_size":8},"enable_mlapo":true,"enable_shared_expert_dp":false,"multistream_overlap_shared_expert":true,"scheduler_config":{"recompute_scheduler_enable":true}}' \
+  --enable-auto-tool-choice \
+  --tool-call-parser kimi_k3 \
+  --reasoning-parser kimi_k3 \
+  --use-replayssm \
+  --speculative-config '{"method":"dspark","model":"Inferact/Kimi-K3.1-Pro-DSpark","num_speculative_tokens":3,"draft_sample_method":"greedy","enforce_eager":false,"kv_cache_dtype":"auto","draft_tensor_parallel_size":1}'
