@@ -1,0 +1,67 @@
+source <(sed 's/\r$//' "$(dirname "$0")/00_env.sh")
+set -eu
+unset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S
+export MOONCAKE_CONFIG_PATH="${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}"
+export VLLM_USE_V2_MODEL_RUNNER=1
+export HCCL_OP_EXPANSION_MODE=CCU_SCHED
+export HCCL_CONNECT_TIMEOUT=1200
+export HCCL_EXEC_TIMEOUT=3600
+export VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000
+export OMP_PROC_BIND=false
+export OMP_NUM_THREADS=10
+export PYTORCH_NPU_ALLOC_CONF=expandable_segments:True
+export PYTHONHASHSEED=0
+export VLLM_USE_FASTOKENS=1
+export HCCL_IF_IP="${HOST_P}"
+export VLLM_HOST_IP="${HOST_P}"
+export ASCEND_LOCAL_COMM_RES='{"version":"1.3"}'
+export GLOO_SOCKET_IFNAME="${NIC_NAME}"
+export TP_SOCKET_IFNAME="${NIC_NAME}"
+export HCCL_SOCKET_IFNAME="${NIC_NAME}"
+export MOONCAKE_CONFIG_PATH
+export HCCL_BUFFSIZE=1024
+export VLLM_USE_RUST_FRONTEND=0
+export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
+test -r "$MOONCAKE_CONFIG_PATH" || { echo "Cannot read $MOONCAKE_CONFIG_PATH" >&2; exit 1; }
+# ===== KV 池（MemCache standalone）：本机参数，可用同名环境变量覆盖 =====
+: "${POOL_CFG_DIR:=/mnt/share_space/kvpool/ascend_950dt_mooncake_pool_memcache}"
+: "${MEMCACHE_INSTALL_PATH:?请先 export MEMCACHE_INSTALL_PATH=<pip show memcache_hybrid 的 Location>}"
+test -d "$POOL_CFG_DIR" || { echo "缺少池配置目录：$POOL_CFG_DIR" >&2; exit 1; }
+test -r "$POOL_CFG_DIR/mmc-local.conf" || { echo "缺少 $POOL_CFG_DIR/mmc-local.conf（先跑 steps/06_pool-config.sh）" >&2; exit 1; }
+# =====================================================
+export MMC_LOCAL_CONFIG_PATH="$POOL_CFG_DIR/mmc-local.conf"
+export LD_LIBRARY_PATH="$MEMCACHE_INSTALL_PATH/memcache_hybrid/lib:/usr/local/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export VLLM_USE_MODELSCOPE="False"
+exec vllm serve "${MODEL_PATH}" \
+  --tokenizer-mode deepseek_v41 \
+  --max-model-len 1048576 \
+  --block-size 128 \
+  --quantization deepseek_v4_fp8 \
+  --engram-config '{"cpu_offload":true,"dp_shared_memory":true}' \
+  --trust-remote-code \
+  --port 7100 \
+  --tensor-parallel-size 1 \
+  --pipeline-parallel-size 1 \
+  --data-parallel-size 8 \
+  --data-parallel-size-local 8 \
+  --data-parallel-start-rank 0 \
+  --data-parallel-multi-port-external-lb \
+  --enable-expert-parallel \
+  --tool-call-parser deepseek_v41 \
+  --enable-auto-tool-choice \
+  --reasoning-parser deepseek_v41 \
+  --speculative-config '{"num_speculative_tokens":5,"method":"dspark","enforce_eager":true}' \
+  --served-model-name dsv41 \
+  --host "${HOST_P}" \
+  --data-parallel-rpc-port 12321 \
+  --renderer-num-workers 4 \
+  --no-enable-prefix-caching \
+  --data-parallel-address "${HOST_P}" \
+  --max-num-seqs 16 \
+  --gpu-memory-utilization 0.90 \
+  --swa-bounded-replay \
+  --enforce-eager \
+  --additional-config '{"multistream_engram_overlap":false,"multistream_overlap_shared_expert":false,"enable_fused_mc2":3}' \
+  --kv-transfer-config '{"kv_connector":"MultiConnector","kv_role":"kv_producer","kv_load_failure_policy":"fail","kv_connector_extra_config":{"connectors":[{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_producer","kv_port":26010},{"kv_connector":"AscendStoreConnector","kv_role":"kv_producer","kv_connector_extra_config":{"backend":"memcache","lookup_rpc_port":"0","use_layerwise":true}}]}}' \
+  --prefill-context-parallel-size 1 \
+  --max-num-batched-tokens 8192

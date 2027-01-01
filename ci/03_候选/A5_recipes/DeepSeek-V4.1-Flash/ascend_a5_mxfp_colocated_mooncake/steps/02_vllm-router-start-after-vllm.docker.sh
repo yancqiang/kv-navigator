@@ -1,0 +1,43 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=512g \
+  -v ~/.cache/huggingface:/root/.cache/huggingface \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=3600 \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e HCCL_OP_EXPANSION_MODE=CCU_SCHED \
+  -e HCCL_CONNECT_TIMEOUT=1200 \
+  -e HCCL_EXEC_TIMEOUT=3600 \
+  -e VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000 \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=10 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e HCCL_BUFFSIZE=1600 \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a5 \
+  vllm serve deepseek-ai/DeepSeek-V4.1-Flash-1017 \
+  --tokenizer-mode deepseek_v41 \
+  --max-model-len 1048576 \
+  --max-num-seqs 64 \
+  --gpu-memory-utilization 0.90 \
+  --block-size 128 \
+  --quantization deepseek_v4_fp8 \
+  --engram-config '{"cpu_offload":true,"dp_shared_memory":true}' \
+  --trust-remote-code \
+  --enable-expert-parallel \
+  --served-model-name dsv41 \
+  --host 0.0.0.0 \
+  --port 8000 \
+  --tensor-parallel-size 1 \
+  --data-parallel-size 8 \
+  --max-num-batched-tokens 4096 \
+  --no-swa-bounded-replay \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --additional-config '{"multistream_overlap_shared_expert":true,"combine_quant_mode":4}' \
+  --tool-call-parser deepseek_v41 \
+  --enable-auto-tool-choice \
+  --reasoning-parser deepseek_v41 \
+  --speculative-config '{"num_speculative_tokens":5,"method":"dspark"}'
