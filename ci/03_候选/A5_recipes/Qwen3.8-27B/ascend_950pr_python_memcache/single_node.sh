@@ -1,0 +1,46 @@
+source <(sed 's/\r$//' "$(dirname "$0")/00_env.sh")
+# ===== KV 池（MemCache standalone）：本机参数，可用同名环境变量覆盖 =====
+: "${POOL_CFG_DIR:=/mnt/share_space/kvpool/ascend_950pr_python_memcache}"
+: "${MEMCACHE_INSTALL_PATH:?请先 export MEMCACHE_INSTALL_PATH=<pip show memcache_hybrid 的 Location>}"
+test -d "$POOL_CFG_DIR" || { echo "缺少池配置目录：$POOL_CFG_DIR" >&2; exit 1; }
+test -r "$POOL_CFG_DIR/mmc-local.conf" || { echo "缺少 $POOL_CFG_DIR/mmc-local.conf（先跑 steps/01_pool-config.sh）" >&2; exit 1; }
+# =====================================================
+docker run -d --name "${OWNER}-${CASE_ID}-single" --label owner="${OWNER}" --label case="${CASE_ID}" --label role=single --log-opt max-size=100m --log-opt max-file=1 --ulimit memlock=-1 -v /mnt/weight:/mnt/weight:ro -v /mnt/weight2:/mnt/weight2:ro --device /dev/davinci0 --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=1g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e HCCL_BUFFSIZE=512 \
+  -e VLLM_USE_MODELSCOPE=True \
+  -v "$POOL_CFG_DIR":"$POOL_CFG_DIR" \
+  -e HCCL_SOCKET_IFNAME="$IFACE_NAME" \
+  -e GLOO_SOCKET_IFNAME="$IFACE_NAME" \
+  -e TP_SOCKET_IFNAME="$IFACE_NAME" \
+  -e HCCL_IF_IP="$NODE_IP" \
+  -e MMC_LOCAL_CONFIG_PATH="$POOL_CFG_DIR/mmc-local.conf" \
+  -e LD_LIBRARY_PATH="$MEMCACHE_INSTALL_PATH/memcache_hybrid/lib:/usr/local/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  -e PYTHONHASHSEED="0" \
+  -e VLLM_USE_MODELSCOPE="False" \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a5 \
+  vllm serve "${MODEL_PATH}" \
+  --kv-transfer-config '{"kv_connector":"AscendStoreConnector","kv_role":"kv_both","kv_connector_extra_config":{"backend":"memcache","lookup_rpc_port":"0","use_layerwise":false}}' \
+  --host 0.0.0.0 \
+  --port 8000 \
+  --data-parallel-size 1 \
+  --served-model-name qwen3.8 \
+  --max-num-seqs 32 \
+  --max-model-len 262144 \
+  --max-num-batched-tokens 16384 \
+  --trust-remote-code \
+  --mm-processor-cache-gb 0 \
+  --mm-processor-cache-type shm \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --additional-config '{"enable_cpu_binding":true}' \
+  --gpu-memory-utilization 0.9 \
+  --kv-cache-dtype mxfp8 \
+  --speculative-config '{"method":"mtp","num_speculative_tokens":3}' \
+  --tensor-parallel-size 1 \
+  --mm-encoder-tp-mode data

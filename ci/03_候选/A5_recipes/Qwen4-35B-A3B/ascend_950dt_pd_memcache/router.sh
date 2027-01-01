@@ -1,0 +1,1 @@
+docker run --rm --network host --entrypoint python quay.io/ascend/vllm-ascend:nightly-main-a5 /vllm-workspace/vllm-ascend/examples/disaggregated_prefill_v1/load_balance_proxy_server_example.py --host 0.0.0.0 --port 8110 --prefiller-hosts $PREFILL_NODE_1 --prefiller-ports 8111 --decoder-hosts $DECODE_NODE_1 --decoder-ports 8112
