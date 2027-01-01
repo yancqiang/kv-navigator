@@ -1,0 +1,49 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --privileged --net=host --shm-size=500g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=3600 \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e NCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e HCCL_BUFFSIZE=1024 \
+  -e VLLM_RPC_TIMEOUT=3600000 \
+  -e VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000 \
+  -e HCCL_EXEC_TIMEOUT=3600 \
+  -e HCCL_CONNECT_TIMEOUT=1200 \
+  -e TP_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_IF_IP=$NODE_IP \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1 \
+  vllm serve Eco-Tech/GLM-5.3-Flash-w8a8 \
+  --seed 1024 \
+  --served-model-name glm \
+  --safetensors-load-strategy prefetch \
+  --trust-remote-code \
+  --quantization ascend \
+  --enable-expert-parallel \
+  --data-parallel-size 2 \
+  --data-parallel-address $HEAD_IP \
+  --data-parallel-start-rank 1 \
+  --host 0.0.0.0 \
+  --port 8000 \
+  --data-parallel-rpc-port 12321 \
+  --tensor-parallel-size 8 \
+  --data-parallel-size-local 1 \
+  --max-model-len 133120 \
+  --max-num-seqs 32 \
+  --max-num-batched-tokens 8192 \
+  --limit-mm-per-prompt '{"image":1,"video":0}' \
+  --gpu-memory-utilization 0.85 \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY","cudagraph_capture_sizes":[4,8,16,32,64,96,128]}' \
+  --speculative-config '{"method":"deepseek_mtp","num_speculative_tokens":3,"enforce_eager":true}' \
+  --headless
