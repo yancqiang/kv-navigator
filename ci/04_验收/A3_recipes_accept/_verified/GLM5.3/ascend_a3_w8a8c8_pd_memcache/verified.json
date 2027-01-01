@@ -1,0 +1,11 @@
+{
+  "case": "GLM5.3/ascend_a3_w8a8c8_pd_memcache",
+  "status": "PASS",
+  "source_run": "20261231_a_round",
+  "source_result": "06_验证/20261231_a_round/GLM5.3/G8.json",
+  "content_hash": "8b1f7df67b6ca3888090bafb9abdd8788e1f2141bdd2ac629e50f9b25a216bee",
+  "stale": false,
+  "verified_at": "2026-01-01",
+  "split_verified": true,
+  "note": "MemCache standalone 默认容量改为 640GB（可配 POOL_DRAM_GB）；用户确认不需重测"
+}

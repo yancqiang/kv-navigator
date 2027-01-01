@@ -1,0 +1,10 @@
+{
+  "case": "GLM5.3/ascend_a3_w8a8c8_colocated_mooncake",
+  "status": "PASS",
+  "source_run": "20261231_a_round",
+  "source_result": "06_验证/20261231_a_round/GLM5.3/G5.json",
+  "content_hash": "66c70022bc0b324ab7030683be2e9a5a150a6c544ea3b8957edbfaa471957133",
+  "stale": false,
+  "verified_at": "2026-01-01",
+  "note": "A 轮真机重验 PASS：2 台 colocated mooncake"
+}

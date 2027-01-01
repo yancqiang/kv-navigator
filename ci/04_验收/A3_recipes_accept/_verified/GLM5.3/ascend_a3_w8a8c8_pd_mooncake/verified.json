@@ -1,0 +1,11 @@
+{
+  "case": "GLM5.3/ascend_a3_w8a8c8_pd_mooncake",
+  "status": "PASS",
+  "source_run": "20261231_a_round",
+  "source_result": "06_验证/20261231_a_round/GLM5.3/G7.json",
+  "content_hash": "297ceb7f2d212d7f82378c61140fe130c4f9ca5af035838c0771154973927498",
+  "stale": false,
+  "verified_at": "2026-01-01",
+  "split_verified": true,
+  "note": "4 台拆分：纯 P + 纯 D 均 PASS"
+}

@@ -1,0 +1,10 @@
+{
+  "case": "GLM5.3/ascend_a3_w8a8c8_single_mooncake",
+  "status": "PASS",
+  "source_run": "20261231_a_round",
+  "source_result": "06_验证/20261231_a_round/GLM5.3/G3.json",
+  "content_hash": "710042f150d480d9fb4bec5e3811046ae7ecf57c75ad674a765fb263b5058203",
+  "stale": false,
+  "verified_at": "2026-01-01",
+  "note": "A 轮真机重验 PASS：单机 mooncake"
+}
