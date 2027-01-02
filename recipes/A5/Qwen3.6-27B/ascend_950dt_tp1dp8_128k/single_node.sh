@@ -1,0 +1,39 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc --device /dev/ummu --device /dev/uburma \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /etc/hixlep:/etc/hixlep:ro \
+  -v /usr/lib64:/usr/lib64:ro \
+  -v /usr/local/sbin:/usr/local/sbin:ro \
+  -v /usr/bin/urma_admin:/usr/bin/urma_admin:ro \
+  --net=host --shm-size=1g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e HCCL_BUFFSIZE=1024 \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a5 \
+  vllm serve Eco-Tech/Qwen3.6-27B-w8a8c8-mxfp8 \
+  --trust-remote-code \
+  --host 0.0.0.0 \
+  --port 8000 \
+  --quantization ascend \
+  --kv-cache-dtype mxfp8 \
+  --served-model-name qwen3.6 \
+  --max-num-seqs 32 \
+  --max-num-batched-tokens 16384 \
+  --allowed-local-media-path / \
+  --mm-processor-cache-gb 0 \
+  --mm-processor-cache-type shm \
+  --gpu-memory-utilization 0.90 \
+  --compilation-config '{"cudagraph_capture_sizes":[1,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76,80,84,88,92,96,100,104,108,112,116,120,124,128],"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --additional-config '{"enable_cpu_binding":true,"enable_flashcomm1":true}' \
+  --tensor-parallel-size 1 \
+  --data-parallel-size 8 \
+  --max-model-len 133120 \
+  --async-scheduling \
+  --speculative-config '{"method":"qwen3_5_mtp","num_speculative_tokens":3}' \
+  --mm-encoder-tp-mode data
