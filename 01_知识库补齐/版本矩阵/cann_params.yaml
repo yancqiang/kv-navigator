@@ -37,7 +37,7 @@ params:
     replaced_by: null
     note: "fabric 内存启用；与 ASCEND_GLOBAL_RESOURCE_CONFIG 配套。池化 P/D 脚本均设 1"
     evidence:
-      recipes: ["recipes/A3/GLM-5.3-Flash/ascend_a3_w8a8_memcache_pd/preset.json"]
+      recipes: ["recipes/A3/GLM-5.3-Flash/ascend_a3_w8a8_memcache_pd_dram/preset.json"]
       baselines: ["池化典配/memcache_C8时延优先/02_p.sh", "池化典配/mooncake_C8时延优先_standalone/03_d.sh"]
       docs: ["官方文档/GLM5.3-Flash.md"]
       source: "unknown（本地 cann 源码未核到，禁止猜）"
@@ -48,7 +48,7 @@ params:
     replaced_by: null
     note: "JSON：fabric_memory.max_capacity / comm_resource_config.protocol_desc(hccs:device)"
     evidence:
-      recipes: ["recipes/A3/GLM-5.3-Flash/ascend_a3_w8a8_memcache_pd/preset.json"]
+      recipes: ["recipes/A3/GLM-5.3-Flash/ascend_a3_w8a8_memcache_pd_dram/preset.json"]
       baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
       docs: ["官方文档/DeepSeek-V4-Flash.md"]
       source: "unknown（本地 cann 源码未核到，禁止猜）"
@@ -301,7 +301,7 @@ params:
     replaced_by: null
     note: "RoCE 组网跨机场景"
     evidence:
-      recipes: ["recipes/A2/DeepSeek-V4.1-Flash/ascend_a2_memcache_pool/preset.json"]
+      recipes: ["recipes/A2/DeepSeek-V4.1-Flash/ascend_a2_memcache_pool_dram/preset.json"]
       baselines: []
       docs: ["官方文档/DeepSeek-V4.1-Flash.md"]
       source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"
@@ -323,7 +323,7 @@ params:
     replaced_by: null
     note: "池化典配 P=30000-30100 / D=30200-30300，避免与 KV 端口冲突"
     evidence:
-      recipes: ["recipes/A2/GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd/preset.json"]
+      recipes: ["recipes/A2/GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd_dram/preset.json"]
       baselines: ["池化典配/memcache_C8时延优先/02_p.sh"]
       docs: ["官方文档/DeepSeek-V4-Pro.md"]
       source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"
@@ -334,7 +334,7 @@ params:
     replaced_by: null
     note: ""
     evidence:
-      recipes: ["recipes/A2/GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd/preset.json"]
+      recipes: ["recipes/A2/GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd_dram/preset.json"]
       baselines: []
       docs: ["官方文档/DeepSeek-V4-Pro.md"]
       source: "unknown（本地 cann/hccl 源码未核到，禁止猜）"
