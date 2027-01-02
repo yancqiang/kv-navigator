@@ -1,0 +1,4 @@
+ock.mmc.log_level = info
+ock.mmc.meta_service_url = tcp://__META_IP__:__META_PORT__
+ock.mmc.meta_service.config_store_url = tcp://__META_IP__:__CFG_PORT__
+ock.mmc.meta_service.metrics_url = http://__META_IP__:__METRICS_PORT__
