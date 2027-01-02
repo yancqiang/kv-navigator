@@ -54,19 +54,26 @@ DST = os.path.join(DST_ROOT, "A3_recipes")
 GIB = 1024 ** 3
 # 每代默认池容量（GiB/台）：A2/A5 按 8 die × 40 GB = 320 GiB，A3 按 16 die × 40 GB = 640 GiB
 GEN_CFG = {
-    "A2": {"dram_gib": 320, "ssd_gib": 800, "die_gb": 40, "dies": 8},
-    "A3": {"dram_gib": 640, "ssd_gib": 800, "die_gb": 40, "dies": 16},
-    "A5": {"dram_gib": 320, "ssd_gib": 800, "die_gb": 40, "dies": 8},
+    "A2": {"dram_gib": 320, "ssd_gib": 800, "die_gb": 40, "dies": 8, "mmc_proto": "device_rdma"},
+    "A3": {"dram_gib": 640, "ssd_gib": 800, "die_gb": 40, "dies": 16, "mmc_proto": "device_sdma"},
+    "A5": {"dram_gib": 320, "ssd_gib": 800, "die_gb": 40, "dies": 8, "mmc_proto": "device_urma"},
 }
 DRAM_PER_SERVER = 640 * GIB          # 687194767360
 SSD_PER_SERVER = 800 * GIB           # 858993459200
 STAGING_BYTES = 16 * GIB
 DRAM_PER_DIE_GB = 40                 # 640 GiB / 16 die
 DIES_PER_SERVER = 16
+CURRENT_GEN = "A3"          # main() 每代重设；用于代次相关的默认行为
 MASTER_PORT = 50099
 MASTER_METRICS = 9003
 HOLDER_PORT = 50052
 OP_IMAGE = "quay.io/ascend/vllm-ascend:v0.34.0rc1-a3"
+
+# 兼容开关：按标签版本关掉"标签生成之后才加入的改进"，用于逐字节复现历史标签。
+#   label-20270103 : 不写 00_env.sh 的 TODO 兜底块；不改 router.sh（不注入 source 00_env.sh）；
+#                    README 文件清单写"基线 router，未改动"
+# 默认空集 = 当前行为（新生成用最新改进）。
+COMPAT = set()
 
 ENGINE_RE = re.compile(r"^(P\d+|D\d+|node\d+|single_node)\.sh$")
 
@@ -542,10 +549,8 @@ def referenced_lib_vars(dst):
     MEMFABRIC_LIB_DIR / PYTHON_LIB_DIR；缺定义会在 nounset 下直接退出。
     """
     found = set()
-    for f in sorted(os.listdir(dst)):
-        if not f.endswith(".sh"):
-            continue
-        t = read(os.path.join(dst, f))
+    for p in iter_sh(dst):
+        t = read(p)
         if not re.search(r"^set -[a-z]*u", t, re.M):
             continue
         for n in LIB_VARS:
@@ -554,15 +559,52 @@ def referenced_lib_vars(dst):
     return found
 
 
+def iter_sh(dst):
+    """递归列出候选目录下所有 .sh（steps/ 里的也要算，否则漏接线）。"""
+    for root, _, files in os.walk(dst):
+        for f in sorted(files):
+            if f.endswith(".sh"):
+                yield os.path.join(root, f)
+
+
 def referenced_host_vars(dst):
     """引擎脚本引用、但 00_env.sh 还没派生的 ${HOST_<ROLE><i>}（P1/D1/... 第 2 台起）。
 
     只给真正被引用的补，未引用的用例 00_env.sh 字节保持不变。
     """
     found = set()
-    for f in sorted(os.listdir(dst)):
-        if f.endswith(".sh"):
-            found |= set(re.findall(r"\$\{HOST_([PD])([1-9]\d*)\}", read(os.path.join(dst, f))))
+    for p in iter_sh(dst):
+        found |= set(re.findall(r"\$\{HOST_([PD])([1-9]\d*)\}", read(p)))
+    return found
+
+
+def defined_in_env(text):
+    out = set()
+    for m in re.finditer(r'^\s*:?\s*"?\$\{([A-Z][A-Z0-9_]*):=', text, re.M):
+        out.add(m.group(1))
+    for m in re.finditer(r"^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)=", text, re.M):
+        out.add(m.group(1))
+    return out
+
+
+SHELL_BUILTIN = {"PATH", "HOME", "PWD", "OLDPWD", "HOSTNAME", "USER", "LANG",
+                 "LD_LIBRARY_PATH", "PYTHONPATH", "BASH_SOURCE", "TMPDIR"}
+# 可安全派生的变量：值只依赖 NODE_IPS / 本机 IP / 工作目录
+DERIVED_VARS = {
+    "LOCAL_IP": "${NODE_IP}",
+    "HOST_PROXY": "${NODE_IPS[0]}",
+    "HOST_PD0": "${NODE_IPS[0]}",
+    "RUN_DIR": "${PWD}",
+}
+
+
+def referenced_vars(dst):
+    """脚本里 ${VAR} / $VAR 引用到的所有大写变量。"""
+    found = set()
+    for p in iter_sh(dst):
+        t = read(p)
+        found |= set(re.findall(r"\$\{([A-Z][A-Z0-9_]*)\}", t))
+        found |= set(re.findall(r"(?<![${\w])\$([A-Z][A-Z0-9_]{2,})\b", t))
     return found
 
 
@@ -583,18 +625,14 @@ def write_env_file(ctx):
             text += ('export HOST_%s%s="${HOST_%s%s:-${NODE_IPS[%d]:-${NODE_IPS[0]}}}"\n'
                      % (role, idx, role, idx, slot))
     refs = referenced_lib_vars(ctx["dst"])
-    if any("${NIC_NAME}" in read(os.path.join(ctx["dst"], f))
-           for f in os.listdir(ctx["dst"]) if f.endswith(".sh")):
+    all_sh = [read(p) for p in iter_sh(ctx["dst"])]
+    if any("${NIC_NAME}" in t for t in all_sh):
         text += '\n: "${NIC_NAME:=${IFACE_NAME}}"\n'
-    nested = any("${IFACE_NAME}" in read(os.path.join(ctx["dst"], f))
-                 and re.search(r"bash -c|python3 -c", read(os.path.join(ctx["dst"], f)))
-                 for f in os.listdir(ctx["dst"]) if f.endswith(".sh"))
-    if any("${MEMCACHE_CONFIG_DIR}" in read(os.path.join(ctx["dst"], f))
-           for f in os.listdir(ctx["dst"]) if f.endswith(".sh")):
+    nested = any("${IFACE_NAME}" in t and re.search(r"bash -c|python3 -c", t) for t in all_sh)
+    if any("${MEMCACHE_CONFIG_DIR}" in t for t in all_sh):
         # 引擎脚本要求 LocalService 配置目录 = 池配置步骤（POOL_CFG_DIR）写出的目录
         text += ': "${MEMCACHE_CONFIG_DIR:=%s}"\n' % ctx["pool_dir"]
-    if any("${MMC_LOCAL_CONFIG_PATH}" in read(os.path.join(ctx["dst"], f))
-           for f in os.listdir(ctx["dst"]) if f.endswith(".sh")):
+    if any("${MMC_LOCAL_CONFIG_PATH}" in t for t in all_sh):
         text += ': "${MMC_LOCAL_CONFIG_PATH:=%s/mmc-local.conf}"\n' % ctx["pool_dir"]
     if ctx["pool"] == "memcache" or refs:
         text += ("\n# ---- MemCache 安装路径（镜像内路径；不同镜像用同名环境变量覆盖）----\n"
@@ -605,6 +643,21 @@ def write_env_file(ctx):
             text += ': "${PYTHON_LIB_DIR:=/usr/local/python3.12.13/lib/python3.12/site-packages}"\n'
         text += ('export LD_LIBRARY_PATH="${MEMCACHE_PACKAGE_DIR}/lib:/usr/local/python3.12.13/lib'
                  '${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"\n')
+    # ---- 通用兜底：脚本引用、但 00_env.sh 与脚本自身都没定义的变量。
+    # 这是「零改动可直接部署」的硬伤：变量为空会让 HCCL 绑错网卡 / 路径落到 /。
+    have = defined_in_env(text)
+    for t in all_sh:
+        have |= defined_in_env(t)
+    missing = sorted(referenced_vars(ctx["dst"]) - have - SHELL_BUILTIN)
+    derived = [v for v in missing if v in DERIVED_VARS]
+    todo = [v for v in missing if v not in DERIVED_VARS]
+    if derived:
+        text += "\n# ---- 由 NODE_IPS / 本机 IP 派生（脚本引用了就必须有值）----\n"
+        for v in derived:
+            text += ': "${%s:=%s}"\n' % (v, DERIVED_VARS[v])
+    if todo and "label-20270103" not in COMPAT:
+        text += "\n# TODO 生成器未给默认值（部署前必须 export）：%s\n" % \
+                " ".join("${%s}" % v for v in todo)
     if nested:
         # 引擎脚本把子进程命令交给 `bash -c`/`python3 -c` 时，00_env.sh 里定义的所有变量
         # 必须 export 才对子 shell 可见（否则 nounset 下报 unbound variable）。
@@ -642,6 +695,11 @@ MOONCAKE_CLIENT = """{
 }
 """ % MASTER_PORT
 
+# holder 容器的 FabricMem 两行；行尾的 " BS" 在运行时替换成反斜杠续行符
+FABRIC_ENV = '''  -e ASCEND_ENABLE_USE_FABRIC_MEM=1 BS
+  -e ASCEND_GLOBAL_RESOURCE_CONFIG='{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"],"comm_resource_config.listen_port":"16667"}' BS
+'''
+
 MMC_META = """ock.mmc.log_level = info
 ock.mmc.meta_service_url = tcp://__META_IP__:__META_PORT__
 ock.mmc.meta_service.config_store_url = tcp://__META_IP__:__CFG_PORT__
@@ -652,7 +710,7 @@ MMC_LOCAL = """ock.mmc.meta_service_url = tcp://__META_IP__:__META_PORT__
 ock.mmc.local_service.config_store_url = tcp://__META_IP__:__CFG_PORT__
 ock.mmc.log_level = info
 ock.mmc.local_service.world_size = __WORLD_SIZE__
-ock.mmc.local_service.protocol = device_sdma
+ock.mmc.local_service.protocol = __MMC_PROTO__
 ock.mmc.local_service.dram.size = 0GB
 ock.mmc.local_service.max.dram.size = 1024GB
 ock.mmc.local_service.storage.enabled = false
@@ -662,7 +720,7 @@ MMC_STANDALONE = """ock.mmc.meta_service_url = tcp://__META_IP__:__META_PORT__
 ock.mmc.local_service.config_store_url = tcp://__META_IP__:__CFG_PORT__
 ock.mmc.log_level = info
 ock.mmc.local_service.world_size = __WORLD_SIZE__
-ock.mmc.local_service.protocol = device_sdma
+ock.mmc.local_service.protocol = __MMC_PROTO__
 ock.mmc.local_service.dram.size = __DRAM_PER_DIE__GB
 ock.mmc.local_service.max.dram.size = 1024GB
 ock.mmc.local_service.storage.enabled = false
@@ -758,7 +816,25 @@ exit 1
     return s
 
 
+def die_device_block(dies):
+    """池服务容器的 --device 列表：按代次的 die 数生成（A2/A5 = 8，A3 = 16）。
+
+    每行 4 个设备，A3 的输出与旧模板逐字节一致。
+    """
+    lines = []
+    for i in range(0, dies, 4):
+        lines.append("  " + " ".join("--device /dev/davinci%d" % k
+                                     for k in range(i, min(i + 4, dies))) + " \\")
+    return "\n".join(lines)
+
+
+def visible_devices(dies):
+    return ",".join(str(i) for i in range(dies))
+
+
 def mk_mooncake_holder_step(ctx, host):
+    # FabricMem 在 A2(910B4) 上会让 holder 报 "Failed to install Ascend transport"，默认只在 A3/A5 开
+    fabric_env = (FABRIC_ENV.replace("BS", chr(92)) if ctx.get("fabric") else "")
     s = step_header("%s 宿主机" % host["label"],
                     "起 mooncake holder（本机 640 GiB DRAM + 800 GiB 本地 SSD）")
     s += """# 用法: bash %(name)s <本节点IP> <MASTER_IP>
@@ -772,6 +848,17 @@ SSD_BYTES=%(ssd)d          # 800 GiB/台
 HOLDER_DIR=${HOLDER_DIR:-%(ssd_dir)s}
 : "${MC_STORE_CLUSTER_ID:=%(cluster)s}"
 
+# mooncake_client 依赖镜像内的 ascend_transport.so / libascendcl.so：
+# 路径随镜像 python 版本变，不能写死；优先用环境变量，其次问镜像自己。
+MOONCAKE_LIB_DIR=${MOONCAKE_LIB_DIR:-$(docker run --rm --entrypoint python3 "$IMAGE" \\
+  -c 'import mooncake,os;print(os.path.dirname(mooncake.__file__))' 2>/dev/null)}
+: "${ASCEND_TOOLKIT_LIB:=/usr/local/Ascend/ascend-toolkit/latest/lib64}"
+# 注意：该路径在镜像内，宿主机上 test -d 必然失败，只判非空
+test -n "${MOONCAKE_LIB_DIR:-}" || {
+  echo "定位不到 mooncake 目录，请 export MOONCAKE_LIB_DIR=<镜像内 site-packages/mooncake>" >&2; exit 1; }
+# 镜像自带的 LD_LIBRARY_PATH（含 driver/cann）必须保留，否则 libascend_hal.so 等找不到
+IMG_LD=${IMG_LD:-$(docker run --rm --entrypoint bash "$IMAGE" -lc 'printf %%s "$LD_LIBRARY_PATH"' 2>/dev/null)}
+
 mkdir -p "$HOLDER_DIR"
 test -w "$HOLDER_DIR" || { echo "SSD 目录不可写：$HOLDER_DIR" >&2; exit 1; }
 FSTYPE=$(stat -f -c %%T "$HOLDER_DIR" 2>/dev/null || echo unknown)
@@ -783,11 +870,8 @@ if docker ps -a --format '{{.Names}}' | grep -qx "$NAME"; then
 fi
 
 docker run -d --name "$NAME" --net=host --ipc=host --privileged \\
-  --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \\
-  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \\
-  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \\
-  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \\
-  --device /dev/davinci_manager --device /dev/hisi_hdc \\
+%(devices)s
+  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \\
   -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\
   -v /etc/ascend_install.info:/etc/ascend_install.info \\
   -v /usr/local/dcmi:/usr/local/dcmi \\
@@ -795,11 +879,10 @@ docker run -d --name "$NAME" --net=host --ipc=host --privileged \\
   -v /etc/hccn.conf:/etc/hccn.conf:ro \\
   -v "$HOLDER_DIR":"$HOLDER_DIR" \\
   -e MC_STORE_CLUSTER_ID="$MC_STORE_CLUSTER_ID" \\
-  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 \\
-  -e ASCEND_ENABLE_USE_FABRIC_MEM=1 \\
-  -e ASCEND_GLOBAL_RESOURCE_CONFIG='{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"],"comm_resource_config.listen_port":"16667"}' \\
-  -e HCCL_IF_IP="$NODE_IP" \\
-  -e HCCL_SOCKET_IFNAME="${HCCL_SOCKET_IFNAME:-eth0}" \\
+  -e LD_LIBRARY_PATH="$MOONCAKE_LIB_DIR:$ASCEND_TOOLKIT_LIB${IMG_LD:+:$IMG_LD}" \\
+  -e ASCEND_RT_VISIBLE_DEVICES=%(visible)s \\
+%(fabric_env)s  -e HCCL_IF_IP="$NODE_IP" \\
+  -e HCCL_SOCKET_IFNAME="${HCCL_SOCKET_IFNAME:-${IFACE_NAME}}" \\
   -e MOONCAKE_OFFLOAD_STORAGE_BACKEND_DESCRIPTOR=bucket_storage_backend \\
   -e MOONCAKE_OFFLOAD_BUCKET_EVICTION_POLICY=lru \\
   -e MOONCAKE_OFFLOAD_FILE_STORAGE_PATH="$HOLDER_DIR" \\
@@ -813,7 +896,7 @@ docker run -d --name "$NAME" --net=host --ipc=host --privileged \\
   --global_segment_size="$DRAM_BYTES" --enable_offload=true \\
   --start_offload_rpc_server=true --tenant_id=default --threads=8
 
-# 16 die 逐卡建段约 3–4 分钟，端口自检给 5 分钟（原 30s 会误判失败）
+# %(dies)d die 逐卡建段约 3–4 分钟，端口自检给 5 分钟（原 30s 会误判失败）
 for i in $(seq 1 300); do
   if python3 - "$NODE_IP" %(hport)d <<'PY'
 import socket, sys
@@ -832,7 +915,9 @@ docker logs --tail 30 "$NAME" >&2 || true
 exit 1
 """ % {"name": "steps/" + host["step"], "image": ctx["image"], "short": ctx["short"],
        "dram": DRAM_PER_SERVER, "ssd": SSD_PER_SERVER, "ssd_dir": ctx["ssd_dir"],
-       "cluster": ctx["cluster_id"], "hport": HOLDER_PORT, "mport": MASTER_PORT}
+       "cluster": ctx["cluster_id"], "hport": HOLDER_PORT, "mport": MASTER_PORT,
+       "devices": die_device_block(DIES_PER_SERVER), "visible": visible_devices(DIES_PER_SERVER),
+       "dies": DIES_PER_SERVER, "fabric_env": fabric_env}
     return s
 
 
@@ -854,8 +939,8 @@ for i in $(seq 1 180); do
   echo "  capacity=${CAP:-?} / ${CAP_EXPECT}   file_capacity=${FCAP:-?} / ${FILE_CAP_EXPECT}   keys=${KEYS:-?}"
   if [ "${CAP:-}" = "$CAP_EXPECT" ]; then
     echo "POOL_READY"
-    echo "  DRAM = $CAP B ($HOSTS 台 x 640 GiB)"
-    echo "  SSD  = ${FCAP:-?} B (期望 $FILE_CAP_EXPECT = $HOSTS 台 x 800 GiB)"
+    echo "  DRAM = $CAP B ($HOSTS 台 x %(dram_gib)d GiB)"
+    echo "  SSD  = ${FCAP:-?} B (期望 $FILE_CAP_EXPECT = $HOSTS 台 x %(ssd_gib)d GiB)"
     exit 0
   fi
   sleep 5
@@ -865,7 +950,8 @@ echo "POOL_NOT_READY（15 分钟未到容量）" >&2
 echo "排查：holder 容器日志 docker logs <recipe>-pool-holder；master 容器日志 docker logs <recipe>-pool-master" >&2
 exit 1
 """ % {"name": "steps/" + ctx["check_step"], "n": n, "dram": DRAM_PER_SERVER,
-       "ssd": SSD_PER_SERVER, "metrics": MASTER_METRICS}
+       "ssd": SSD_PER_SERVER, "metrics": MASTER_METRICS,
+       "dram_gib": DRAM_PER_SERVER // GIB, "ssd_gib": SSD_PER_SERVER // GIB}
     return s
 
 
@@ -924,11 +1010,8 @@ if docker ps -a --format '{{.Names}}' | grep -qx "$NAME"; then
 fi
 
 docker run -d --name "$NAME" --net=host --ipc=host --privileged \\
-  --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \\
-  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \\
-  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \\
-  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \\
-  --device /dev/davinci_manager --device /dev/hisi_hdc \\
+%(devices)s
+  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \\
   -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\
   -v /etc/ascend_install.info:/etc/ascend_install.info \\
   -v /usr/local/dcmi:/usr/local/dcmi \\
@@ -937,7 +1020,7 @@ docker run -d --name "$NAME" --net=host --ipc=host --privileged \\
   -v "$POOL_CFG_DIR":"$POOL_CFG_DIR" \\
   -e POOL_CFG_DIR="$POOL_CFG_DIR" \\
   -e MMC_LOCAL_CONFIG_PATH="$POOL_CFG_DIR/mmc-local-standalone.conf" \\
-  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 \\
+  -e ASCEND_RT_VISIBLE_DEVICES=%(visible)s \\
   --entrypoint bash "$IMAGE" \\
   -lc 'python3 -u "$POOL_CFG_DIR/memcache_standalone.py"'
 
@@ -952,7 +1035,8 @@ else
   exit 1
 fi
 """ % {"image": ctx["image"], "short": ctx["short"], "dir": ctx["pool_dir"],
-       "cfg_step": ctx["config_step"]}
+       "cfg_step": ctx["config_step"],
+       "devices": die_device_block(DIES_PER_SERVER), "visible": visible_devices(DIES_PER_SERVER)}
     return s
 
 
@@ -961,8 +1045,16 @@ def mk_memcache_check_step(ctx):
     s = step_header("%s 宿主机" % ctx["master_host_label"], "核对 MetaService 端口与池容量")
     s += """# 用法: bash %(name)s  （在 meta 节点执行）
 : "${POOL_CFG_DIR:=%(dir)s}"
-NAME=%(short)s-pool-meta
+# 容器名由启动步骤派生（OWNER-CASE_ID-角色），不能自己拼
+META_NAME="${OWNER}-${CASE_ID}-m0"
 META_IP=$(grep -oE 'meta_service_url = tcp://[^:]+' "$POOL_CFG_DIR/mmc-meta.conf" | head -1 | cut -d/ -f3)
+
+# 先确认 LocalService 都还活着：池没有 DRAM 时端口照样通，但一写 KV 就崩
+for i in $(seq 0 $((%(n)d - 1))); do
+  h="${OWNER}-${CASE_ID}-h$i"
+  docker ps --format '{{.Names}}' | grep -qx "$h" || {
+    echo "LocalService 未运行：$h（池无 DRAM，先看 docker logs $h）" >&2; exit 1; }
+done
 
 python3 - "$META_IP" %(mport)d %(cport)d <<'PY'
 import socket, sys
@@ -976,12 +1068,13 @@ for port in sys.argv[2:]:
 PY
 
 echo
-echo "期望池容量：%(n)d 台 x 640 GiB = $((%(dram)d * %(n)d)) B"
+echo "期望池容量：%(n)d 台 x %(dram_gib)d GiB = $((%(dram)d * %(n)d)) B"
 echo "在 meta 容器里核对 audit（dram_total）："
-docker exec "$NAME" bash -lc 'tail -200 /var/log/memcache_hybrid/logs/mmc-meta-audit.log 2>/dev/null | grep -oE "dram_total[=: ]+[0-9]+" | tail -1' || true
+docker exec "$META_NAME" bash -lc 'tail -200 /var/log/memcache_hybrid/logs/mmc-meta-audit.log 2>/dev/null | grep -oE "dram_total[=: ]+[0-9]+" | tail -1' || true
 echo "注意：mount 是首笔 put 惰性触发；health 正常但还没发过请求时 mount_req=0 属正常。"
 """ % {"name": "steps/" + ctx["check_step"], "dir": ctx["pool_dir"], "short": ctx["short"],
-       "mport": ctx["mport"], "cport": ctx["cport"], "n": n, "dram": DRAM_PER_SERVER}
+       "mport": ctx["mport"], "cport": ctx["cport"], "n": n, "dram": DRAM_PER_SERVER,
+       "dram_gib": DRAM_PER_SERVER // GIB}
     return s
 
 
@@ -996,14 +1089,17 @@ mkdir -p "$POOL_CFG_DIR"
 sed -e "s/__META_IP__/$META_IP/g" -e "s/__META_PORT__/%(mport)d/g" \\
     -e "s/__CFG_PORT__/%(cport)d/g" -e "s/__METRICS_PORT__/%(metrics)d/g" \\
     -e "s/__WORLD_SIZE__/256/g" -e "s/__DRAM_PER_DIE__/%(dram_die)d/g" \\
+    -e "s/__MMC_PROTO__/%(mmc_proto)s/g" \\
     "$HERE/pool/mmc-meta.conf.template"              > "$POOL_CFG_DIR/mmc-meta.conf"
 sed -e "s/__META_IP__/$META_IP/g" -e "s/__META_PORT__/%(mport)d/g" \\
     -e "s/__CFG_PORT__/%(cport)d/g" -e "s/__WORLD_SIZE__/256/g" \\
     -e "s/__DRAM_PER_DIE__/%(dram_die)d/g" \\
+    -e "s/__MMC_PROTO__/%(mmc_proto)s/g" \\
     "$HERE/pool/mmc-local.conf.template"             > "$POOL_CFG_DIR/mmc-local.conf"
 sed -e "s/__META_IP__/$META_IP/g" -e "s/__META_PORT__/%(mport)d/g" \\
     -e "s/__CFG_PORT__/%(cport)d/g" -e "s/__WORLD_SIZE__/256/g" \\
     -e "s/__DRAM_PER_DIE__/${POOL_DRAM_GB:-%(dram_gib)d}/g" \\
+    -e "s/__MMC_PROTO__/%(mmc_proto)s/g" \\
     "$HERE/pool/mmc-local-standalone.conf.template"  > "$POOL_CFG_DIR/mmc-local-standalone.conf"
 cp -f "$HERE/pool/memcache_standalone.py" "$POOL_CFG_DIR/memcache_standalone.py"
 
@@ -1016,7 +1112,9 @@ echo "下一步：起 steps/%(meta_step)s，再在每台起 steps/*_pool-standal
        "cport": ctx["cport"], "metrics": ctx["metrics"], "dram_die": DRAM_PER_DIE_GB,
        "dram_gib": DRAM_PER_SERVER // GIB,
        "dies": DIES_PER_SERVER, "n": ctx["n_hosts"], "dram": DRAM_PER_SERVER,
-       "meta_step": ctx["master_step"]}
+       "meta_step": ctx["master_step"],
+       # 协议按代次：A2 实测 `dram segment does not support sdma`，A3 超节点用 sdma，A5 用 urma
+       "mmc_proto": GEN_CFG.get(CURRENT_GEN, {}).get("mmc_proto", "device_sdma")}
     return s
 
 
@@ -1086,7 +1184,7 @@ python tools/check_recipe_delta.py --base "../recipes/{src_rel}" --new "A3_recip
 | 文件 | 说明 |
 |---|---|
 | `{engine_files}` | 基线引擎脚本（仅注入池 env + 池 connector） |
-| `router.sh`（如有） | 基线 router，未改动 |
+| `router.sh`（如有） | 基线 router + 首行 `source 00_env.sh`（节点 IP 接线，命令本体未改） |
 | `steps/{cfg_step}` | 生成池配置 |
 | `steps/*_pool-*.sh` | 起池 / 查池 |
 | `pool/` | 池配置模板（{pool_files}） |
@@ -1302,6 +1400,11 @@ def engine_meta(d):
             mm = re.search(r"vllm serve\s+([^\s\\]+)", t)
             if mm:
                 model = mm.group(1)
+                if model.startswith("$"):
+                    # 带池基线常用 `vllm serve "${MODEL_PATH}"`：这里拿到的是变量名，
+                    # 不能当模型身份（否则 00_env.sh 会写出 MODEL_PATH 自引用），
+                    # 留给 generate() 用 preset 的 checkpoint_url 兜底。
+                    model = ""
             sm = re.search(r"--served-model-name\s+([^\s\\]+)", t)
             if sm:
                 served = sm.group(1)
@@ -1330,9 +1433,16 @@ def copy_base(src, dst, pool, skip_mmc):
                 os.rmdir(root)
 
 
+def cand_name(recipe, pool):
+    """候选名：基准已带池（memcache/mooncake）时用 __ci_<pool>，避免 memcache_dram_memcache。"""
+    if "memcache" in recipe or "mooncake" in recipe:
+        return "%s__ci_%s" % (recipe, pool)
+    return "%s_%s" % (recipe, pool)
+
+
 def generate(model, recipe, pool, verify_only=False):
     src = src_of(model, recipe)
-    name = "%s_%s" % (recipe, pool)
+    name = cand_name(recipe, pool)
     dst = os.path.join(DST, model, name)
     hosts = discover(model, recipe)
     if not hosts:
@@ -1386,11 +1496,20 @@ def generate(model, recipe, pool, verify_only=False):
         "base_recipe": recipe,
         "is_memcache_base": is_memcache_base,
     }
-    model_short = (model_id or "model").split("/")[-1]
+    model_short = (model_id or "").split("/")[-1]
+    if not model_short:
+        # 引擎脚本只写 "${MODEL_PATH}"（带池基线）：模型目录名取 preset 的 checkpoint_url
+        for pt in (pre.get("points") or {}).values():
+            ck = (pt.get("checkpoint_url") or "").rstrip("/")
+            if ck:
+                model_short = ck.split("/")[-1]
+                break
+    model_short = model_short or "model"
     ctx["model_short"] = model_short
     ctx["model_path"] = "/mnt/weight2/%s" % model_short
     if pool == "mooncake":
-        ctx["fabric"] = True
+        # FabricMem 只在 A3/A5 默认开；A2(910B4) 实测 holder 报 "Failed to install Ascend transport"
+        ctx["fabric"] = CURRENT_GEN in ("A3", "A5")
 
     # memcache meta endpoints
     if pool == "memcache":
@@ -1440,8 +1559,10 @@ def generate(model, recipe, pool, verify_only=False):
             write(os.path.join(pdir, "client_%s.json.template" % role), MOONCAKE_CLIENT)
     else:
         write(os.path.join(pdir, "mmc-meta.conf.template"), MMC_META)
-        write(os.path.join(pdir, "mmc-local.conf.template"), MMC_LOCAL)
-        write(os.path.join(pdir, "mmc-local-standalone.conf.template"), MMC_STANDALONE)
+        _proto = GEN_CFG.get(CURRENT_GEN, {}).get("mmc_proto", "device_sdma")
+        write(os.path.join(pdir, "mmc-local.conf.template"), MMC_LOCAL.replace("__MMC_PROTO__", _proto))
+        write(os.path.join(pdir, "mmc-local-standalone.conf.template"),
+              MMC_STANDALONE.replace("__MMC_PROTO__", _proto))
         write(os.path.join(pdir, "memcache_standalone.py"), MEMCACHE_STANDALONE_PY)
 
     # ---- steps
@@ -1469,6 +1590,11 @@ def generate(model, recipe, pool, verify_only=False):
 
     # ---- 启动形态统一：00_env.sh + 步骤脚本（只新增，不改基线参数）
     write_env_file(ctx)
+    # router 必须 source 00_env.sh：基线 router 用 $PREFILL_NODE_1/$DECODE_NODE_1，
+    # 不接线时变量为空，代理会起在空 host 上（2 机 PD 必然 500）。
+    rp = os.path.join(dst, "router.sh")
+    if os.path.isfile(rp) and "label-20270103" not in COMPAT:
+        write(rp, source_env(read(rp), "00_env.sh"))
     patch_step_file(os.path.join(sdir, ctx["config_step"]), ctx, "cfg")
     patch_step_file(os.path.join(sdir, ctx["master_step"]), ctx, "m0")
     for i, h in enumerate(hosts):
@@ -1527,6 +1653,10 @@ def generate(model, recipe, pool, verify_only=False):
         points_note=("`points/` 子目录原样继承（备用 point **未池化**，需要时按本目录同一方法自行加池）。"
                      if os.path.isdir(os.path.join(dst, "points")) else "本配方无 `points/` 备用 point。"),
         **{k: doc[k] for k in ("pool_name", "tier", "ssd_line", "kv_change", "env_change", "pool_change")})
+    if "label-20270103" in COMPAT:
+        readme = readme.replace(
+            "基线 router + 首行 `source 00_env.sh`（节点 IP 接线，命令本体未改）",
+            "基线 router，未改动")
     write(os.path.join(dst, "README.pool.md"), readme)
 
     # ---- preset
@@ -1576,6 +1706,7 @@ def verify(res):
                            or body.startswith("source <(sed 's/\\r$//'")
                            or body.startswith('vllm serve "${MODEL_PATH}"')
                            or body.startswith('exec vllm serve "${MODEL_PATH}"')
+                           or re.search(r'(^|\s)vllm serve "\$\{MODEL_PATH\}"', body)
                            or (body.startswith("quay.io/ascend/") and "${MODEL_PATH}" in body)
                            or (body.startswith("docker run") and "--label case=" in body))
                 if not allowed:
@@ -1586,6 +1717,7 @@ def verify(res):
                 allowed = (body in removed
                            or body.startswith("vllm serve ")
                            or body.startswith("exec vllm serve ")
+                           or re.search(r'(^|\s)vllm serve ', body)
                            or body.startswith("docker run")
                            or body.startswith("quay.io/ascend/")
                            or re.match(r"-e\s+VLLM_KV_CACHE_LAYOUT=HND", body))
@@ -1660,13 +1792,20 @@ def main():
     ap.add_argument("--only", default=None, help="substring filter on model/recipe")
     ap.add_argument("--pool", default="both", choices=["mooncake", "memcache", "both"])
     ap.add_argument("--gen", default="A3", choices=["A2", "A3", "A5", "all"])
+    ap.add_argument("--skip-existing", action="store_true",
+                    help="目标候选已存在则跳过（只补缺失，不动已验收用例）")
+    ap.add_argument("--compat", default="",
+                    help="兼容标签版本（逗号分隔），如 label-20270103：关掉标签之后新增的改进")
     a = ap.parse_args()
+    global COMPAT
+    COMPAT = set(x.strip() for x in a.compat.split(",") if x.strip())
 
     pools = ["mooncake", "memcache"] if a.pool == "both" else [a.pool]
     gens = ["A2", "A3", "A5"] if a.gen == "all" else [a.gen]
     all_fails = []
     for gen in gens:
-        global SRC_A3, DST, DRAM_PER_SERVER, SSD_PER_SERVER, DRAM_PER_DIE_GB, DIES_PER_SERVER
+        global SRC_A3, DST, DRAM_PER_SERVER, SSD_PER_SERVER, DRAM_PER_DIE_GB, DIES_PER_SERVER, CURRENT_GEN
+        CURRENT_GEN = gen
         cfg = GEN_CFG[gen]
         DRAM_PER_SERVER = cfg["dram_gib"] * GIB
         SSD_PER_SERVER = cfg["ssd_gib"] * GIB
@@ -1704,7 +1843,11 @@ def main():
             if a.only and a.only not in "%s/%s" % (model, recipe):
                 continue
             for pool in pools:
-                print("== [%s] %s/%s_%s" % (gen, model, recipe, pool))
+                if a.skip_existing and os.path.isfile(
+                        os.path.join(DST, model, cand_name(recipe, pool), "preset.pool.json")):
+                    print("== [%s] %s/%s (skip: exists)" % (gen, model, cand_name(recipe, pool)))
+                    continue
+                print("== [%s] %s/%s" % (gen, model, cand_name(recipe, pool)))
                 try:
                     res = generate(model, recipe, pool)
                 except Exception as e:
@@ -1714,10 +1857,10 @@ def main():
                 if not res:
                     continue
                 if not verify(res):
-                    fails.append("%s/%s_%s" % (gen, model, recipe, pool))
+                    fails.append("%s/%s/%s_%s" % (gen, model, recipe, pool))
                 row = rows.setdefault((model, recipe), [0, None, None])
                 row[0] = res["ctx"]["n_hosts"]
-                row[1 if pool == "mooncake" else 2] = "%s_%s" % (recipe, pool)
+                row[1 if pool == "mooncake" else 2] = cand_name(recipe, pool)
         if not a.only and a.pool == "both":
             write_index([(m, r, v[0], v[1], v[2]) for (m, r), v in rows.items()], gen)
         print("FAILS[%s]:" % gen, fails if fails else "none")
