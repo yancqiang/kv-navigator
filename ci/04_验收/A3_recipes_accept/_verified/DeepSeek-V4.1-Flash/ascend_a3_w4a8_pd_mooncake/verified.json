@@ -6,5 +6,12 @@
   "content_hash": "a88e7fac7ba124b49e09cfae900bbfb9fc041ea106602fe570a817694bf13912",
   "stale": false,
   "verified_at": "2026-01-01",
-  "note": "A 轮真机重验 PASS（1P1D/单机 + 池 + router 全链路）"
+  "note": "A 轮真机重验 PASS（1P1D/单机 + 池 + router 全链路）；2027-01-01 仅按方案 A 改名（_dram/__ci_），未重测",
+  "aspects": {
+    "docs": "921be789b7c3589b1fcc5120e24a51baea6f33e0c33412a052d3ff773a6125be",
+    "env": "84928bf31cb5436635dbe533f1915db494453e666b323ac2bb2ed54c9e977f12",
+    "router": "68f73928f2a4f8e55257c5b9f81d24ea44119cfb5ee638e677d8fe5b32276661",
+    "pool": "e21d8cbeb85b55290fc78b49e4287ed08cd91563475b9718da94657824dddeea",
+    "engine": "10d05dd16b66d1f192668e7bb4de504d7c4805c412e834b3835ff6fb098394a2"
+  }
 }

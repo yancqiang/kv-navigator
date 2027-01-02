@@ -6,5 +6,12 @@
   "content_hash": "0045f0dece6422cb0cae6be682de69080144c8d52082e257ffb8c0ad97361e06",
   "stale": false,
   "verified_at": "2026-01-01",
-  "note": "MemCache standalone 默认容量改为 640GB（可配 POOL_DRAM_GB）；用户确认不需重测"
+  "note": "MemCache standalone 默认容量改为 640GB（可配 POOL_DRAM_GB）；用户确认不需重测；2027-01-01 仅按方案 A 改名（_dram/__ci_），未重测",
+  "aspects": {
+    "docs": "26793272f08781a2022b01f9c7535d039ae3c590cd4d79ae3708510aaa1c8b40",
+    "env": "b6fefd8b2faf6c20c85df5c559e28076b6c184364ad87a4eef3897a2b6776d5f",
+    "router": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pool": "53d082f06b6a7b8bfb960f19ec65da0740c4b5fd48ac1eb124a343b909706432",
+    "engine": "3f831d1c6525822eb5af69b9c52f117964f900fd64951d0538f91714202cf604"
+  }
 }

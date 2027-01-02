@@ -1,0 +1,17 @@
+{
+  "case": "DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16_dram__ci_mooncake",
+  "status": "PASS",
+  "source_run": "20261231_a_round",
+  "source_result": "06_验证/20261231_a_round/DeepSeek-V4.1-Flash/D1.json",
+  "content_hash": "ec4991b9060800fa059f49256c4be9bc8b7450991f131d8e8f8002ad08c7b8b3",
+  "stale": false,
+  "verified_at": "2026-01-01",
+  "note": "A 轮真机重验 PASS（1P1D/单机 + 池 + router 全链路）；2027-01-01 仅按方案 A 改名（_dram/__ci_），未重测",
+  "aspects": {
+    "docs": "14f28e37dc46cfc1c941a1f416ee3971e5bbfcbbb2e497621d8c18da3878e810",
+    "env": "1cb75ef97303b8783317c749e1fedac7bb7cba81503348d174fe86dfd6ace15d",
+    "router": "381ea973c68c9cc4bf987ae111b9c3e27fdf94dd7afff07fe47d289fe59ca996",
+    "pool": "d78df259e8eb00c37b850a1588e318d98e7eb905174ff7f48e14b08679c2b9e4",
+    "engine": "8682be6def1c691fee525255caa4a48b90b118dda01f1e740d4bff4f0e1c0498"
+  }
+}

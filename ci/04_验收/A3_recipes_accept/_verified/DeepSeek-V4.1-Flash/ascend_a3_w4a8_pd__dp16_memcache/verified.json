@@ -1,0 +1,17 @@
+{
+  "case": "DeepSeek-V4.1-Flash/ascend_a3_w4a8_pd__dp16_memcache",
+  "status": "PASS",
+  "source_run": "20270101_a3_new_cases",
+  "source_result": "06_验证/20270101_a3_new_cases/DeepSeek-V4.1-Flash/ascend_a3_w4a8_pd__dp16_memcache/result.json",
+  "content_hash": "e5c9f304147db7f0f52ecb22ca8bb3f091fbc5fdeec9784c862c324b5c36f571",
+  "stale": false,
+  "verified_at": "2027-01-01",
+  "note": "2027-01-01 真机验证（.20/.21）：池 POOL_READY 1280GiB / 引擎 /v1/models 200 / router 200 / warmup 3/3 / 1+1 200",
+  "aspects": {
+    "docs": "fca9721be5aa0e0fe075488d7c0cacaeb8489257904d77ba7d9c93f618b51531",
+    "env": "9dae0389e7febfac797f4f33e74feb69a3a7e5c85ca30b6bc3bb9f0f3efee7f2",
+    "router": "44b718ee568ce5e59e67a6663a22d1dd7eb4d5ed8144e4ef26796d542c87b590",
+    "pool": "1506051262fff9512727e7017e1029442881545e3750b2a88193f9009b13d282",
+    "engine": "1067a539fa2cf31ff24711dc7d65707dd13de4c4522154f45f64bf3af86ee4ad"
+  }
+}

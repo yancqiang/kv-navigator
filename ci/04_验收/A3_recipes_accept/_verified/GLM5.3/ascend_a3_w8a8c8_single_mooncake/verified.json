@@ -6,5 +6,12 @@
   "content_hash": "710042f150d480d9fb4bec5e3811046ae7ecf57c75ad674a765fb263b5058203",
   "stale": false,
   "verified_at": "2026-01-01",
-  "note": "A 轮真机重验 PASS：单机 mooncake"
+  "note": "A 轮真机重验 PASS：单机 mooncake；2027-01-01 仅按方案 A 改名（_dram/__ci_），未重测",
+  "aspects": {
+    "docs": "55eabf81fc3b89d7d3035b63ecd7885dda529668f3330b1456985c243bffe6be",
+    "env": "706cddedfabd38392410a0335bdfad995ff2f955ba0e798e4063b8a1bad9339b",
+    "router": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pool": "15c18a4e88475589b2ab7dfbcc9e816aedd3ba3f115e66929ed0a205c2041fdd",
+    "engine": "081f488d34a8a12382312e5277f1552fd44cfbef58b2f3dc12945371e648da52"
+  }
 }

@@ -6,5 +6,12 @@
   "content_hash": "66c70022bc0b324ab7030683be2e9a5a150a6c544ea3b8957edbfaa471957133",
   "stale": false,
   "verified_at": "2026-01-01",
-  "note": "A 轮真机重验 PASS：2 台 colocated mooncake"
+  "note": "A 轮真机重验 PASS：2 台 colocated mooncake；2027-01-01 仅按方案 A 改名（_dram/__ci_），未重测",
+  "aspects": {
+    "docs": "5d78b8461a23d0481364bab10b75c3ebbdc00fd6a50e7995146ea590c9373dfb",
+    "env": "00693928bf112214c3dabf411b48bd42a6b99c99345371fb12b9e23e81d86431",
+    "router": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pool": "c17839f140db72324bcc40b4184f4285021d8fa48f42e94c581882cc9acebc7b",
+    "engine": "97a7367fe11a7b0264024507d436e210c78dc290a03c94966d859a994804add3"
+  }
 }

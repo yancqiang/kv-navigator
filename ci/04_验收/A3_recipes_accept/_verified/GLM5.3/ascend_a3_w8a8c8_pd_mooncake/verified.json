@@ -7,5 +7,12 @@
   "stale": false,
   "verified_at": "2026-01-01",
   "split_verified": true,
-  "note": "4 台拆分：纯 P + 纯 D 均 PASS"
+  "note": "4 台拆分：纯 P + 纯 D 均 PASS；2027-01-01 仅按方案 A 改名（_dram/__ci_），未重测",
+  "aspects": {
+    "docs": "ba6f6bdf31a5a7be8dd041b9f12308bd76bc0cc69da6d78843b86cc7eddf57ab",
+    "env": "a9fcc5ca5d036f7f91fb25291a3dcbe71cc20458605c6198d63e900c6104e8ce",
+    "router": "25bba365beba67329b7c62a2f4a79158020e0c3a07b7e7d8ec8de143e737b1c3",
+    "pool": "c2b7d3cb648081f504b94feace87db9108d2a0c78a7558fbc90b96dcca1995a8",
+    "engine": "84d01e6579414041c8cbecb165064306e4cd11efa7cb0474af3d92a583b55a28"
+  }
 }

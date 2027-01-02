@@ -1,0 +1,17 @@
+{
+  "case": "DeepSeek-V4.1-Flash/ascend_a3_w4a8_pd__dp16_mooncake",
+  "status": "PASS",
+  "source_run": "20270101_a3_new_cases",
+  "source_result": "06_验证/20270101_a3_new_cases/DeepSeek-V4.1-Flash/ascend_a3_w4a8_pd__dp16_mooncake/result.json",
+  "content_hash": "3b2fc8413a29de379efe169313bb78f26ee47e6fb4472ce3c5fab3d76cd6d4c9",
+  "stale": false,
+  "verified_at": "2027-01-01",
+  "note": "2027-01-01 真机验证（.20/.21）：Mooncake master+2 holder、router 8011、warmup 3/3、1+1 200",
+  "aspects": {
+    "docs": "a767b45aacc7af11b2b25d6d1c04d9db402cf5c0b7c078f3ec3e5554f1020b73",
+    "env": "f1243f3cd2c5f347a8ba4ea16044dad284a9095ddc08d3bf2e924bf0a6a30bf1",
+    "router": "44b718ee568ce5e59e67a6663a22d1dd7eb4d5ed8144e4ef26796d542c87b590",
+    "pool": "48185f779061682cacf05934460e90b0b3ec02387bf952bb94f0d228b69e896c",
+    "engine": "271df6dd6ac4809a33ea4ec5062364ba8ec8f289f32c19a62031350198262083"
+  }
+}

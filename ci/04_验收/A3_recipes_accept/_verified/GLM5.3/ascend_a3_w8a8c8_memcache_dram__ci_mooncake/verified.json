@@ -1,0 +1,18 @@
+{
+  "case": "GLM5.3/ascend_a3_w8a8c8_memcache_dram__ci_mooncake",
+  "status": "PASS",
+  "source_run": "20261231_a_round",
+  "source_result": "06_验证/20261231_a_round/GLM5.3/G9.json",
+  "content_hash": "0a2562801e53bb6ce06077c6ead0aa40e969a1dadb3ed5e213e5db841195b38f",
+  "stale": false,
+  "verified_at": "2026-01-01",
+  "split_verified": true,
+  "note": "4 台拆分：纯 P + 纯 D 均 PASS；2027-01-01 仅按方案 A 改名（_dram/__ci_），未重测",
+  "aspects": {
+    "docs": "a938f9096a9f5c33c696d685614d28c81716da216956aecfde0ae11a0d52aa93",
+    "env": "d023d987dc5673af58681d1d3920d48cebcd0c285c00c747672f213379948461",
+    "router": "87693edd28414dee888efc061fcfd39dabf8512e3cf139b4bd0d36ddac5938d0",
+    "pool": "1ba75269ae4b94dbea9429c44b782965c31f26e243a851ad53acb295abdc25cd",
+    "engine": "2a5030ea744fe068e6425c81d2d83465b2bafcbd566b3628c27e59e8c76e72cf"
+  }
+}
