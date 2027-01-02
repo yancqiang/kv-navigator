@@ -12,12 +12,20 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import catalog, contract, knowledge_base as kb, param_meta
+from . import catalog, contract, knowledge_base as kb, origins, param_meta
+from . import repair as repair_loop
+from . import template as tpl
+from . import template_registry
+from .rules import engine as rule_engine
 from .recipe_io import Recipe
 from .recipe_schema import kv_transfer_of
 
 _VERSION_TAG = re.compile(r"(v\d+\.\d+\.\d+(?:rc\d+)?(?:\.post\d+)?)")
 _DEFAULT_PORT = 8000
+
+# 已由 planner 现有门禁覆盖的规则：模板路径先不重复跑（P4 修复环再统一口径）
+_RULE_COVERED = {"I-TOPO-01", "I-TOPO-02", "I-HOST-01", "I-PORT-01", "I-POOL-01",
+                 "I-POOL-02", "I-ENGINE-01", "I-KV-01", "I-NET-01", "I-GEN-01"}
 
 
 def _argv_flag(argv: List[str], flag: str) -> Optional[str]:
@@ -126,6 +134,39 @@ def _match_recipe(recipes: List[Recipe], plan: Dict[str, Any], model: str, nodes
     return None, hits
 
 
+def _select_templates(plan: Dict[str, Any], inp: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """未命中官方 recipe 时，按 P/D 分侧选模板；注册表缺失则返回 None（回退旧推导）。"""
+    if template_registry.registry() is None:
+        return None
+    try:
+        sels = tpl.select_all(plan, inp["model"], inp.get("quant_tag"),
+                              exclude=inp.get("exclude_recipe_id"))
+    except Exception as exc:  # noqa: BLE001 - 模板坏了不拖垮生成，回退旧路径
+        contract.add_gate(plan, "TEMPLATE-ERROR", "RISK", "模板选型失败：%s" % exc, "template")
+        return None
+    if not sels:
+        return None
+    for issue in tpl.compatible(sels):
+        contract.add_gate(plan, "TEMPLATE-COMPAT", issue["level"], issue["msg"], "template")
+    return sels
+
+
+def _recipe_shape(recipe: Recipe) -> str:
+    p = len({i.node for i in recipe.instances if i.role == "prefill"})
+    d = len({i.node for i in recipe.instances if i.role == "decode"})
+    if recipe.deploy == "pd":
+        return "%dP%dD" % (p, d)
+    n = len({i.node for i in recipe.instances if i.role == "single"})
+    return "COLOC-1N" if n <= 1 else "COLOC-%dN" % n
+
+
+def _template_hits(sels: Dict[str, Any]) -> List[Dict[str, Any]]:
+    return [{"side": s.side, "template": dict(s.template.get("key") or {}),
+             "source_recipe": s.template.get("source_recipe"),
+             "confidence": s.confidence, "distance": round(s.distance, 3)}
+            for s in sels.values()]
+
+
 def _hosts_of_recipe_instance(plan: Dict[str, Any], recipe: Recipe, inst: Any,
                               hosts: List[str]) -> Optional[str]:
     """recipe 实例节点 → 用户主机。
@@ -218,10 +259,10 @@ def _instances_from_recipe(plan: Dict[str, Any], recipe: Recipe, hosts: List[str
             lack.append(f"P 侧需要 {need_p} 台，用户给了 {len(pd_nodes['p'])} 台")
         if need_d > len(pd_nodes["d"]):
             lack.append(f"D 侧需要 {need_d} 台，用户给了 {len(pd_nodes['d'])} 台")
-        if lack:
+        if lack and not plan.get("metadata", {}).get("_template_mode"):
             contract.add_gate(plan, "TOPO-NODES", "BLOCK",
                               f"recipe {recipe.recipe_id} " + "；".join(lack), "derived")
-    elif len({i.node for i in recipe.instances}) > nodes:
+    elif len({i.node for i in recipe.instances}) > nodes and not plan.get("metadata", {}).get("_template_mode"):
         # 节点数按去重后的 recipe 节点数比较（脚本型 recipe 按进程展开后一节点多个实例）
         contract.add_gate(plan, "TOPO-NODES", "BLOCK",
                           f"recipe {recipe.recipe_id} 需要 {len({i.node for i in recipe.instances})} 个节点实例，"
@@ -233,9 +274,16 @@ def _instances_from_recipe(plan: Dict[str, Any], recipe: Recipe, hosts: List[str
     # 其余每实例一个引擎），组序即 engine_id；MemCache 维持 R5 口径 P=0 / D=1。
     def _engine_key(inst: Any) -> Any:
         argv = inst.argv or []
+        addr = str(_argv_flag(argv, "--data-parallel-address") or "")
+        rpc = _flag_int(argv, "--data-parallel-rpc-port", 0)
+        dp = _flag_int(argv, "--data-parallel-size", 1) or 1
+        # 多机单引擎（同一 dp 地址 + rpc，head + worker）是一个引擎；
+        # 不能只看 --data-parallel-rank（head 节点通常没有这个 flag）。
+        if addr and dp > 1:
+            # rpc 可能不写（派生路径）；同一 dp 地址 + dp>1 仍是同一个多机引擎
+            return ("dp", inst.role, addr, str(rpc))
         if "--data-parallel-rank" in argv or "--data-parallel-external-lb" in argv:
-            return ("dp", inst.role, str(_argv_flag(argv, "--data-parallel-address") or ""),
-                    str(_flag_int(argv, "--data-parallel-rpc-port", 0)))
+            return ("dp", inst.role, addr, str(rpc))
         if (_flag_int(argv, "--nnodes", 1) or 1) > 1:
             return ("multi", inst.role, str(_argv_flag(argv, "--master-addr") or ""))
         return ("inst", id(inst))
@@ -868,8 +916,8 @@ def _gates_startup_rules(plan: Dict[str, Any]) -> None:
     envcheck_ports.update(int(v) for v in pol_ports.values())
     if backend == "mooncake" and plan["kv_backend"].get("master_ha"):
         envcheck_ports.update((2379, 2380))
-    if plan.get("router") or http_by_host:
-        envcheck_ports.add(8000)          # ROUTER_PORT 默认（00_vars.sh）
+    if http_by_host and not ((plan.get("router") or {}).get("argv")):
+        envcheck_ports.add(8000)          # 无 router 段时生成器用 $ROUTER_PORT 默认 8000
     envcheck_ports.discard(0)
     plan["envcheck"] = {"ports": sorted(envcheck_ports)}
 
@@ -974,6 +1022,9 @@ def build_plan(raw: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]:
     contract.set_value(plan, "workload", workload, "kb", note=f"场景画像 {inp['scene']}", evidence=prof)
 
     recipes = kb.load_recipes()
+    exclude_id = str(inp.get("exclude_recipe_id") or "").strip()
+    if exclude_id:
+        recipes = [r for r in recipes if r.recipe_id != exclude_id]
     # P/D 列表留空（source=auto）：按同族 recipe 的 P/D 台数自动拆分服务器列表（定案建议 5a/5b：预填、可改）
     if plan["platform"]["shape"] == "pd" and not (inp["pd_nodes"]["p"] or inp["pd_nodes"]["d"]):
         if len(hosts) < 2:
@@ -1003,7 +1054,20 @@ def build_plan(raw: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]:
     # 用户在并列候选里点选的官方配置（24 号比对第 7 项）：多条完全同分时界面让用户选，
     # 选中的 recipe_id 随输入提交；硬条件（代次、部署形态）仍必须满足
     pin = str(inp.get("recipe_id") or "").strip()
-    recipe, hits = _match_recipe(recipes, plan, inp["model"], match_nodes)
+    force_derived = bool(inp.get("force_derived"))
+    recipe, hits = (None, []) if force_derived else _match_recipe(recipes, plan, inp["model"], match_nodes)
+    # 未命中官方 recipe，或命中但形态（P/D 台数）与输入不一致：按 P/D 分侧选模板
+    # （模板来自 recipes；池/router 在渲染期解耦注入，拓扑重算由 P4 修复环完成）
+    template_sels = None
+    need_template = (not force_derived and not inp.get("disable_template")
+                     and (recipe is None or _recipe_shape(recipe) != tpl.shape_key(plan)))
+    if need_template and not pin:
+        template_sels = _select_templates(plan, inp)
+        if template_sels:
+            combined = tpl.primary_recipe(template_sels)
+            if combined is not None:
+                recipe = combined
+                hits = _template_hits(template_sels)
     if pin:
         pinned = next((r for r in recipes if r.recipe_id == pin), None)
         if pinned is None:
@@ -1035,7 +1099,9 @@ def build_plan(raw: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]:
             return {}, [f"指定的官方配置 {pin!r} 与当前输入不符：" + "；".join(bad)]
         recipe = pinned
         contract.set_value(plan, "model.inference_image", pinned.image, "recipe", evidence=pinned.recipe_id)
-    plan["metadata"]["recipe"] = {"selected": recipe.recipe_id if recipe else None, "hits": hits,
+    # selected 只表示“精确命中官方 recipe”；模板路径单独记在 metadata.template
+    plan["metadata"]["recipe"] = {"selected": None if template_sels else (recipe.recipe_id if recipe else None),
+                                  "hits": hits,
                                   "corpus": {"recipes": len(recipes), "docs_with_commands": len(kb.docs_with_commands())}}
     if recipe:
         contract.set_value(plan, "model.inference_image", recipe.image, "recipe", evidence=recipe.recipe_id)
@@ -1066,7 +1132,22 @@ def build_plan(raw: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]:
                               f"权重路径含 {wp_q!r} 但命中的官方配置量化为 {q!r}——"
                               f"权重精度与配置可能不匹配，请确认权重目录是否正确（.129 #7）",
                               "kb", keys=["weight_path"])
+        if template_sels:
+            # 模板路径：台数不匹配由修复环“裁剪/复制”处理，不在这里报 TOPO-NODES
+            plan["metadata"]["_template_mode"] = True
         _instances_from_recipe(plan, recipe, hosts)
+        if template_sels:
+            tpl.annotate(plan, template_sels)
+            tpl.apply_origins(plan, template_sels)
+            non_exact = [s for s in template_sels.values() if s.confidence != "exact"]
+            if non_exact:
+                contract.add_gate(
+                    plan, "TEMPLATE-BORROW", "RISK",
+                    "未命中官方 recipe，按最近模板生成："
+                    + "；".join("%s 侧 %s（%s，distance=%.2f）" % (
+                        s.side, (s.template.get("key") or {}).get("model"),
+                        s.confidence, s.distance) for s in non_exact),
+                    "template")
         _fix_static_kv_dtype(plan)
     else:
         tested = kb.load_policy()["tested_images"][plan["kv_backend"]["type"]]
@@ -1085,8 +1166,19 @@ def build_plan(raw: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]:
     _pool(plan)                                               # 4. 注入池化（容量与连接器策略；脚本渲染时套连接器）
     _apply_tuning(plan, inp.get("tuning") or {}, ctx)         # 2. 应用 tuning（含并行度联动重算）
     _apply_raw_args(plan, inp.get("raw_args") or [])          # 3. 应用 raw_args
+    if template_sels:
+        # 策略规则：env 骨架、网卡名、节点 IP、场景长度（只补缺失，不覆盖模板/用户值）
+        # 生成只跑 policy/preference；invariant 由 kernel.audit_plan 做审计，避免生成期误拦
+        rule_engine.run(plan, exclude=_RULE_COVERED, layers=("policy", "preference"))
+        # 修复环：拓扑重算、节点覆盖、端口/engine_id/kv_role/池容量（可配置轮次）
+        if not inp.get("disable_repair"):
+            repair_loop.run(plan)
+        origins.backfill_missing(plan, "user")                # tuning/raw_args 新写入的参数记 user
+    # 模板借用/裁剪后拓扑变了：连接器的 prefill/decode 声明必须跟实际并行度同步
+    _sync_connector_decls(plan, plan["diff"]["auto"])
     _sync_kv_argv(plan)                                        # kv_before 的改写同步回启动命令（UI D1）
     _sync_instance_npus(plan)                                  # 并行度改动后 npus 与 topology 对齐（验收客户端数）
+    _assign_engine_ids(plan)                                   # 引擎分组以最终 argv 为准（模板/recipe 混用时也一致）
     refresh_param_values(plan)
     _liveness(plan)
     _gates_leaf_versions(plan)                                # 内层键的版本检查（19 号 §4.2、L41）
@@ -1335,7 +1427,8 @@ def _tuning_context(plan: Dict[str, Any], recipe: Any) -> Dict[str, Any]:
            "pool_selected": plan["kv_backend"]["type"] in ("memcache", "mooncake") and plan["kv_backend"].get("mode") == "standalone",
            "deploy_mode": plan["platform"].get("shape") or "colocated",
            "level": plan["kv_backend"]["level"], "values": values,
-           "recipe_names": names, "recipe_json_leaves": leaves}
+           "recipe_names": sorted(names),
+           "recipe_json_leaves": {k: sorted(v) for k, v in sorted(leaves.items())}}
     dp_mode = {s: (_inst_geo(i[0])["mode"] if i else None) for s, i in
                ((s, _side_instances(plan, s)) for s in ("p", "d"))}
     plan["tuning_meta"] = {"param_meta_version": plan["refs"].get("param_meta_version"), "dp_mode": dp_mode,
@@ -1905,11 +1998,18 @@ def _sync_instance_npus(plan: Dict[str, Any]) -> None:
         if per > 0:
             n = per
         else:
-            n = (int(t.get("tp", 1) or 1) * int(t.get("dp", 1) or 1)
-                 * int(t.get("pp", 1) or 1) * int(t.get("pcp", 1) or 1))
-            nnodes = int(t.get("nnodes") or 1)
-            if nnodes > 1 and n % nnodes == 0:
-                n //= nnodes
+            tp = int(t.get("tp", 1) or 1)
+            pp = int(t.get("pp", 1) or 1)
+            pcp = int(t.get("pcp", 1) or 1)
+            # 多机单引擎：每节点 worker 数 = tp×pp×pcp×dp_local，不能用全局 dp（否则 npus 翻倍）
+            dp_local = _flag_int(inst.get("argv") or [], "--data-parallel-size-local", None)
+            if dp_local:
+                n = tp * pp * pcp * int(dp_local)
+            else:
+                n = tp * int(t.get("dp", 1) or 1) * pp * pcp
+                nnodes = int(t.get("nnodes") or 1)
+                if nnodes > 1 and n % nnodes == 0:
+                    n //= nnodes
         if n > 0:
             inst["npus"] = n
 
@@ -1935,8 +2035,14 @@ def _assign_engine_ids(plan: Dict[str, Any]) -> None:
         if inst.get("role") == "capacity-only":
             continue
         argv = inst.get("argv") or []
-        if "--data-parallel-rank" in argv or "--data-parallel-external-lb" in argv:
-            key = ("dp", inst["role"], str(_argv_flag(argv, "--data-parallel-address") or ""), str(_flag_int(argv, "--data-parallel-rpc-port", 0)))
+        addr = str(_argv_flag(argv, "--data-parallel-address") or "")
+        rpc = _flag_int(argv, "--data-parallel-rpc-port", 0)
+        dp = _flag_int(argv, "--data-parallel-size", 1) or 1
+        if addr and dp > 1:
+            # rpc 可能不写（派生路径）；同一 dp 地址 + dp>1 仍是同一个多机引擎
+            key = ("dp", inst["role"], addr, str(rpc))
+        elif "--data-parallel-rank" in argv or "--data-parallel-external-lb" in argv:
+            key = ("dp", inst["role"], addr, str(rpc))
         elif (_flag_int(argv, "--nnodes", 1) or 1) > 1:
             key = ("multi", inst["role"], str(_argv_flag(argv, "--master-addr") or ""))
         else:
@@ -2456,7 +2562,7 @@ def _gates_connector(plan: Dict[str, Any]) -> None:
                 d = extra.get(sec)
                 if not isinstance(d, dict):
                     continue
-                bad = [f"{sec}.{k}={d[k]}（实际 {act[sec][v]}）" for k, v in _DECL_KEYS.items()
+                bad = [f"{sec}.{k}={d[k]}（实际 {act[sec][k]}）" for k, _ in _DECL_KEYS.items()
                        if k in d and d[k] != act[sec][k]]
                 if not bad:
                     continue
