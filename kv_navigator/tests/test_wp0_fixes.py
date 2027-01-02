@@ -135,5 +135,88 @@ class TestWP0Render(unittest.TestCase):
         self.assertIn("gate_map.py", text)
 
 
+RAW_A3_PD_1P1D = {
+    "server_type": "A3",
+    "nodes": ["192.0.2.20", "192.0.2.21"],
+    "model": "DeepSeek-V4.1-Flash",
+    "weight_path": "/models/DeepSeek-V4.1-Flash-1017-w4a8",
+    "deploy_mode": "pd",
+    "pd_nodes": {"p": ["192.0.2.20"], "d": ["192.0.2.21"]},
+    "scene": "chat",
+    "backend": "mooncake",
+    "level": 2,
+    "per_npu_dram_gb": 40,
+    "nic": "eth0",
+    "image": "quay.io/ascend/vllm-ascend:v0.34.0rc1-a3",
+}
+
+
+class TestMooncakeSinglePrefillDegrade(unittest.TestCase):
+    """1P1D 只有 1 台 Prefill：主备必须退化为单 master，地址与启动步骤同步。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plan, errs = planner.build_plan(dict(RAW_A3_PD_1P1D))
+        assert not errs, errs
+        cls.tmp = tempfile.TemporaryDirectory(prefix="kv_navigator_1p1d_")
+        cls.out = Path(cls.tmp.name)
+        deploy.render_deploy_bundle(cls.plan, cls.out)
+        cls.deploy = cls.out / "02_deploy"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_master_addr_is_single_not_etcd(self):
+        vars_sh = (self.deploy / "00_vars.sh").read_text(encoding="utf-8")
+        self.assertIn('export MASTER_ADDR="$P0_IP:50099"', vars_sh)
+        self.assertNotIn("etcd://", vars_sh)
+
+    def test_no_etcd_script_or_steps(self):
+        self.assertFalse((self.deploy / "01_etcd.sh").exists())
+        self.assertTrue((self.deploy / "01_master.sh").exists())
+        run_all = (self.deploy / "run_all.sh").read_text(encoding="utf-8")
+        self.assertNotIn("etcd", run_all)
+        run_node0 = (self.deploy / "run_node0.sh").read_text(encoding="utf-8")
+        self.assertNotIn("do_etcd", run_node0)
+
+    def test_holder_uses_single_master_address(self):
+        holder = (self.deploy / "01_holder.sh").read_text(encoding="utf-8")
+        self.assertIn('--master_server_address="$MASTER_ADDR"', holder)
+        prepare = (self.deploy / "00_prepare.sh").read_text(encoding="utf-8")
+        self.assertIn("s|@MASTER_ADDR@|", prepare)
+
+    def test_node_ip_passed_into_container(self):
+        run_node0 = (self.deploy / "run_node0.sh").read_text(encoding="utf-8")
+        self.assertIn('-e NODE_IP="$NODE_IP"', run_node0)
+
+    def test_multiport_health_waits_all_ports(self):
+        run_node0 = (self.deploy / "run_node0.sh").read_text(encoding="utf-8")
+        self.assertIn(":7115/health", run_node0)
+        proxy = (self.deploy / "05_start_proxy.sh").read_text(encoding="utf-8")
+        self.assertIn(":7115/health", proxy)
+
+    def test_envcheck_npus_is_logical(self):
+        spec = EnvCheckSpec.from_plan(self.plan)
+        self.assertEqual([n.npus for n in spec.nodes], [16, 16])
+
+    def test_acceptance_expands_multiport_and_single_master(self):
+        from kv_navigator import cli
+        from kv_navigator.acceptance import render as acc_render
+        ctx = cli._accept_ctx(self.plan)
+        self.assertEqual([len(n["ports"]) for n in ctx["nodes"]], [16, 16])
+        self.assertEqual(ctx["pool"]["master"]["hosts"], ["192.0.2.20"])
+        c = acc_render.normalise_ctx(ctx)
+        self.assertEqual(len(c["p_endpoints"]), 16)
+        self.assertEqual(len(c["d_endpoints"]), 16)
+        # mooncake 的 master_active_clients 只算 holder（2 个段），vLLM 纯请求者不计
+        self.assertEqual(c["expected_active_clients"], 2)
+        self.assertGreaterEqual(c["max_concurrency"], 16)
+        from kv_navigator.acceptance.render import render_accept_bundle
+        render_accept_bundle(ctx, self.out)
+        env = (self.out / "03_acceptance" / "00_accept_env.sh").read_text(encoding="utf-8")
+        self.assertIn('BENCH_HEALTH_PATH="${BENCH_HEALTH_PATH:-/healthcheck}"', env)
+
+
 if __name__ == "__main__":
     unittest.main()
