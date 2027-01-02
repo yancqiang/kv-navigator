@@ -1,13 +1,13 @@
 {
  "preset": "ascend_a3_3p1d",
- "label": "A3 W8A8C8 3P1D (one host, manual Prefill devices)",
+ "label": "1 node PD 256K",
  "hardware": "ascend_910c",
  "strategy": "pd_cluster",
  "variant": "ascend_w8a8c8",
- "default": false,
+ "default": true,
  "source": {
-  "label": "Qwen3.8-27B, section 5.2",
-  "href": "https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.8-27B.html#52-prefill-decode-disaggregation-atlas-800i-a3"
+  "label": "Qwen3.8-27B, section 5.2 Atlas 800I A3 tab",
+  "href": "https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.8-27B.html#52-prefill-decode-disaggregation"
  },
  "points": {
   "default": {
@@ -34,7 +34,7 @@
     "poolGpus": 16,
     "currentNode": 0,
     "startRank": 0,
-    "command": "vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58010\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"0\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --port 8081",
+    "command": "vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58010\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"0\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --enable-auto-tool-choice \\\n  --tool-call-parser qwen3_coder \\\n  --port 8081",
     "argv": [
      "vllm",
      "serve",
@@ -69,6 +69,9 @@
      "--enforce-eager",
      "--gpu-memory-utilization",
      "0.9",
+     "--enable-auto-tool-choice",
+     "--tool-call-parser",
+     "qwen3_coder",
      "--port",
      "8081"
     ],
@@ -86,7 +89,7 @@
      "VLLM_USE_RUST_FRONTEND": "0",
      "VLLM_USE_MODELSCOPE": "True"
     },
-    "docker_command": "docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \\\n  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \\\n  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \\\n  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \\\n  --device /dev/davinci_manager --device /dev/hisi_hdc \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  --privileged --net=host --shm-size=128g \\\n  -v ~/.cache/modelscope:/root/.cache/modelscope \\\n  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \\\n  -e HCCL_BUFFSIZE=1024 \\\n  -e HCCL_OP_EXPANSION_MODE \\\n  -e ASCEND_RT_VISIBLE_DEVICES \\\n  -e OMP_NUM_THREADS=1 \\\n  -e HCCL_IF_IP=127.0.0.1 \\\n  -e ASCEND_BUFFER_POOL=0:0 \\\n  -e NETWORK_CARD_NAME=\"$IFACE_NAME\" \\\n  -e VLLM_KV_CACHE_LAYOUT=HND \\\n  -e TASK_QUEUE_ENABLE=2 \\\n  -e VLLM_USE_RUST_FRONTEND=0 \\\n  -e VLLM_USE_MODELSCOPE=True \\\n  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \\\n  vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58010\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"0\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --port 8081",
+    "docker_command": "docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \\\n  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \\\n  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \\\n  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \\\n  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  -v /etc/hccn.conf:/etc/hccn.conf:ro \\\n  --net=host --shm-size=128g \\\n  -v ~/.cache/modelscope:/root/.cache/modelscope \\\n  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \\\n  -e HCCL_BUFFSIZE=1024 \\\n  -e HCCL_OP_EXPANSION_MODE \\\n  -e ASCEND_RT_VISIBLE_DEVICES \\\n  -e OMP_NUM_THREADS=1 \\\n  -e HCCL_IF_IP=127.0.0.1 \\\n  -e ASCEND_BUFFER_POOL=0:0 \\\n  -e NETWORK_CARD_NAME=\"$IFACE_NAME\" \\\n  -e VLLM_KV_CACHE_LAYOUT=HND \\\n  -e TASK_QUEUE_ENABLE=2 \\\n  -e VLLM_USE_RUST_FRONTEND=0 \\\n  -e VLLM_USE_MODELSCOPE=True \\\n  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \\\n  vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58010\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"0\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --enable-auto-tool-choice \\\n  --tool-call-parser qwen3_coder \\\n  --port 8081",
     "docker_argv": [
      "docker",
      "run",
@@ -125,6 +128,8 @@
      "--device",
      "/dev/davinci_manager",
      "--device",
+     "/dev/devmm_svm",
+     "--device",
      "/dev/hisi_hdc",
      "-v",
      "/usr/local/Ascend/driver:/usr/local/Ascend/driver",
@@ -134,7 +139,8 @@
      "/usr/local/dcmi:/usr/local/dcmi",
      "-v",
      "/usr/local/bin/npu-smi:/usr/local/bin/npu-smi",
-     "--privileged",
+     "-v",
+     "/etc/hccn.conf:/etc/hccn.conf:ro",
      "--net=host",
      "--shm-size",
      "128g",
@@ -198,6 +204,9 @@
      "--enforce-eager",
      "--gpu-memory-utilization",
      "0.9",
+     "--enable-auto-tool-choice",
+     "--tool-call-parser",
+     "qwen3_coder",
      "--port",
      "8081"
     ],
@@ -205,7 +214,7 @@
     "node_commands": [
      {
       "node_rank": 0,
-      "command": "vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58010\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"0\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --port 8081",
+      "command": "vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58010\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"0\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --enable-auto-tool-choice \\\n  --tool-call-parser qwen3_coder \\\n  --port 8081",
       "argv": [
        "vllm",
        "serve",
@@ -240,6 +249,9 @@
        "--enforce-eager",
        "--gpu-memory-utilization",
        "0.9",
+       "--enable-auto-tool-choice",
+       "--tool-call-parser",
+       "qwen3_coder",
        "--port",
        "8081"
       ],
@@ -257,7 +269,7 @@
        "VLLM_USE_RUST_FRONTEND": "0",
        "VLLM_USE_MODELSCOPE": "True"
       },
-      "docker_command": "docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \\\n  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \\\n  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \\\n  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \\\n  --device /dev/davinci_manager --device /dev/hisi_hdc \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  --privileged --net=host --shm-size=128g \\\n  -v ~/.cache/modelscope:/root/.cache/modelscope \\\n  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \\\n  -e HCCL_BUFFSIZE=1024 \\\n  -e HCCL_OP_EXPANSION_MODE \\\n  -e ASCEND_RT_VISIBLE_DEVICES \\\n  -e OMP_NUM_THREADS=1 \\\n  -e HCCL_IF_IP=127.0.0.1 \\\n  -e ASCEND_BUFFER_POOL=0:0 \\\n  -e NETWORK_CARD_NAME=\"$IFACE_NAME\" \\\n  -e VLLM_KV_CACHE_LAYOUT=HND \\\n  -e TASK_QUEUE_ENABLE=2 \\\n  -e VLLM_USE_RUST_FRONTEND=0 \\\n  -e VLLM_USE_MODELSCOPE=True \\\n  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \\\n  vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58010\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"0\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --port 8081",
+      "docker_command": "docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \\\n  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \\\n  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \\\n  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \\\n  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  -v /etc/hccn.conf:/etc/hccn.conf:ro \\\n  --net=host --shm-size=128g \\\n  -v ~/.cache/modelscope:/root/.cache/modelscope \\\n  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \\\n  -e HCCL_BUFFSIZE=1024 \\\n  -e HCCL_OP_EXPANSION_MODE \\\n  -e ASCEND_RT_VISIBLE_DEVICES \\\n  -e OMP_NUM_THREADS=1 \\\n  -e HCCL_IF_IP=127.0.0.1 \\\n  -e ASCEND_BUFFER_POOL=0:0 \\\n  -e NETWORK_CARD_NAME=\"$IFACE_NAME\" \\\n  -e VLLM_KV_CACHE_LAYOUT=HND \\\n  -e TASK_QUEUE_ENABLE=2 \\\n  -e VLLM_USE_RUST_FRONTEND=0 \\\n  -e VLLM_USE_MODELSCOPE=True \\\n  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \\\n  vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58010\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"0\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --enable-auto-tool-choice \\\n  --tool-call-parser qwen3_coder \\\n  --port 8081",
       "docker_argv": [
        "docker",
        "run",
@@ -296,6 +308,8 @@
        "--device",
        "/dev/davinci_manager",
        "--device",
+       "/dev/devmm_svm",
+       "--device",
        "/dev/hisi_hdc",
        "-v",
        "/usr/local/Ascend/driver:/usr/local/Ascend/driver",
@@ -305,7 +319,8 @@
        "/usr/local/dcmi:/usr/local/dcmi",
        "-v",
        "/usr/local/bin/npu-smi:/usr/local/bin/npu-smi",
-       "--privileged",
+       "-v",
+       "/etc/hccn.conf:/etc/hccn.conf:ro",
        "--net=host",
        "--shm-size",
        "128g",
@@ -369,6 +384,9 @@
        "--enforce-eager",
        "--gpu-memory-utilization",
        "0.9",
+       "--enable-auto-tool-choice",
+       "--tool-call-parser",
+       "qwen3_coder",
        "--port",
        "8081"
       ]
@@ -381,7 +399,7 @@
       "node_commands": [
        {
         "node_rank": 0,
-        "command": "vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58010\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"0\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --port 8081",
+        "command": "vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58010\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"0\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --enable-auto-tool-choice \\\n  --tool-call-parser qwen3_coder \\\n  --port 8081",
         "argv": [
          "vllm",
          "serve",
@@ -416,6 +434,9 @@
          "--enforce-eager",
          "--gpu-memory-utilization",
          "0.9",
+         "--enable-auto-tool-choice",
+         "--tool-call-parser",
+         "qwen3_coder",
          "--port",
          "8081"
         ],
@@ -433,7 +454,7 @@
          "VLLM_USE_RUST_FRONTEND": "0",
          "VLLM_USE_MODELSCOPE": "True"
         },
-        "docker_command": "docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \\\n  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \\\n  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \\\n  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \\\n  --device /dev/davinci_manager --device /dev/hisi_hdc \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  --privileged --net=host --shm-size=128g \\\n  -v ~/.cache/modelscope:/root/.cache/modelscope \\\n  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \\\n  -e HCCL_BUFFSIZE=1024 \\\n  -e HCCL_OP_EXPANSION_MODE \\\n  -e ASCEND_RT_VISIBLE_DEVICES \\\n  -e OMP_NUM_THREADS=1 \\\n  -e HCCL_IF_IP=127.0.0.1 \\\n  -e ASCEND_BUFFER_POOL=0:0 \\\n  -e NETWORK_CARD_NAME=\"$IFACE_NAME\" \\\n  -e VLLM_KV_CACHE_LAYOUT=HND \\\n  -e TASK_QUEUE_ENABLE=2 \\\n  -e VLLM_USE_RUST_FRONTEND=0 \\\n  -e VLLM_USE_MODELSCOPE=True \\\n  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \\\n  vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58010\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"0\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --port 8081",
+        "docker_command": "docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \\\n  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \\\n  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \\\n  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \\\n  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  -v /etc/hccn.conf:/etc/hccn.conf:ro \\\n  --net=host --shm-size=128g \\\n  -v ~/.cache/modelscope:/root/.cache/modelscope \\\n  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \\\n  -e HCCL_BUFFSIZE=1024 \\\n  -e HCCL_OP_EXPANSION_MODE \\\n  -e ASCEND_RT_VISIBLE_DEVICES \\\n  -e OMP_NUM_THREADS=1 \\\n  -e HCCL_IF_IP=127.0.0.1 \\\n  -e ASCEND_BUFFER_POOL=0:0 \\\n  -e NETWORK_CARD_NAME=\"$IFACE_NAME\" \\\n  -e VLLM_KV_CACHE_LAYOUT=HND \\\n  -e TASK_QUEUE_ENABLE=2 \\\n  -e VLLM_USE_RUST_FRONTEND=0 \\\n  -e VLLM_USE_MODELSCOPE=True \\\n  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \\\n  vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58010\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"0\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --enable-auto-tool-choice \\\n  --tool-call-parser qwen3_coder \\\n  --port 8081",
         "docker_argv": [
          "docker",
          "run",
@@ -472,6 +493,8 @@
          "--device",
          "/dev/davinci_manager",
          "--device",
+         "/dev/devmm_svm",
+         "--device",
          "/dev/hisi_hdc",
          "-v",
          "/usr/local/Ascend/driver:/usr/local/Ascend/driver",
@@ -481,7 +504,8 @@
          "/usr/local/dcmi:/usr/local/dcmi",
          "-v",
          "/usr/local/bin/npu-smi:/usr/local/bin/npu-smi",
-         "--privileged",
+         "-v",
+         "/etc/hccn.conf:/etc/hccn.conf:ro",
          "--net=host",
          "--shm-size",
          "128g",
@@ -545,6 +569,9 @@
          "--enforce-eager",
          "--gpu-memory-utilization",
          "0.9",
+         "--enable-auto-tool-choice",
+         "--tool-call-parser",
+         "qwen3_coder",
          "--port",
          "8081"
         ]
@@ -557,7 +584,7 @@
       "node_commands": [
        {
         "node_rank": 0,
-        "command": "vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58020\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"1\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --port 8082",
+        "command": "vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58020\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"1\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --enable-auto-tool-choice \\\n  --tool-call-parser qwen3_coder \\\n  --port 8082",
         "argv": [
          "vllm",
          "serve",
@@ -592,6 +619,9 @@
          "--enforce-eager",
          "--gpu-memory-utilization",
          "0.9",
+         "--enable-auto-tool-choice",
+         "--tool-call-parser",
+         "qwen3_coder",
          "--port",
          "8082"
         ],
@@ -609,7 +639,7 @@
          "VLLM_USE_RUST_FRONTEND": "0",
          "VLLM_USE_MODELSCOPE": "True"
         },
-        "docker_command": "docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \\\n  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \\\n  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \\\n  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \\\n  --device /dev/davinci_manager --device /dev/hisi_hdc \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  --privileged --net=host --shm-size=128g \\\n  -v ~/.cache/modelscope:/root/.cache/modelscope \\\n  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \\\n  -e HCCL_BUFFSIZE=1024 \\\n  -e HCCL_OP_EXPANSION_MODE \\\n  -e ASCEND_RT_VISIBLE_DEVICES \\\n  -e OMP_NUM_THREADS=1 \\\n  -e HCCL_IF_IP=127.0.0.1 \\\n  -e ASCEND_BUFFER_POOL=0:0 \\\n  -e NETWORK_CARD_NAME=\"$IFACE_NAME\" \\\n  -e VLLM_KV_CACHE_LAYOUT=HND \\\n  -e TASK_QUEUE_ENABLE=2 \\\n  -e VLLM_USE_RUST_FRONTEND=0 \\\n  -e VLLM_USE_MODELSCOPE=True \\\n  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \\\n  vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58020\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"1\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --port 8082",
+        "docker_command": "docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \\\n  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \\\n  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \\\n  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \\\n  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  -v /etc/hccn.conf:/etc/hccn.conf:ro \\\n  --net=host --shm-size=128g \\\n  -v ~/.cache/modelscope:/root/.cache/modelscope \\\n  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \\\n  -e HCCL_BUFFSIZE=1024 \\\n  -e HCCL_OP_EXPANSION_MODE \\\n  -e ASCEND_RT_VISIBLE_DEVICES \\\n  -e OMP_NUM_THREADS=1 \\\n  -e HCCL_IF_IP=127.0.0.1 \\\n  -e ASCEND_BUFFER_POOL=0:0 \\\n  -e NETWORK_CARD_NAME=\"$IFACE_NAME\" \\\n  -e VLLM_KV_CACHE_LAYOUT=HND \\\n  -e TASK_QUEUE_ENABLE=2 \\\n  -e VLLM_USE_RUST_FRONTEND=0 \\\n  -e VLLM_USE_MODELSCOPE=True \\\n  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \\\n  vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58020\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"1\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --enable-auto-tool-choice \\\n  --tool-call-parser qwen3_coder \\\n  --port 8082",
         "docker_argv": [
          "docker",
          "run",
@@ -648,6 +678,8 @@
          "--device",
          "/dev/davinci_manager",
          "--device",
+         "/dev/devmm_svm",
+         "--device",
          "/dev/hisi_hdc",
          "-v",
          "/usr/local/Ascend/driver:/usr/local/Ascend/driver",
@@ -657,7 +689,8 @@
          "/usr/local/dcmi:/usr/local/dcmi",
          "-v",
          "/usr/local/bin/npu-smi:/usr/local/bin/npu-smi",
-         "--privileged",
+         "-v",
+         "/etc/hccn.conf:/etc/hccn.conf:ro",
          "--net=host",
          "--shm-size",
          "128g",
@@ -721,6 +754,9 @@
          "--enforce-eager",
          "--gpu-memory-utilization",
          "0.9",
+         "--enable-auto-tool-choice",
+         "--tool-call-parser",
+         "qwen3_coder",
          "--port",
          "8082"
         ]
@@ -733,7 +769,7 @@
       "node_commands": [
        {
         "node_rank": 0,
-        "command": "vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58030\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"2\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --port 8083",
+        "command": "vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58030\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"2\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --enable-auto-tool-choice \\\n  --tool-call-parser qwen3_coder \\\n  --port 8083",
         "argv": [
          "vllm",
          "serve",
@@ -768,6 +804,9 @@
          "--enforce-eager",
          "--gpu-memory-utilization",
          "0.9",
+         "--enable-auto-tool-choice",
+         "--tool-call-parser",
+         "qwen3_coder",
          "--port",
          "8083"
         ],
@@ -785,7 +824,7 @@
          "VLLM_USE_RUST_FRONTEND": "0",
          "VLLM_USE_MODELSCOPE": "True"
         },
-        "docker_command": "docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \\\n  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \\\n  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \\\n  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \\\n  --device /dev/davinci_manager --device /dev/hisi_hdc \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  --privileged --net=host --shm-size=128g \\\n  -v ~/.cache/modelscope:/root/.cache/modelscope \\\n  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \\\n  -e HCCL_BUFFSIZE=1024 \\\n  -e HCCL_OP_EXPANSION_MODE \\\n  -e ASCEND_RT_VISIBLE_DEVICES \\\n  -e OMP_NUM_THREADS=1 \\\n  -e HCCL_IF_IP=127.0.0.1 \\\n  -e ASCEND_BUFFER_POOL=0:0 \\\n  -e NETWORK_CARD_NAME=\"$IFACE_NAME\" \\\n  -e VLLM_KV_CACHE_LAYOUT=HND \\\n  -e TASK_QUEUE_ENABLE=2 \\\n  -e VLLM_USE_RUST_FRONTEND=0 \\\n  -e VLLM_USE_MODELSCOPE=True \\\n  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \\\n  vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58030\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"2\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --port 8083",
+        "docker_command": "docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \\\n  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \\\n  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \\\n  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \\\n  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  -v /etc/hccn.conf:/etc/hccn.conf:ro \\\n  --net=host --shm-size=128g \\\n  -v ~/.cache/modelscope:/root/.cache/modelscope \\\n  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \\\n  -e HCCL_BUFFSIZE=1024 \\\n  -e HCCL_OP_EXPANSION_MODE \\\n  -e ASCEND_RT_VISIBLE_DEVICES \\\n  -e OMP_NUM_THREADS=1 \\\n  -e HCCL_IF_IP=127.0.0.1 \\\n  -e ASCEND_BUFFER_POOL=0:0 \\\n  -e NETWORK_CARD_NAME=\"$IFACE_NAME\" \\\n  -e VLLM_KV_CACHE_LAYOUT=HND \\\n  -e TASK_QUEUE_ENABLE=2 \\\n  -e VLLM_USE_RUST_FRONTEND=0 \\\n  -e VLLM_USE_MODELSCOPE=True \\\n  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \\\n  vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true}' \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":\"58030\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"2\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --max-num-batched-tokens 16384 \\\n  --max-num-seqs 32 \\\n  --enforce-eager \\\n  --gpu-memory-utilization 0.9 \\\n  --enable-auto-tool-choice \\\n  --tool-call-parser qwen3_coder \\\n  --port 8083",
         "docker_argv": [
          "docker",
          "run",
@@ -824,6 +863,8 @@
          "--device",
          "/dev/davinci_manager",
          "--device",
+         "/dev/devmm_svm",
+         "--device",
          "/dev/hisi_hdc",
          "-v",
          "/usr/local/Ascend/driver:/usr/local/Ascend/driver",
@@ -833,7 +874,8 @@
          "/usr/local/dcmi:/usr/local/dcmi",
          "-v",
          "/usr/local/bin/npu-smi:/usr/local/bin/npu-smi",
-         "--privileged",
+         "-v",
+         "/etc/hccn.conf:/etc/hccn.conf:ro",
          "--net=host",
          "--shm-size",
          "128g",
@@ -897,6 +939,9 @@
          "--enforce-eager",
          "--gpu-memory-utilization",
          "0.9",
+         "--enable-auto-tool-choice",
+         "--tool-call-parser",
+         "qwen3_coder",
          "--port",
          "8083"
         ]
@@ -919,7 +964,7 @@
     "poolGpus": 2,
     "currentNode": 0,
     "startRank": 0,
-    "command": "vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-num-seqs 32 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --dtype bfloat16 \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":\"58080\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"7\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --port 8088 \\\n  --max-num-batched-tokens 512 \\\n  --gpu-memory-utilization 0.90",
+    "command": "vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-num-seqs 32 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --dtype bfloat16 \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":\"58080\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"7\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --port 8088 \\\n  --max-num-batched-tokens 512 \\\n  --gpu-memory-utilization 0.90 \\\n  --enable-auto-tool-choice \\\n  --tool-call-parser qwen3_coder",
     "argv": [
      "vllm",
      "serve",
@@ -958,7 +1003,10 @@
      "--max-num-batched-tokens",
      "512",
      "--gpu-memory-utilization",
-     "0.90"
+     "0.90",
+     "--enable-auto-tool-choice",
+     "--tool-call-parser",
+     "qwen3_coder"
     ],
     "env": {
      "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
@@ -974,7 +1022,7 @@
      "VLLM_USE_MODELSCOPE": "True",
      "ASCEND_RT_VISIBLE_DEVICES": "14,15"
     },
-    "docker_command": "docker run --device /dev/davinci14 --device /dev/davinci15 --device /dev/davinci_manager --device /dev/hisi_hdc \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  --privileged --net=host --shm-size=128g \\\n  -v ~/.cache/modelscope:/root/.cache/modelscope \\\n  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \\\n  -e HCCL_BUFFSIZE=1024 \\\n  -e HCCL_OP_EXPANSION_MODE=AIV \\\n  -e OMP_NUM_THREADS=1 \\\n  -e HCCL_IF_IP=127.0.0.1 \\\n  -e ASCEND_BUFFER_POOL=0:0 \\\n  -e NETWORK_CARD_NAME=\"$IFACE_NAME\" \\\n  -e VLLM_KV_CACHE_LAYOUT=HND \\\n  -e TASK_QUEUE_ENABLE=1 \\\n  -e VLLM_USE_RUST_FRONTEND=0 \\\n  -e VLLM_USE_MODELSCOPE=True \\\n  -e ASCEND_RT_VISIBLE_DEVICES=14,15 \\\n  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \\\n  vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-num-seqs 32 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --dtype bfloat16 \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":\"58080\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"7\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --port 8088 \\\n  --max-num-batched-tokens 512 \\\n  --gpu-memory-utilization 0.90",
+    "docker_command": "docker run --device /dev/davinci14 --device /dev/davinci15 --device /dev/davinci_manager --device /dev/devmm_svm \\\n  --device /dev/hisi_hdc \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  -v /etc/hccn.conf:/etc/hccn.conf:ro \\\n  --net=host --shm-size=128g \\\n  -v ~/.cache/modelscope:/root/.cache/modelscope \\\n  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \\\n  -e HCCL_BUFFSIZE=1024 \\\n  -e HCCL_OP_EXPANSION_MODE=AIV \\\n  -e OMP_NUM_THREADS=1 \\\n  -e HCCL_IF_IP=127.0.0.1 \\\n  -e ASCEND_BUFFER_POOL=0:0 \\\n  -e NETWORK_CARD_NAME=\"$IFACE_NAME\" \\\n  -e VLLM_KV_CACHE_LAYOUT=HND \\\n  -e TASK_QUEUE_ENABLE=1 \\\n  -e VLLM_USE_RUST_FRONTEND=0 \\\n  -e VLLM_USE_MODELSCOPE=True \\\n  -e ASCEND_RT_VISIBLE_DEVICES=14,15 \\\n  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \\\n  vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-num-seqs 32 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --dtype bfloat16 \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":\"58080\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"7\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --port 8088 \\\n  --max-num-batched-tokens 512 \\\n  --gpu-memory-utilization 0.90 \\\n  --enable-auto-tool-choice \\\n  --tool-call-parser qwen3_coder",
     "docker_argv": [
      "docker",
      "run",
@@ -985,6 +1033,8 @@
      "--device",
      "/dev/davinci_manager",
      "--device",
+     "/dev/devmm_svm",
+     "--device",
      "/dev/hisi_hdc",
      "-v",
      "/usr/local/Ascend/driver:/usr/local/Ascend/driver",
@@ -994,7 +1044,8 @@
      "/usr/local/dcmi:/usr/local/dcmi",
      "-v",
      "/usr/local/bin/npu-smi:/usr/local/bin/npu-smi",
-     "--privileged",
+     "-v",
+     "/etc/hccn.conf:/etc/hccn.conf:ro",
      "--net=host",
      "--shm-size",
      "128g",
@@ -1062,12 +1113,15 @@
      "--max-num-batched-tokens",
      "512",
      "--gpu-memory-utilization",
-     "0.90"
+     "0.90",
+     "--enable-auto-tool-choice",
+     "--tool-call-parser",
+     "qwen3_coder"
     ],
     "node_commands": [
      {
       "node_rank": 0,
-      "command": "vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-num-seqs 32 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --dtype bfloat16 \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":\"58080\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"7\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --port 8088 \\\n  --max-num-batched-tokens 512 \\\n  --gpu-memory-utilization 0.90",
+      "command": "vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-num-seqs 32 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --dtype bfloat16 \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":\"58080\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"7\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --port 8088 \\\n  --max-num-batched-tokens 512 \\\n  --gpu-memory-utilization 0.90 \\\n  --enable-auto-tool-choice \\\n  --tool-call-parser qwen3_coder",
       "argv": [
        "vllm",
        "serve",
@@ -1106,7 +1160,10 @@
        "--max-num-batched-tokens",
        "512",
        "--gpu-memory-utilization",
-       "0.90"
+       "0.90",
+       "--enable-auto-tool-choice",
+       "--tool-call-parser",
+       "qwen3_coder"
       ],
       "env": {
        "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
@@ -1122,7 +1179,7 @@
        "VLLM_USE_MODELSCOPE": "True",
        "ASCEND_RT_VISIBLE_DEVICES": "14,15"
       },
-      "docker_command": "docker run --device /dev/davinci14 --device /dev/davinci15 --device /dev/davinci_manager --device /dev/hisi_hdc \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  --privileged --net=host --shm-size=128g \\\n  -v ~/.cache/modelscope:/root/.cache/modelscope \\\n  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \\\n  -e HCCL_BUFFSIZE=1024 \\\n  -e HCCL_OP_EXPANSION_MODE=AIV \\\n  -e OMP_NUM_THREADS=1 \\\n  -e HCCL_IF_IP=127.0.0.1 \\\n  -e ASCEND_BUFFER_POOL=0:0 \\\n  -e NETWORK_CARD_NAME=\"$IFACE_NAME\" \\\n  -e VLLM_KV_CACHE_LAYOUT=HND \\\n  -e TASK_QUEUE_ENABLE=1 \\\n  -e VLLM_USE_RUST_FRONTEND=0 \\\n  -e VLLM_USE_MODELSCOPE=True \\\n  -e ASCEND_RT_VISIBLE_DEVICES=14,15 \\\n  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \\\n  vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-num-seqs 32 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --dtype bfloat16 \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":\"58080\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"7\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --port 8088 \\\n  --max-num-batched-tokens 512 \\\n  --gpu-memory-utilization 0.90",
+      "docker_command": "docker run --device /dev/davinci14 --device /dev/davinci15 --device /dev/davinci_manager --device /dev/devmm_svm \\\n  --device /dev/hisi_hdc \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  -v /etc/hccn.conf:/etc/hccn.conf:ro \\\n  --net=host --shm-size=128g \\\n  -v ~/.cache/modelscope:/root/.cache/modelscope \\\n  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \\\n  -e HCCL_BUFFSIZE=1024 \\\n  -e HCCL_OP_EXPANSION_MODE=AIV \\\n  -e OMP_NUM_THREADS=1 \\\n  -e HCCL_IF_IP=127.0.0.1 \\\n  -e ASCEND_BUFFER_POOL=0:0 \\\n  -e NETWORK_CARD_NAME=\"$IFACE_NAME\" \\\n  -e VLLM_KV_CACHE_LAYOUT=HND \\\n  -e TASK_QUEUE_ENABLE=1 \\\n  -e VLLM_USE_RUST_FRONTEND=0 \\\n  -e VLLM_USE_MODELSCOPE=True \\\n  -e ASCEND_RT_VISIBLE_DEVICES=14,15 \\\n  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \\\n  vllm serve Eco-Tech/Qwen3.8-27B-w8a8c8 \\\n  --host 0.0.0.0 \\\n  --data-parallel-size 1 \\\n  --served-model-name qwen3.8 \\\n  --max-num-seqs 32 \\\n  --max-model-len 262144 \\\n  --trust-remote-code \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_flashcomm1\":true,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --dtype bfloat16 \\\n  --kv-cache-dtype int8 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":\"58080\",\"kv_connector_extra_config\":{\"prefill\":{\"dp_size\":1,\"tp_size\":2},\"decode\":{\"dp_size\":1,\"tp_size\":2}},\"kv_buffer_device\":\"npu\",\"engine_id\":\"7\"}' \\\n  --tensor-parallel-size 2 \\\n  --no-enable-prefix-caching \\\n  --distributed-executor-backend mp \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --port 8088 \\\n  --max-num-batched-tokens 512 \\\n  --gpu-memory-utilization 0.90 \\\n  --enable-auto-tool-choice \\\n  --tool-call-parser qwen3_coder",
       "docker_argv": [
        "docker",
        "run",
@@ -1133,6 +1190,8 @@
        "--device",
        "/dev/davinci_manager",
        "--device",
+       "/dev/devmm_svm",
+       "--device",
        "/dev/hisi_hdc",
        "-v",
        "/usr/local/Ascend/driver:/usr/local/Ascend/driver",
@@ -1142,7 +1201,8 @@
        "/usr/local/dcmi:/usr/local/dcmi",
        "-v",
        "/usr/local/bin/npu-smi:/usr/local/bin/npu-smi",
-       "--privileged",
+       "-v",
+       "/etc/hccn.conf:/etc/hccn.conf:ro",
        "--net=host",
        "--shm-size",
        "128g",
@@ -1210,7 +1270,10 @@
        "--max-num-batched-tokens",
        "512",
        "--gpu-memory-utilization",
-       "0.90"
+       "0.90",
+       "--enable-auto-tool-choice",
+       "--tool-call-parser",
+       "qwen3_coder"
       ]
      }
     ]
