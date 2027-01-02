@@ -28,7 +28,20 @@ pool_side(P/D/合并), has_pcp, has_pp, image_family
 
 **运行时**：只读 `rules/ml/*.yaml`，命中即用；未命中走现有模板/规则。ML 不参与在线推理。
 
-## 2. 为什么本轮不做完
+## 2. 实测（`tools/ml_rules.py`）
+
+| 特征集 | 组数 | 规则数 | LOO P 侧 | LOO D 侧 | 双侧同时 |
+|---|---|---|---|---|---|
+| generation×deploy×nodes×pool | 50 | 47 | 0.315 | 0.415 | 0.238 |
+| + model | 216 | 99 | 0.358 | 0.480 | **0.415** |
+
+产物：`kv_navigator/rules/ml/topology_v1.yaml`（99 条，`reviewed: false`，**运行时默认不启用**）。
+
+**结论（重要）**：每侧拓扑**不能**从"代次/形态/台数/池/模型"这类粗特征可靠学出来
+（双侧同时只有 41.5%）。拓扑知识主要载体是**配方本身**，这正好支持"标签优先（点选 recipe）"
+作为默认路径，ML 规则只在无配方可参考时兜底。因此本轮**不把学习规则接入运行时**。
+
+## 3. 为什么本轮不做完
 
 - 现有 `kv_navigator/rules/` 已有 89 条手工规则与 LOO 评测框架（`tools/leave_one_out.py`）；
   新增 ML 规则必须与手工规则做**冲突裁决**（R20）和**泛化评测**（R21），否则会静默覆盖手工规则；
@@ -42,9 +55,9 @@ pool_side(P/D/合并), has_pcp, has_pp, image_family
 - `tools/label_harness.py --auto-nearest`：留一评测框架已就绪；
 - `kv_navigator/loo.py` + `tools/leave_one_out.py`：现成的 LOO 口径。
 
-## 4. 出口判据（本轮）
+## 5. 出口判据（本轮）
 
 - [x] 特征/标签/输出契约定义
+- [x] 规则已产出（99 条，YAML，带 support/confidence/evidence）
+- [x] LOO 评测完成（双侧 41.5%），并据此决定**不启用**
 - [x] 与手工规则的冲突裁决要求写清（R20）
-- [x] 训练数据与评测框架已就绪
-- [ ] 规则产出与 LOO 评测（下一轮）

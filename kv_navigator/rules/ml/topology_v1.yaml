@@ -1,0 +1,1697 @@
+schema: kv_ml_rules/v1
+version: topology_v1
+reviewed: false
+features:
+- generation
+- deploy
+- nodes
+- pool
+- model
+target: per-side topology (tp, dp_local, pp, pcp)
+min_support: 2
+labels: 405
+groups: 216
+rules:
+- id: ML-TOPO-001
+  when:
+    generation: A2
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: DeepSeek-V4.1-Flash
+  side: p
+  then:
+    tp: 1
+    dp_local: 2
+    pp: 1
+    pcp: 4
+  support: 0.0123
+  confidence: 1.0
+  evidence_n: 5
+  reviewed: false
+- id: ML-TOPO-002
+  when:
+    generation: A2
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: DeepSeek-V4.1-Flash
+  side: d
+  then:
+    tp: 1
+    dp_local: 8
+    pp: 1
+    pcp: 1
+  support: 0.0123
+  confidence: 1.0
+  evidence_n: 5
+  reviewed: false
+- id: ML-TOPO-003
+  when:
+    generation: A2
+    deploy: pd
+    nodes: 4
+    pool: memcache
+    model: GLM-5.3-Flash
+  side: p
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 1
+    pcp: 8
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-004
+  when:
+    generation: A2
+    deploy: pd
+    nodes: 4
+    pool: memcache
+    model: GLM-5.3-Flash
+  side: d
+  then:
+    tp: 2
+    dp_local: 4
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-005
+  when:
+    generation: A2
+    deploy: pd
+    nodes: 8
+    pool: memcache
+    model: GLM5.3
+  side: p
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 4
+    pcp: 8
+  support: 0.0123
+  confidence: 0.8
+  evidence_n: 5
+  reviewed: false
+- id: ML-TOPO-006
+  when:
+    generation: A2
+    deploy: pd
+    nodes: 8
+    pool: memcache
+    model: GLM5.3
+  side: d
+  then:
+    tp: 2
+    dp_local: 4
+    pp: 1
+    pcp: 1
+  support: 0.0123
+  confidence: 0.6
+  evidence_n: 5
+  reviewed: false
+- id: ML-TOPO-007
+  when:
+    generation: A2
+    deploy: pd
+    nodes: 8
+    pool: mooncake
+    model: GLM5.3
+  side: p
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 4
+    pcp: 8
+  support: 0.0074
+  confidence: 0.6667
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-008
+  when:
+    generation: A2
+    deploy: colocated
+    nodes: 1
+    pool: memcache
+    model: Qwen3.8-27B
+  side: p
+  then:
+    tp: 2
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-009
+  when:
+    generation: A2
+    deploy: colocated
+    nodes: 1
+    pool: mooncake
+    model: Qwen3.8-27B
+  side: p
+  then:
+    tp: 2
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-010
+  when:
+    generation: A2
+    deploy: colocated
+    nodes: 1
+    pool: memcache
+    model: Qwen4-35B-A3B
+  side: p
+  then:
+    tp: 2
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-011
+  when:
+    generation: A2
+    deploy: colocated
+    nodes: 1
+    pool: mooncake
+    model: Qwen4-35B-A3B
+  side: p
+  then:
+    tp: 2
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-012
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: DeepSeek-V4.1-Flash
+  side: p
+  then:
+    tp: 1
+    dp_local: 16
+    pp: 1
+    pcp: 1
+  support: 0.0247
+  confidence: 0.5
+  evidence_n: 10
+  reviewed: false
+- id: ML-TOPO-013
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: DeepSeek-V4.1-Flash
+  side: d
+  then:
+    tp: 1
+    dp_local: 16
+    pp: 1
+    pcp: 1
+  support: 0.0247
+  confidence: 0.9
+  evidence_n: 10
+  reviewed: false
+- id: ML-TOPO-014
+  when:
+    generation: A3
+    deploy: colocated
+    nodes: 1
+    pool: memcache
+    model: GLM-5.3-Flash
+  side: p
+  then:
+    tp: 16
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-015
+  when:
+    generation: A3
+    deploy: colocated
+    nodes: 1
+    pool: mooncake
+    model: GLM-5.3-Flash
+  side: p
+  then:
+    tp: 16
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-016
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: GLM-5.3-Flash
+  side: p
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 1
+    pcp: 16
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-017
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: GLM-5.3-Flash
+  side: d
+  then:
+    tp: 1
+    dp_local: 16
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-018
+  when:
+    generation: A3
+    deploy: colocated
+    nodes: 1
+    pool: memcache
+    model: GLM5.3
+  side: p
+  then:
+    tp: 16
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-019
+  when:
+    generation: A3
+    deploy: colocated
+    nodes: 1
+    pool: mooncake
+    model: GLM5.3
+  side: p
+  then:
+    tp: 16
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-020
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 4
+    pool: memcache
+    model: GLM5.3
+  side: p
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 2
+    pcp: 16
+  support: 0.0123
+  confidence: 0.8
+  evidence_n: 5
+  reviewed: false
+- id: ML-TOPO-021
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 4
+    pool: memcache
+    model: GLM5.3
+  side: d
+  then:
+    tp: 2
+    dp_local: 8
+    pp: 1
+    pcp: 1
+  support: 0.0123
+  confidence: 0.8
+  evidence_n: 5
+  reviewed: false
+- id: ML-TOPO-022
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 4
+    pool: mooncake
+    model: GLM5.3
+  side: p
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 2
+    pcp: 16
+  support: 0.0074
+  confidence: 0.6667
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-023
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 4
+    pool: mooncake
+    model: GLM5.3
+  side: d
+  then:
+    tp: 2
+    dp_local: 8
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 0.6667
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-024
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 4
+    pool: memcache
+    model: Kimi-K2.6
+  side: p
+  then:
+    tp: 4
+    dp_local: 4
+    pp: 1
+    pcp: 0
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-025
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 4
+    pool: memcache
+    model: Kimi-K2.6
+  side: d
+  then:
+    tp: 4
+    dp_local: 4
+    pp: 1
+    pcp: 0
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-026
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 4
+    pool: mooncake
+    model: Kimi-K2.6
+  side: p
+  then:
+    tp: 4
+    dp_local: 4
+    pp: 1
+    pcp: 0
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-027
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 4
+    pool: mooncake
+    model: Kimi-K2.6
+  side: d
+  then:
+    tp: 4
+    dp_local: 4
+    pp: 1
+    pcp: 0
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-028
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: Kimi-K2.6
+  side: p
+  then:
+    tp: 8
+    dp_local: 2
+    pp: 1
+    pcp: 0
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-029
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: Kimi-K2.6
+  side: d
+  then:
+    tp: 8
+    dp_local: 2
+    pp: 1
+    pcp: 0
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-030
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 2
+    pool: mooncake
+    model: Kimi-K2.6
+  side: p
+  then:
+    tp: 8
+    dp_local: 2
+    pp: 1
+    pcp: 0
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-031
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 2
+    pool: mooncake
+    model: Kimi-K2.6
+  side: d
+  then:
+    tp: 8
+    dp_local: 2
+    pp: 1
+    pcp: 0
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-032
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 8
+    pool: memcache
+    model: Kimi-K3.1-Pro
+  side: p
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 4
+    pcp: 16
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-033
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 8
+    pool: memcache
+    model: Kimi-K3.1-Pro
+  side: d
+  then:
+    tp: 16
+    dp_local: 1
+    pp: 1
+    pcp: 1
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-034
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 8
+    pool: mooncake
+    model: Kimi-K3.1-Pro
+  side: p
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 4
+    pcp: 16
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-035
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 8
+    pool: mooncake
+    model: Kimi-K3.1-Pro
+  side: d
+  then:
+    tp: 16
+    dp_local: 1
+    pp: 1
+    pcp: 1
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-036
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 12
+    pool: memcache
+    model: Kimi-K3.1-Pro
+  side: p
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 4
+    pcp: 16
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-037
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 12
+    pool: memcache
+    model: Kimi-K3.1-Pro
+  side: d
+  then:
+    tp: 1
+    dp_local: 16
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-038
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 3
+    pool: memcache
+    model: MiniMax-M3
+  side: p
+  then:
+    tp: 4
+    dp_local: 1
+    pp: 4
+    pcp: 1
+  support: 0.0074
+  confidence: 0.6667
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-039
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 3
+    pool: memcache
+    model: MiniMax-M3
+  side: d
+  then:
+    tp: 4
+    dp_local: 4
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 0.6667
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-040
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 3
+    pool: mooncake
+    model: MiniMax-M3
+  side: p
+  then:
+    tp: 4
+    dp_local: 1
+    pp: 4
+    pcp: 1
+  support: 0.0074
+  confidence: 0.6667
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-041
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 3
+    pool: mooncake
+    model: MiniMax-M3
+  side: d
+  then:
+    tp: 4
+    dp_local: 4
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 0.6667
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-042
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 3
+    pool: memcache
+    model: MiniMax-M3.1-Flash
+  side: p
+  then:
+    tp: 4
+    dp_local: 1
+    pp: 4
+    pcp: 1
+  support: 0.0173
+  confidence: 0.8571
+  evidence_n: 7
+  reviewed: false
+- id: ML-TOPO-043
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 3
+    pool: memcache
+    model: MiniMax-M3.1-Flash
+  side: d
+  then:
+    tp: 4
+    dp_local: 4
+    pp: 1
+    pcp: 1
+  support: 0.0173
+  confidence: 0.8571
+  evidence_n: 7
+  reviewed: false
+- id: ML-TOPO-044
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 3
+    pool: mooncake
+    model: MiniMax-M3.1-Flash
+  side: p
+  then:
+    tp: 4
+    dp_local: 1
+    pp: 4
+    pcp: 1
+  support: 0.0173
+  confidence: 0.8571
+  evidence_n: 7
+  reviewed: false
+- id: ML-TOPO-045
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 3
+    pool: mooncake
+    model: MiniMax-M3.1-Flash
+  side: d
+  then:
+    tp: 4
+    dp_local: 4
+    pp: 1
+    pcp: 1
+  support: 0.0173
+  confidence: 0.8571
+  evidence_n: 7
+  reviewed: false
+- id: ML-TOPO-046
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: Qwen3.5-397B-A17B
+  side: p
+  then:
+    tp: 16
+    dp_local: 1
+    pp: 1
+    pcp: 1
+  support: 0.0148
+  confidence: 0.5
+  evidence_n: 6
+  reviewed: false
+- id: ML-TOPO-047
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: Qwen3.5-397B-A17B
+  side: d
+  then:
+    tp: 2
+    dp_local: 8
+    pp: 1
+    pcp: 1
+  support: 0.0148
+  confidence: 0.5
+  evidence_n: 6
+  reviewed: false
+- id: ML-TOPO-048
+  when:
+    generation: A3
+    deploy: colocated
+    nodes: 1
+    pool: memcache
+    model: Qwen3.6-27B
+  side: p
+  then:
+    tp: 2
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0099
+  confidence: 0.75
+  evidence_n: 4
+  reviewed: false
+- id: ML-TOPO-049
+  when:
+    generation: A3
+    deploy: colocated
+    nodes: 1
+    pool: mooncake
+    model: Qwen3.6-27B
+  side: p
+  then:
+    tp: 2
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0099
+  confidence: 0.75
+  evidence_n: 4
+  reviewed: false
+- id: ML-TOPO-050
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: Qwen3.6-35B-A3B
+  side: p
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 1
+    pcp: 1
+  support: 0.0173
+  confidence: 1.0
+  evidence_n: 7
+  reviewed: false
+- id: ML-TOPO-051
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: Qwen3.6-35B-A3B
+  side: d
+  then:
+    tp: 1
+    dp_local: 2
+    pp: 1
+    pcp: 1
+  support: 0.0173
+  confidence: 1.0
+  evidence_n: 7
+  reviewed: false
+- id: ML-TOPO-052
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 2
+    pool: mooncake
+    model: Qwen3.6-35B-A3B
+  side: p
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-053
+  when:
+    generation: A3
+    deploy: pd
+    nodes: 2
+    pool: mooncake
+    model: Qwen3.6-35B-A3B
+  side: d
+  then:
+    tp: 1
+    dp_local: 2
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-054
+  when:
+    generation: A3
+    deploy: colocated
+    nodes: 1
+    pool: memcache
+    model: Qwen3.8-27B
+  side: p
+  then:
+    tp: 2
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-055
+  when:
+    generation: A3
+    deploy: colocated
+    nodes: 1
+    pool: mooncake
+    model: Qwen3.8-27B
+  side: p
+  then:
+    tp: 2
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-056
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 6
+    pool: memcache
+    model: DeepSeek-V4-Pro
+  side: p
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 2
+    pcp: 8
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-057
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 6
+    pool: memcache
+    model: DeepSeek-V4-Pro
+  side: d
+  then:
+    tp: 1
+    dp_local: 8
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-058
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: DeepSeek-V4.1-Flash
+  side: p
+  then:
+    tp: 1
+    dp_local: 8
+    pp: 1
+    pcp: 1
+  support: 0.042
+  confidence: 0.7059
+  evidence_n: 17
+  reviewed: false
+- id: ML-TOPO-059
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: DeepSeek-V4.1-Flash
+  side: d
+  then:
+    tp: 1
+    dp_local: 8
+    pp: 1
+    pcp: 1
+  support: 0.042
+  confidence: 0.9412
+  evidence_n: 17
+  reviewed: false
+- id: ML-TOPO-060
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 2
+    pool: mooncake
+    model: DeepSeek-V4.1-Flash
+  side: p
+  then:
+    tp: 1
+    dp_local: 8
+    pp: 1
+    pcp: 1
+  support: 0.0123
+  confidence: 0.8
+  evidence_n: 5
+  reviewed: false
+- id: ML-TOPO-061
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 2
+    pool: mooncake
+    model: DeepSeek-V4.1-Flash
+  side: d
+  then:
+    tp: 1
+    dp_local: 8
+    pp: 1
+    pcp: 1
+  support: 0.0123
+  confidence: 0.8
+  evidence_n: 5
+  reviewed: false
+- id: ML-TOPO-062
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 3
+    pool: memcache
+    model: DeepSeek-V4.1-Flash
+  side: p
+  then:
+    tp: 1
+    dp_local: 8
+    pp: 1
+    pcp: 1
+  support: 0.0123
+  confidence: 0.8
+  evidence_n: 5
+  reviewed: false
+- id: ML-TOPO-063
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 3
+    pool: memcache
+    model: DeepSeek-V4.1-Flash
+  side: d
+  then:
+    tp: 1
+    dp_local: 8
+    pp: 1
+    pcp: 1
+  support: 0.0123
+  confidence: 0.8
+  evidence_n: 5
+  reviewed: false
+- id: ML-TOPO-064
+  when:
+    generation: A5
+    deploy: colocated
+    nodes: 1
+    pool: memcache
+    model: GLM-5.3-Flash
+  side: p
+  then:
+    tp: 8
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-065
+  when:
+    generation: A5
+    deploy: colocated
+    nodes: 1
+    pool: mooncake
+    model: GLM-5.3-Flash
+  side: p
+  then:
+    tp: 8
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-066
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: GLM-5.3-Flash
+  side: p
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 1
+    pcp: 8
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-067
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: GLM-5.3-Flash
+  side: d
+  then:
+    tp: 1
+    dp_local: 8
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-068
+  when:
+    generation: A5
+    deploy: colocated
+    nodes: 2
+    pool: memcache
+    model: GLM5.3
+  side: p
+  then:
+    tp: 8
+    dp_local: 0
+    pp: 2
+    pcp: 0
+  support: 0.0099
+  confidence: 0.75
+  evidence_n: 4
+  reviewed: false
+- id: ML-TOPO-069
+  when:
+    generation: A5
+    deploy: colocated
+    nodes: 2
+    pool: mooncake
+    model: GLM5.3
+  side: p
+  then:
+    tp: 8
+    dp_local: 0
+    pp: 2
+    pcp: 0
+  support: 0.0074
+  confidence: 0.6667
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-070
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 4
+    pool: memcache
+    model: GLM5.3
+  side: p
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 2
+    pcp: 8
+  support: 0.0247
+  confidence: 0.9
+  evidence_n: 10
+  reviewed: false
+- id: ML-TOPO-071
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 4
+    pool: memcache
+    model: GLM5.3
+  side: d
+  then:
+    tp: 1
+    dp_local: 8
+    pp: 1
+    pcp: 1
+  support: 0.0247
+  confidence: 0.7
+  evidence_n: 10
+  reviewed: false
+- id: ML-TOPO-072
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: Hy4.1-flash
+  side: p
+  then:
+    tp: 1
+    dp_local: 4
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-073
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: Hy4.1-flash
+  side: d
+  then:
+    tp: 1
+    dp_local: 8
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-074
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 8
+    pool: memcache
+    model: Kimi-K3.1-Pro
+  side: p
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 4
+    pcp: 8
+  support: 0.0123
+  confidence: 1.0
+  evidence_n: 5
+  reviewed: false
+- id: ML-TOPO-075
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 8
+    pool: memcache
+    model: Kimi-K3.1-Pro
+  side: d
+  then:
+    tp: 8
+    dp_local: 1
+    pp: 1
+    pcp: 1
+  support: 0.0123
+  confidence: 1.0
+  evidence_n: 5
+  reviewed: false
+- id: ML-TOPO-076
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 8
+    pool: mooncake
+    model: Kimi-K3.1-Pro
+  side: p
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 4
+    pcp: 8
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-077
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 8
+    pool: mooncake
+    model: Kimi-K3.1-Pro
+  side: d
+  then:
+    tp: 8
+    dp_local: 1
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-078
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: MiniMax-M3
+  side: p
+  then:
+    tp: 4
+    dp_local: 2
+    pp: 1
+    pcp: 1
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-079
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: MiniMax-M3
+  side: d
+  then:
+    tp: 4
+    dp_local: 2
+    pp: 1
+    pcp: 1
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-080
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 2
+    pool: mooncake
+    model: MiniMax-M3
+  side: p
+  then:
+    tp: 4
+    dp_local: 2
+    pp: 1
+    pcp: 1
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-081
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 2
+    pool: mooncake
+    model: MiniMax-M3
+  side: d
+  then:
+    tp: 4
+    dp_local: 2
+    pp: 1
+    pcp: 1
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-082
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 3
+    pool: memcache
+    model: MiniMax-M3.1-Flash
+  side: p
+  then:
+    tp: 4
+    dp_local: 1
+    pp: 2
+    pcp: 1
+  support: 0.0123
+  confidence: 1.0
+  evidence_n: 5
+  reviewed: false
+- id: ML-TOPO-083
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 3
+    pool: memcache
+    model: MiniMax-M3.1-Flash
+  side: d
+  then:
+    tp: 4
+    dp_local: 2
+    pp: 1
+    pcp: 1
+  support: 0.0123
+  confidence: 1.0
+  evidence_n: 5
+  reviewed: false
+- id: ML-TOPO-084
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 3
+    pool: mooncake
+    model: MiniMax-M3.1-Flash
+  side: p
+  then:
+    tp: 4
+    dp_local: 1
+    pp: 2
+    pcp: 1
+  support: 0.0123
+  confidence: 1.0
+  evidence_n: 5
+  reviewed: false
+- id: ML-TOPO-085
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 3
+    pool: mooncake
+    model: MiniMax-M3.1-Flash
+  side: d
+  then:
+    tp: 4
+    dp_local: 2
+    pp: 1
+    pcp: 1
+  support: 0.0123
+  confidence: 1.0
+  evidence_n: 5
+  reviewed: false
+- id: ML-TOPO-086
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: Qwen3.5-397B-A17B
+  side: p
+  then:
+    tp: 8
+    dp_local: 1
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 0.6667
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-087
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: Qwen3.5-397B-A17B
+  side: d
+  then:
+    tp: 2
+    dp_local: 4
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 0.6667
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-088
+  when:
+    generation: A5
+    deploy: colocated
+    nodes: 1
+    pool: memcache
+    model: Qwen3.6-27B
+  side: p
+  then:
+    tp: 1
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-089
+  when:
+    generation: A5
+    deploy: colocated
+    nodes: 1
+    pool: mooncake
+    model: Qwen3.6-27B
+  side: p
+  then:
+    tp: 1
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-090
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: Qwen3.6-35B-A3B
+  side: p
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 0.6667
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-091
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 2
+    pool: memcache
+    model: Qwen3.6-35B-A3B
+  side: d
+  then:
+    tp: 1
+    dp_local: 1
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 0.6667
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-092
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 5
+    pool: memcache
+    model: Qwen3.8-27B
+  side: p
+  then:
+    tp: 1
+    dp_local: 0
+    pp: 1
+    pcp: 0
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-093
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 5
+    pool: memcache
+    model: Qwen3.8-27B
+  side: d
+  then:
+    tp: 1
+    dp_local: 0
+    pp: 1
+    pcp: 0
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-094
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 5
+    pool: mooncake
+    model: Qwen3.8-27B
+  side: p
+  then:
+    tp: 1
+    dp_local: 0
+    pp: 1
+    pcp: 0
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-095
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 5
+    pool: mooncake
+    model: Qwen3.8-27B
+  side: d
+  then:
+    tp: 1
+    dp_local: 0
+    pp: 1
+    pcp: 0
+  support: 0.0049
+  confidence: 1.0
+  evidence_n: 2
+  reviewed: false
+- id: ML-TOPO-096
+  when:
+    generation: A5
+    deploy: colocated
+    nodes: 1
+    pool: memcache
+    model: Qwen3.8-27B
+  side: p
+  then:
+    tp: 1
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-097
+  when:
+    generation: A5
+    deploy: colocated
+    nodes: 1
+    pool: mooncake
+    model: Qwen3.8-27B
+  side: p
+  then:
+    tp: 1
+    dp_local: 0
+    pp: 0
+    pcp: 0
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-098
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 6
+    pool: memcache
+    model: Step-5-Preview
+  side: p
+  then:
+    tp: 4
+    dp_local: 1
+    pp: 4
+    pcp: 1
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
+- id: ML-TOPO-099
+  when:
+    generation: A5
+    deploy: pd
+    nodes: 6
+    pool: memcache
+    model: Step-5-Preview
+  side: d
+  then:
+    tp: 4
+    dp_local: 2
+    pp: 1
+    pcp: 1
+  support: 0.0074
+  confidence: 1.0
+  evidence_n: 3
+  reviewed: false
