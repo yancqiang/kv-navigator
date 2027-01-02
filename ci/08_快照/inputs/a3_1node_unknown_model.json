@@ -1,0 +1,8 @@
+{
+  "server_type": "A3",
+  "nodes": ["192.0.2.1"],
+  "model": "My-Finetune-Model",
+  "weight_path": "/models/My-Finetune-Model",
+  "deploy_mode": "colocated",
+  "scene": "agent"
+}

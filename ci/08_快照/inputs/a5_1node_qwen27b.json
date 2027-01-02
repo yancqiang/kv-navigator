@@ -1,0 +1,10 @@
+{
+  "server_type": "A5",
+  "nodes": ["192.0.2.30"],
+  "model": "Qwen3.8-27B",
+  "weight_path": "/models/Qwen3.8-27B",
+  "deploy_mode": "colocated",
+  "scene": "chat",
+  "backend": "memcache",
+  "image": "quay.io/ascend/vllm-ascend:nightly-main-a5"
+}

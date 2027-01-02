@@ -1,0 +1,12 @@
+{
+  "server_type": "A3",
+  "nodes": ["192.0.2.20", "192.0.2.21"],
+  "model": "DeepSeek-V4.1-Flash",
+  "weight_path": "/models/DeepSeek-V4.1-Flash",
+  "deploy_mode": "pd",
+  "scene": "coding",
+  "backend": "memcache",
+  "nic": "enp162s0f0",
+  "image": "quay.io/ascend/vllm-ascend:v0.34.0rc1-a3",
+  "bench_host": "192.0.2.21"
+}

@@ -1,0 +1,13 @@
+{
+  "server_type": "A3",
+  "nodes": ["192.0.2.10", "192.0.2.11", "192.0.2.12", "192.0.2.13"],
+  "model": "GLM-5.3",
+  "weight_path": "/models/GLM-5.3",
+  "deploy_mode": "colocated",
+  "scene": "coding",
+  "backend": "mooncake",
+  "level": 3,
+  "ssd": {"disks_per_server": 2, "capacity_tb_each": 3.84,
+          "path_p": "/data3/kv_navigator_pool_p", "path_d": "/data3/kv_navigator_pool_d"},
+  "nic": "enp162s0f0"
+}

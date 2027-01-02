@@ -1,0 +1,10 @@
+{
+  "server_type": "A2",
+  "nodes": ["192.0.2.1", "192.0.2.2"],
+  "model": "DeepSeek-V4.1-Flash",
+  "weight_path": "/models/DeepSeek-V4.1-Flash",
+  "deploy_mode": "colocated",
+  "scene": "rag",
+  "nic": "eth1",
+  "image": "quay.io/ascend/vllm-ascend:v0.34.0rc1"
+}
