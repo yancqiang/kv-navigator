@@ -1,6 +1,6 @@
 schema: kv_navigator-recipe-catalog/1
-generated_at: '2027-01-01T10:34:25'
-recipe_count: 105
+generated_at: '2027-01-01T23:38:37'
+recipe_count: 202
 families:
 - key: DeepSeek
   label: DeepSeek
@@ -61,7 +61,7 @@ families:
         deploy: pd
         backend: null
         pooled: false
-        image: quay.io/ascend/vllm-ascend:v0.30.0rc2-a3
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
         checkpoint: mtp
         tags:
         - mtp
@@ -145,9 +145,10 @@ families:
   - key: DeepSeek-V4-Pro
     label: DeepSeek-V4-Pro
     model_strings:
+    - DeepSeek-V4-Pro-0813
     - Eco-Tech/DeepSeek-V4-Pro-0813-w4a8
     - deepseek-ai/DeepSeek-V4-Pro-0813
-    canonical_model_string: Eco-Tech/DeepSeek-V4-Pro-0813-w4a8
+    canonical_model_string: DeepSeek-V4-Pro-0813
     quants:
     - key: w4a8-0813
       base: w4a8
@@ -168,6 +169,21 @@ families:
         tags:
         - 0813
         source: https://docs.vllm.ai/projects/ascend/en/latest/tutorials/models/DeepSeek-V4-Pro.html
+      - recipe_id: DeepSeek-V4-Pro/ascend_a3_pd
+        model_string: Eco-Tech/DeepSeek-V4-Pro-0813-w4a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 4
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: 0813
+        tags:
+        - 0813
+        source: https://github.com/vllm-project/vllm-ascend/blob/045f9af07bb078760506cf026f9f49286df5cbea/docs/source/tutorials/models/DeepSeek-V4-Pro.md#L884-L1079
       - recipe_id: DeepSeek-V4-Pro/ascend_pd_a2
         model_string: Eco-Tech/DeepSeek-V4-Pro-0813-w4a8
         series: A2
@@ -202,6 +218,51 @@ families:
         tags:
         - 0813
         source: null
+      - recipe_id: DeepSeek-V4-Pro/ascend_950dt_colocated
+        model_string: deepseek-ai/DeepSeek-V4-Pro-0813
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 2
+        need_npus: 8
+        deploy: multi_node
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: 0813
+        tags:
+        - 0813
+        source: https://github.com/vllm-project/vllm-ascend/blob/d10a1ff47d7ddc62627d3913524b2a49c0dcda46/docs/source/tutorials/models/DeepSeek-V4-Pro.md#L141-L285
+      - recipe_id: DeepSeek-V4-Pro/ascend_950dt_memcache_dram
+        model_string: DeepSeek-V4-Pro-0813
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 6
+        need_npus: 8
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: 0813
+        tags:
+        - 0813
+        source: https://github.com/vllm-project/vllm-ascend/blob/d10a1ff47d7ddc62627d3913524b2a49c0dcda46/docs/source/tutorials/models/DeepSeek-V4-Pro.md#L1477-L1791
+      - recipe_id: DeepSeek-V4-Pro/ascend_950dt_pd
+        model_string: deepseek-ai/DeepSeek-V4-Pro-0813
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 6
+        need_npus: 8
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: 0813
+        tags:
+        - 0813
+        source: https://github.com/vllm-project/vllm-ascend/blob/d10a1ff47d7ddc62627d3913524b2a49c0dcda46/docs/source/tutorials/models/DeepSeek-V4-Pro.md#L650-L880
   - key: DeepSeek-V4.1-Flash
     label: DeepSeek-V4.1-Flash
     model_strings:
@@ -232,7 +293,7 @@ families:
         tags:
         - '1214'
         source: https://github.com/vllm-project/vllm-ascend/blob/4bc38eda2ca0382575742680d802e22bac128bde/docs/source/tutorials/models/DeepSeek-V4.1-Flash.md#L1022-L1506
-      - recipe_id: DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache
+      - recipe_id: DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache_dram
         model_string: DeepSeek-V4.1-Flash-1214
         series: A5
         hardware: ascend_950dt
@@ -247,6 +308,36 @@ families:
         tags:
         - '1214'
         source: https://github.com/vllm-project/vllm-ascend/blob/4bc38eda2ca0382575742680d802e22bac128bde/docs/source/tutorials/models/DeepSeek-V4.1-Flash.md#L2742-L3151
+      - recipe_id: DeepSeek-V4.1-Flash/ascend_950dt_memcache_pool_1214_dram
+        model_string: DeepSeek-V4.1-Flash-1214
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 2
+        need_npus: 8
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:nightly-main-a5
+        checkpoint: '1214'
+        tags:
+        - '1214'
+        source: https://github.com/vllm-project/vllm-ascend/blob/ee2000eb6311834dce7b1e0a68e8d3430d6fa918/docs/source/tutorials/models/DeepSeek-V4.1-Flash.md#L1856-L2265
+      - recipe_id: DeepSeek-V4.1-Flash/ascend_a5_pd_1214
+        model_string: deepseek-ai/DeepSeek-V4.1-Flash-1214
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 2
+        need_npus: 8
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:nightly-main-a5
+        checkpoint: '1214'
+        tags:
+        - '1214'
+        source: https://github.com/vllm-project/vllm-ascend/blob/ee2000eb6311834dce7b1e0a68e8d3430d6fa918/docs/source/tutorials/models/DeepSeek-V4.1-Flash.md#L390-L880
     - key: mxfp-1017
       base: mxfp
       label: mxfp-1017
@@ -271,7 +362,7 @@ families:
       base: w4a8
       label: w4a8-1017
       recipes:
-      - recipe_id: DeepSeek-V4.1-Flash/ascend_a2_memcache_pool
+      - recipe_id: DeepSeek-V4.1-Flash/ascend_a2_memcache_pool_dram
         model_string: DeepSeek-V4.1-Flash-1017-w4a8
         series: A2
         hardware: ascend_910b
@@ -286,7 +377,7 @@ families:
         tags:
         - '1017'
         source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/DeepSeek-V4.1-Flash.html#533-memcache-kv-cache-pool
-      - recipe_id: DeepSeek-V4.1-Flash/ascend_a2_memcache_pool__ssd
+      - recipe_id: DeepSeek-V4.1-Flash/ascend_a2_memcache_pool_ssd
         model_string: DeepSeek-V4.1-Flash-1017-w4a8
         series: A2
         hardware: ascend_910b
@@ -331,7 +422,7 @@ families:
         tags:
         - '1017'
         source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/DeepSeek-V4.1-Flash.html
-      - recipe_id: DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16
+      - recipe_id: DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16_dram
         model_string: DeepSeek-V4.1-Flash-1017-w4a8
         series: A3
         hardware: ascend_910c
@@ -346,8 +437,8 @@ families:
         tags:
         - dp16
         - '1017'
-        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/DeepSeek-V4.1-Flash.html#923-a3-prefill-dp16
-      - recipe_id: DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16__ssd
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/DeepSeek-V4.1-Flash.html#922-a3-prefill-dp16
+      - recipe_id: DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16_ssd
         model_string: DeepSeek-V4.1-Flash-1017-w4a8
         series: A3
         hardware: ascend_910c
@@ -362,8 +453,8 @@ families:
         tags:
         - dp16
         - '1017'
-        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/DeepSeek-V4.1-Flash.html#923-a3-prefill-dp16
-      - recipe_id: DeepSeek-V4.1-Flash/ascend_a3_memcache_pool
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/DeepSeek-V4.1-Flash.html#922-a3-prefill-dp16
+      - recipe_id: DeepSeek-V4.1-Flash/ascend_a3_memcache_pool_dram
         model_string: DeepSeek-V4.1-Flash-1017-w4a8
         series: A3
         hardware: ascend_910c
@@ -378,7 +469,7 @@ families:
         tags:
         - '1017'
         source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/DeepSeek-V4.1-Flash.html#532-memcache-kv-cache-pool
-      - recipe_id: DeepSeek-V4.1-Flash/ascend_a3_memcache_pool__ssd
+      - recipe_id: DeepSeek-V4.1-Flash/ascend_a3_memcache_pool_ssd
         model_string: DeepSeek-V4.1-Flash-1017-w4a8
         series: A3
         hardware: ascend_910c
@@ -422,7 +513,7 @@ families:
         checkpoint: '1017'
         tags:
         - '1017'
-        source: https://github.com/vllm-project/vllm-ascend/blob/a201a3291b3fb925d58f099c480f2f969a763f9a/docs/source/tutorials/models/DeepSeek-V4.1-Flash.md#L944-L1306
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/DeepSeek-V4.1-Flash.html#5211-prepare-the-dp-launcher
       - recipe_id: DeepSeek-V4.1-Flash/ascend_a3_w4a8_pd__dp16
         model_string: Eco-Tech/DeepSeek-V4.1-Flash-1017-w4a8
         series: A3
@@ -438,12 +529,12 @@ families:
         tags:
         - dp16
         - '1017'
-        source: https://github.com/vllm-project/vllm-ascend/blob/a201a3291b3fb925d58f099c480f2f969a763f9a/docs/source/tutorials/models/DeepSeek-V4.1-Flash.md#L944-L1306
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/DeepSeek-V4.1-Flash.html#5211-prepare-the-dp-launcher
     - key: 未标注-1017
       base: 未标注
       label: 未标注-1017
       recipes:
-      - recipe_id: DeepSeek-V4.1-Flash/ascend_950dt_memcache_pcp8
+      - recipe_id: DeepSeek-V4.1-Flash/ascend_950dt_memcache_pcp8_dram
         model_string: DeepSeek-V4.1-Flash-1017
         series: A5
         hardware: ascend_950dt
@@ -459,7 +550,7 @@ families:
         - pcp8
         - '1017'
         source: https://github.com/vllm-project/vllm-ascend/blob/a201a3291b3fb925d58f099c480f2f969a763f9a/docs/source/tutorials/models/DeepSeek-V4.1-Flash.md#L855-L904
-      - recipe_id: DeepSeek-V4.1-Flash/ascend_950dt_memcache_pcp8__ssd
+      - recipe_id: DeepSeek-V4.1-Flash/ascend_950dt_memcache_pcp8_ssd
         model_string: DeepSeek-V4.1-Flash-1017
         series: A5
         hardware: ascend_950dt
@@ -475,7 +566,7 @@ families:
         - pcp8
         - '1017'
         source: https://github.com/vllm-project/vllm-ascend/blob/a201a3291b3fb925d58f099c480f2f969a763f9a/docs/source/tutorials/models/DeepSeek-V4.1-Flash.md#L855-L904
-      - recipe_id: DeepSeek-V4.1-Flash/ascend_950dt_memcache_pool
+      - recipe_id: DeepSeek-V4.1-Flash/ascend_950dt_memcache_pool_dram
         model_string: DeepSeek-V4.1-Flash-1017
         series: A5
         hardware: ascend_950dt
@@ -490,7 +581,7 @@ families:
         tags:
         - '1017'
         source: https://github.com/vllm-project/vllm-ascend/blob/4e3ea9db6b7a13a9ca2347a68ddd3f6f6b0f74be/docs/source/tutorials/models/DeepSeek-V4.1-Flash.md#L1799-L2186
-      - recipe_id: DeepSeek-V4.1-Flash/ascend_950dt_memcache_pool__ssd
+      - recipe_id: DeepSeek-V4.1-Flash/ascend_950dt_memcache_pool_ssd
         model_string: DeepSeek-V4.1-Flash-1017
         series: A5
         hardware: ascend_950dt
@@ -505,7 +596,7 @@ families:
         tags:
         - '1017'
         source: https://github.com/vllm-project/vllm-ascend/blob/4e3ea9db6b7a13a9ca2347a68ddd3f6f6b0f74be/docs/source/tutorials/models/DeepSeek-V4.1-Flash.md#L1799-L2186
-      - recipe_id: DeepSeek-V4.1-Flash/ascend_950dt_memcache_wide_ep
+      - recipe_id: DeepSeek-V4.1-Flash/ascend_950dt_memcache_wide_ep_dram
         model_string: DeepSeek-V4.1-Flash-1017
         series: A5
         hardware: ascend_950dt
@@ -521,7 +612,7 @@ families:
         - wide_ep
         - '1017'
         source: https://github.com/vllm-project/vllm-ascend/blob/a201a3291b3fb925d58f099c480f2f969a763f9a/docs/source/tutorials/models/DeepSeek-V4.1-Flash.md#L907-L941
-      - recipe_id: DeepSeek-V4.1-Flash/ascend_950dt_memcache_wide_ep__ssd
+      - recipe_id: DeepSeek-V4.1-Flash/ascend_950dt_memcache_wide_ep_ssd
         model_string: DeepSeek-V4.1-Flash-1017
         series: A5
         hardware: ascend_950dt
@@ -537,7 +628,7 @@ families:
         - wide_ep
         - '1017'
         source: https://github.com/vllm-project/vllm-ascend/blob/a201a3291b3fb925d58f099c480f2f969a763f9a/docs/source/tutorials/models/DeepSeek-V4.1-Flash.md#L907-L941
-      - recipe_id: DeepSeek-V4.1-Flash/ascend_950dt_mooncake_pool
+      - recipe_id: DeepSeek-V4.1-Flash/ascend_950dt_mooncake_pool_dram
         model_string: DeepSeek-V4.1-Flash-1017
         series: A5
         hardware: ascend_950dt
@@ -602,6 +693,58 @@ families:
 - key: GLM
   label: GLM
   models:
+  - key: GLM5
+    label: GLM5
+    model_strings:
+    - Eco-Tech/GLM-5-w8a8
+    canonical_model_string: Eco-Tech/GLM-5-w8a8
+    quants:
+    - key: w8a8
+      base: w8a8
+      label: w8a8
+      recipes:
+      - recipe_id: GLM-5/ascend_a3_four_nodes_pd
+        model_string: Eco-Tech/GLM-5-w8a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 4
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.23.0-a3
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/v0.23.0/docs/source/tutorials/models/GLM5.md
+      - recipe_id: GLM-5/ascend_a3_single
+        model_string: Eco-Tech/GLM-5-w8a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 1
+        need_npus: 16
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.23.0-a3
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/v0.23.0/docs/source/tutorials/models/GLM5.md
+      - recipe_id: GLM-5/ascend_a3_two_nodes
+        model_string: Eco-Tech/GLM-5-w8a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 2
+        need_npus: 16
+        deploy: multi_node
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.23.0-a3
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/v0.23.0/docs/source/tutorials/models/GLM5.md
   - key: GLM5.2
     label: GLM5.2
     model_strings:
@@ -627,6 +770,48 @@ families:
         checkpoint: default
         tags: []
         source: null
+      - recipe_id: GLM-5.2/ascend_a3_four_nodes_pd
+        model_string: Eco-Tech/GLM-5.2-w8a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 4
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.30.0-a3-openeuler
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/docs/source/tutorials/models/GLM5.2.md
+      - recipe_id: GLM-5.2/ascend_a3_single
+        model_string: Eco-Tech/GLM-5.2-w8a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 1
+        need_npus: 16
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.30.0-a3-openeuler
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/docs/source/tutorials/models/GLM5.2.md
+      - recipe_id: GLM-5.2/ascend_a3_two_nodes
+        model_string: Eco-Tech/GLM-5.2-w8a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 2
+        need_npus: 16
+        deploy: multi_node
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.30.0-a3-openeuler
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/docs/source/tutorials/models/GLM5.2.md
     - key: w8a8c8-mxfp8
       base: w8a8c8
       label: w8a8c8-mxfp8
@@ -674,7 +859,7 @@ families:
         checkpoint: default
         tags: []
         source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/GLM5.2.html#glm52-53-5-1-2-a2
-      - recipe_id: GLM5.3/ascend_a2_w8a8c8_memcache
+      - recipe_id: GLM5.3/ascend_a2_w8a8c8_memcache_dram
         model_string: Eco-Tech/GLM-5.3-w8a8c8
         series: A2
         hardware: ascend_910b
@@ -744,7 +929,7 @@ families:
         checkpoint: default
         tags: []
         source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/GLM5.2.html#glm52-53-5-1-2-a3
-      - recipe_id: GLM5.3/ascend_a3_w8a8c8_memcache
+      - recipe_id: GLM5.3/ascend_a3_w8a8c8_memcache_dram
         model_string: Eco-Tech/GLM-5.3-w8a8c8
         series: A3
         hardware: ascend_910c
@@ -872,7 +1057,41 @@ families:
         - mxfp8
         - mxfp
         source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/GLM5.2.html#glm52-53-5-1-2-950dt
-      - recipe_id: GLM5.3/ascend_950dt_w8a8c8_memcache
+      - recipe_id: GLM5.3/ascend_950dt_w8a8c8_memcache_1m_dram
+        model_string: Eco-Tech/GLM-5.3-W8A8C8-mxfp8
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 4
+        need_npus: 8
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: mxfp8
+        tags:
+        - mxfp8
+        - mxfp
+        - 1m
+        source: https://github.com/vllm-project/vllm-ascend/blob/f53980a6ee6220a9273a72da39e4889b1d58318e/docs/source/tutorials/models/GLM5.2.md#L4931-L5500
+      - recipe_id: GLM5.3/ascend_950dt_w8a8c8_memcache_1m_ssd
+        model_string: Eco-Tech/GLM-5.3-W8A8C8-mxfp8
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 4
+        need_npus: 8
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: mxfp8
+        tags:
+        - mxfp8
+        - mxfp
+        - 1m
+        source: https://github.com/vllm-project/vllm-ascend/blob/f53980a6ee6220a9273a72da39e4889b1d58318e/docs/source/tutorials/models/GLM5.2.md#L4931-L5500
+      - recipe_id: GLM5.3/ascend_950dt_w8a8c8_memcache_dram
         model_string: Eco-Tech/GLM-5.3-W8A8C8-mxfp8
         series: A5
         hardware: ascend_950dt
@@ -888,41 +1107,7 @@ families:
         - mxfp8
         - mxfp
         source: https://github.com/vllm-project/vllm-ascend/blob/ce59f5c5777074c25d0ed974e6c08d40a7748f50/docs/source/tutorials/models/GLM5.2.md#L2737-L3463
-      - recipe_id: GLM5.3/ascend_950dt_w8a8c8_memcache_1m
-        model_string: Eco-Tech/GLM-5.3-W8A8C8-mxfp8
-        series: A5
-        hardware: ascend_950dt
-        machine_model: 950DT
-        nodes: 4
-        need_npus: 8
-        deploy: pd
-        backend: memcache
-        pooled: true
-        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
-        checkpoint: mxfp8
-        tags:
-        - mxfp8
-        - mxfp
-        - 1m
-        source: https://github.com/vllm-project/vllm-ascend/blob/ce59f5c5777074c25d0ed974e6c08d40a7748f50/docs/source/tutorials/models/GLM5.2.md#L5107-L5690
-      - recipe_id: GLM5.3/ascend_950dt_w8a8c8_memcache_1m__ssd
-        model_string: Eco-Tech/GLM-5.3-W8A8C8-mxfp8
-        series: A5
-        hardware: ascend_950dt
-        machine_model: 950DT
-        nodes: 4
-        need_npus: 8
-        deploy: pd
-        backend: memcache
-        pooled: true
-        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
-        checkpoint: mxfp8
-        tags:
-        - mxfp8
-        - mxfp
-        - 1m
-        source: https://github.com/vllm-project/vllm-ascend/blob/ce59f5c5777074c25d0ed974e6c08d40a7748f50/docs/source/tutorials/models/GLM5.2.md#L5107-L5690
-      - recipe_id: GLM5.3/ascend_950dt_w8a8c8_memcache__ssd
+      - recipe_id: GLM5.3/ascend_950dt_w8a8c8_memcache_ssd
         model_string: Eco-Tech/GLM-5.3-W8A8C8-mxfp8
         series: A5
         hardware: ascend_950dt
@@ -953,7 +1138,7 @@ families:
         tags:
         - mxfp8
         - mxfp
-        source: https://github.com/vllm-project/vllm-ascend/blob/ce59f5c5777074c25d0ed974e6c08d40a7748f50/docs/source/tutorials/models/GLM5.2.md#L892-L1717
+        source: https://github.com/vllm-project/vllm-ascend/blob/f53980a6ee6220a9273a72da39e4889b1d58318e/docs/source/tutorials/models/GLM5.2.md#L868-L1462
       - recipe_id: GLM5.3/ascend_950dt_w8a8c8_pd__long_context
         model_string: Eco-Tech/GLM-5.3-W8A8C8-mxfp8
         series: A5
@@ -969,7 +1154,7 @@ families:
         tags:
         - mxfp8
         - mxfp
-        source: https://github.com/vllm-project/vllm-ascend/blob/ce59f5c5777074c25d0ed974e6c08d40a7748f50/docs/source/tutorials/models/GLM5.2.md#L892-L1717
+        source: https://github.com/vllm-project/vllm-ascend/blob/f53980a6ee6220a9273a72da39e4889b1d58318e/docs/source/tutorials/models/GLM5.2.md#L868-L1462
       - recipe_id: GLM5.3/ascend_a5_w8a8c8_mxfp8_pd
         model_string: Eco-Tech/GLM-5.3-W8A8C8-mxfp8
         series: A5
@@ -1063,7 +1248,7 @@ families:
         checkpoint: default
         tags: []
         source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/GLM5.3-Flash.html#glm53-flash-5-2-a2
-      - recipe_id: GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd
+      - recipe_id: GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd_dram
         model_string: GLM-5.3-Flash-w8a8
         series: A2
         hardware: ascend_910b
@@ -1091,7 +1276,7 @@ families:
         checkpoint: default
         tags: []
         source: https://github.com/vllm-project/vllm-ascend/blob/e9c029a41d3d7642b15792bbd83146d9d1b5f6dc/docs/source/tutorials/models/GLM5.3-Flash.md#L1072-L1396
-      - recipe_id: GLM-5.3-Flash/ascend_a3_w8a8_memcache_pd
+      - recipe_id: GLM-5.3-Flash/ascend_a3_w8a8_memcache_pd_dram
         model_string: GLM-5.3-Flash-w8a8
         series: A3
         hardware: ascend_910c
@@ -1104,7 +1289,7 @@ families:
         image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
         checkpoint: default
         tags: []
-        source: https://github.com/vllm-project/vllm-ascend/blob/ce59f5c5777074c25d0ed974e6c08d40a7748f50/docs/source/tutorials/models/GLM5.3-Flash.md#L1563-L1865
+        source: https://github.com/vllm-project/vllm-ascend/blob/415d75fcfa97cd5bf16d27c8465660feb2188e92/docs/source/tutorials/models/GLM5.3-Flash.md#L1658-L1917
       - recipe_id: GLM-5.3-Flash/ascend_a3_w8a8_pd
         model_string: Eco-Tech/GLM-5.3-Flash-w8a8
         series: A3
@@ -1118,7 +1303,7 @@ families:
         image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
         checkpoint: default
         tags: []
-        source: https://github.com/vllm-project/vllm-ascend/blob/ce59f5c5777074c25d0ed974e6c08d40a7748f50/docs/source/tutorials/models/GLM5.3-Flash.md#L810-L1070
+        source: https://github.com/vllm-project/vllm-ascend/blob/415d75fcfa97cd5bf16d27c8465660feb2188e92/docs/source/tutorials/models/GLM5.3-Flash.md#L827-L1116
       - recipe_id: GLM-5.3-Flash/ascend_a3_w8a8_single
         model_string: Eco-Tech/GLM-5.3-Flash-w8a8
         series: A3
@@ -1137,7 +1322,7 @@ families:
       base: w8a8
       label: w8a8-mxfp8
       recipes:
-      - recipe_id: GLM-5.3-Flash/ascend_a5_w8a8_mxfp8_memcache_pd
+      - recipe_id: GLM-5.3-Flash/ascend_a5_w8a8_mxfp8_memcache_pd_dram
         model_string: GLM-5.3-Flash-w8a8-mxfp8
         series: A5
         hardware: ascend_950dt
@@ -1249,15 +1434,315 @@ families:
         tags:
         - 8x
         source: null
+  - key: GLM5.4
+    label: GLM5.4
+    model_strings:
+    - Eco-Tech/GLM-5.4-w8a8
+    - zai-org/GLM-5.4
+    canonical_model_string: Eco-Tech/GLM-5.4-w8a8
+    quants:
+    - key: mxfp8
+      base: mxfp8
+      label: mxfp8
+      recipes:
+      - recipe_id: GLM-5.4/ascend_950dt_mxfp8_1m_pd_dram
+        model_string: zai-org/GLM-5.4
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 4
+        need_npus: 8
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:glm5.4-a5
+        checkpoint: default
+        tags:
+        - mxfp8
+        - mxfp
+        - 1m
+        source: null
+    - key: w8a8
+      base: w8a8
+      label: w8a8
+      recipes:
+      - recipe_id: GLM-5.4/ascend_a2_w8a8_1m_pd_dram
+        model_string: Eco-Tech/GLM-5.4-w8a8
+        series: A2
+        hardware: ascend_910b
+        machine_model: null
+        nodes: 8
+        need_npus: 8
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:glm5.4
+        checkpoint: default
+        tags:
+        - 1m
+        source: null
+      - recipe_id: GLM-5.4/ascend_a3_w8a8_1m_pd_dram
+        model_string: Eco-Tech/GLM-5.4-w8a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 4
+        need_npus: 16
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:glm5.4-a3
+        checkpoint: default
+        tags:
+        - 1m
+        source: null
+- key: Hy4
+  label: Hy4
+  models:
+  - key: Hy4-flash
+    label: Hy4-flash
+    model_strings:
+    - Tencent-Hunyuan/Hy4-flash-FP8
+    canonical_model_string: Tencent-Hunyuan/Hy4-flash-FP8
+    quants:
+    - key: w4a8
+      base: w4a8
+      label: w4a8
+      recipes:
+      - recipe_id: Hy4-flash/ascend_950dt_p4d8
+        model_string: Tencent-Hunyuan/Hy4-flash-FP8
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 2
+        need_npus: 8
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:nightly-main-a5
+        checkpoint: default
+        tags: []
+        source: null
+      - recipe_id: Hy4-flash/ascend_950dt_w4a8_colocated
+        model_string: Tencent-Hunyuan/Hy4-flash-FP8
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 1
+        need_npus: 1
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:nightly-main-a5
+        checkpoint: default
+        tags: []
+        source: null
+- key: Hy4.1
+  label: Hy4.1
+  models:
+  - key: Hy4.1-flash
+    label: Hy4.1-flash
+    model_strings:
+    - /models/Hy4.1-Flash
+    - Eco-Tech/Hy4.1-flash-w4a8c8-mxfp
+    canonical_model_string: /models/Hy4.1-Flash
+    quants:
+    - key: w4a8c8-mxfp
+      base: w4a8c8
+      label: w4a8c8-mxfp
+      recipes:
+      - recipe_id: Hy4.1-flash/ascend_950dt_p4d8
+        model_string: Eco-Tech/Hy4.1-flash-w4a8c8-mxfp
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 2
+        need_npus: 8
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:hy4.1-flash-a5
+        checkpoint: mxfp
+        tags:
+        - mxfp
+        source: null
+      - recipe_id: Hy4.1-flash/ascend_950dt_p4d8_memcache_dram
+        model_string: /models/Hy4.1-Flash
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 2
+        need_npus: 8
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:hy4.1-flash-a5
+        checkpoint: mxfp
+        tags:
+        - mxfp
+        source: null
+      - recipe_id: Hy4.1-flash/ascend_950dt_w4a8_colocated
+        model_string: Eco-Tech/Hy4.1-flash-w4a8c8-mxfp
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 1
+        need_npus: 1
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:hy4.1-flash-a5
+        checkpoint: mxfp
+        tags:
+        - mxfp
+        source: null
 - key: Kimi
   label: Kimi
   models:
+  - key: Kimi-K2.6
+    label: Kimi-K2.6
+    model_strings:
+    - Eco-Tech/Kimi-K2.6-W4A8
+    - Eco-Tech/Kimi-K2.6-w4a8
+    canonical_model_string: Eco-Tech/Kimi-K2.6-W4A8
+    quants:
+    - key: w4a8
+      base: w4a8
+      label: w4a8
+      recipes:
+      - recipe_id: Kimi-K2.6/ascend_a3_w4a8_pd
+        model_string: Eco-Tech/Kimi-K2.6-W4A8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 4
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.30.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/docs/source/tutorials/models/Kimi-K2.6.md#L193-L212
+      - recipe_id: Kimi-K2.6/ascend_a3_w4a8_pd_dflash
+        model_string: Eco-Tech/Kimi-K2.6-W4A8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 4
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.30.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/docs/source/tutorials/models/Kimi-K2.6.md#L193-L212
+      - recipe_id: Kimi-K2.6/ascend_a3_w4a8_single
+        model_string: Eco-Tech/Kimi-K2.6-w4a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 1
+        need_npus: 16
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.30.0-a3
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/docs/source/tutorials/models/Kimi-K2.6.md#L157-L179
+      - recipe_id: Kimi-K2.6/ascend_pd
+        model_string: Eco-Tech/Kimi-K2.6-w4a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 2
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.30.0-a3
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/8744aa967ceaefcba563b5d27e39c1f6fe882587/docs/source/tutorials/models/Kimi-K2.6.md
+      - recipe_id: Kimi-K2.6/ascend_pd__distributed_dp
+        model_string: Eco-Tech/Kimi-K2.6-w4a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 4
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.30.0-a3
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/8744aa967ceaefcba563b5d27e39c1f6fe882587/docs/source/tutorials/models/Kimi-K2.6.md
+      - recipe_id: Kimi-K2.6/ascend_pd__internal_dp
+        model_string: Eco-Tech/Kimi-K2.6-w4a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 2
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.30.0-a3
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/8744aa967ceaefcba563b5d27e39c1f6fe882587/docs/source/tutorials/models/Kimi-K2.6.md
+  - key: Kimi-K2.7-Code
+    label: Kimi-K2.7-Code
+    model_strings:
+    - Eco-Tech/Kimi-K2.7-Code-w4a8
+    canonical_model_string: Eco-Tech/Kimi-K2.7-Code-w4a8
+    quants:
+    - key: w4a8
+      base: w4a8
+      label: w4a8
+      recipes:
+      - recipe_id: Kimi-K2.7-Code/ascend_a2_w4a8_pd
+        model_string: Eco-Tech/Kimi-K2.7-Code-w4a8
+        series: A2
+        hardware: ascend_910b
+        machine_model: null
+        nodes: 4
+        need_npus: 8
+        deploy: pd
+        backend: mooncake
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:v0.32.0rc1
+        checkpoint: default
+        tags: []
+        source: https://docs.vllm.ai/projects/ascend/en/latest/tutorials/features/pd_disaggregation_mooncake_multi_node.html
   - key: Kimi-K3
     label: Kimi-K3
     model_strings:
+    - Eco-Tech/Kimi-K3-w4a8
     - Eco-Tech/Kimi-K3-w4a8-mxfp-QuaRot
-    canonical_model_string: Eco-Tech/Kimi-K3-w4a8-mxfp-QuaRot
+    canonical_model_string: Eco-Tech/Kimi-K3-w4a8
     quants:
+    - key: w4a8
+      base: w4a8
+      label: w4a8
+      recipes:
+      - recipe_id: Kimi-K3/ascend_w4a8_4node_mixed
+        model_string: Eco-Tech/Kimi-K3-w4a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 4
+        need_npus: 16
+        deploy: multi_node
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: https://docs.vllm.ai/projects/ascend/en/latest/tutorials/models/Kimi-K3.html#51-mixed-prefilldecode-deployment
     - key: w4a8-mxfp-quarot
       base: w4a8
       label: w4a8-mxfp-quarot
@@ -1291,6 +1776,34 @@ families:
       base: w4a8
       label: w4a8
       recipes:
+      - recipe_id: Kimi-K3.1-Pro/ascend_a3_w4a8_4p4d
+        model_string: Eco-Tech/Kimi-K3.1-Pro-w4a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 8
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0-a3
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/f20ce55f0c17f54287ceec85bbf32a5bf4410a9a/docs/source/tutorials/models/Kimi-K3.1-Pro.md?plain=1#L165-L960
+      - recipe_id: Kimi-K3.1-Pro/ascend_a3_w4a8_4p8d
+        model_string: Eco-Tech/Kimi-K3.1-Pro-w4a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 8
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0-a3
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/f20ce55f0c17f54287ceec85bbf32a5bf4410a9a/docs/source/tutorials/models/Kimi-K3.1-Pro.md?plain=1#L962-L1501
       - recipe_id: Kimi-K3.1-Pro/ascend_a3_w4a8_8p8d
         model_string: Eco-Tech/Kimi-K3.1-Pro-w4a8
         series: A3
@@ -1301,10 +1814,10 @@ families:
         deploy: pd
         backend: null
         pooled: false
-        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        image: quay.io/ascend/vllm-ascend:v0.34.0-a3
         checkpoint: default
         tags: []
-        source: https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/tutorials/models/Kimi-K3.1-Pro.md#51-pd-deployment
+        source: https://github.com/vllm-project/vllm-ascend/blob/f20ce55f0c17f54287ceec85bbf32a5bf4410a9a/docs/source/tutorials/models/Kimi-K3.1-Pro.md?plain=1#L2412-L3147
       - recipe_id: Kimi-K3.1-Pro/ascend_a3_w4a8_8p8d__basic
         model_string: Eco-Tech/Kimi-K3.1-Pro-w4a8
         series: A3
@@ -1319,20 +1832,20 @@ families:
         checkpoint: default
         tags: []
         source: https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/tutorials/models/Kimi-K3.1-Pro.md#51-pd-deployment
-      - recipe_id: Kimi-K3.1-Pro/ascend_a3_w4a8_memcache
+      - recipe_id: Kimi-K3.1-Pro/ascend_a3_w4a8_memcache_dram
         model_string: Kimi-K3.1-Pro-w4a8
         series: A3
         hardware: ascend_910c
         machine_model: null
-        nodes: 12
+        nodes: 8
         need_npus: 16
         deploy: pd
         backend: memcache
         pooled: true
-        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        image: quay.io/ascend/vllm-ascend:v0.34.0-a3
         checkpoint: default
         tags: []
-        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Kimi-K3.1-Pro.html#53-pooled-pd
+        source: https://github.com/vllm-project/vllm-ascend/blob/f20ce55f0c17f54287ceec85bbf32a5bf4410a9a/docs/source/tutorials/models/Kimi-K3.1-Pro.md?plain=1#L1503-L2410
     - key: w4a8-mxfp
       base: w4a8
       label: w4a8-mxfp
@@ -1347,11 +1860,11 @@ families:
         deploy: pd
         backend: null
         pooled: false
-        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        image: quay.io/ascend/vllm-ascend:v0.34.0-a5
         checkpoint: mxfp
         tags:
         - mxfp
-        source: https://github.com/vllm-project/vllm-ascend/blob/bc2b242f9b2630e3cee7ff5ccf20185de5148785/docs/source/tutorials/models/Kimi-K3.1-Pro.md#L163-L1439
+        source: https://github.com/vllm-project/vllm-ascend/blob/f20ce55f0c17f54287ceec85bbf32a5bf4410a9a/docs/source/tutorials/models/Kimi-K3.1-Pro.md?plain=1#L962-L1501
       - recipe_id: Kimi-K3.1-Pro/ascend_a5_mxfp_4p4d__basic
         model_string: Eco-Tech/Kimi-K3.1-Pro-w4a8-mxfp
         series: A5
@@ -1367,6 +1880,21 @@ families:
         tags:
         - mxfp
         source: https://github.com/vllm-project/vllm-ascend/blob/bc2b242f9b2630e3cee7ff5ccf20185de5148785/docs/source/tutorials/models/Kimi-K3.1-Pro.md#L163-L1439
+      - recipe_id: Kimi-K3.1-Pro/ascend_a5_mxfp_basic
+        model_string: Eco-Tech/Kimi-K3.1-Pro-w4a8-mxfp
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 8
+        need_npus: 8
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0-a5
+        checkpoint: mxfp
+        tags:
+        - mxfp
+        source: https://github.com/vllm-project/vllm-ascend/blob/f20ce55f0c17f54287ceec85bbf32a5bf4410a9a/docs/source/tutorials/models/Kimi-K3.1-Pro.md?plain=1#L165-L960
       - recipe_id: Kimi-K3.1-Pro/ascend_a5_mxfp_ep64
         model_string: Eco-Tech/Kimi-K3.1-Pro-w4a8-mxfp
         series: A5
@@ -1377,13 +1905,13 @@ families:
         deploy: pd
         backend: null
         pooled: false
-        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        image: quay.io/ascend/vllm-ascend:v0.34.0-a5
         checkpoint: mxfp
         tags:
         - mxfp
         - ep64
-        source: https://github.com/vllm-project/vllm-ascend/blob/bc2b242f9b2630e3cee7ff5ccf20185de5148785/docs/source/tutorials/models/Kimi-K3.1-Pro.md#L2299-L2649
-      - recipe_id: Kimi-K3.1-Pro/ascend_a5_mxfp_memcache
+        source: https://github.com/vllm-project/vllm-ascend/blob/f20ce55f0c17f54287ceec85bbf32a5bf4410a9a/docs/source/tutorials/models/Kimi-K3.1-Pro.md?plain=1#L2412-L3147
+      - recipe_id: Kimi-K3.1-Pro/ascend_a5_mxfp_memcache_dram
         model_string: Kimi-K3.1-Pro-w4a8-mxfp
         series: A5
         hardware: ascend_950dt
@@ -1393,14 +1921,1077 @@ families:
         deploy: pd
         backend: memcache
         pooled: true
+        image: quay.io/ascend/vllm-ascend:v0.34.0-a5
+        checkpoint: mxfp
+        tags:
+        - mxfp
+        source: https://github.com/vllm-project/vllm-ascend/blob/f20ce55f0c17f54287ceec85bbf32a5bf4410a9a/docs/source/tutorials/models/Kimi-K3.1-Pro.md?plain=1#L1503-L2410
+- key: MiniMax
+  label: MiniMax
+  models:
+  - key: MiniMax-M2.7
+    label: MiniMax-M2.7
+    model_strings:
+    - vllm-ascend/MiniMax-M2.7-w8a8-QuaRot
+    canonical_model_string: vllm-ascend/MiniMax-M2.7-w8a8-QuaRot
+    quants:
+    - key: w8a8-quarot
+      base: w8a8
+      label: w8a8-quarot
+      recipes:
+      - recipe_id: MiniMax-M2.7/ascend_a3_w8a8_single
+        model_string: vllm-ascend/MiniMax-M2.7-w8a8-QuaRot
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 1
+        need_npus: 16
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.30.0-a3-openeuler
+        checkpoint: quarot
+        tags:
+        - quarot
+        source: https://github.com/vllm-project/vllm-ascend/pull/22801
+      - recipe_id: MiniMax-M2.7/ascend_pd
+        model_string: vllm-ascend/MiniMax-M2.7-w8a8-QuaRot
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 2
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.30.0-a3-openeuler
+        checkpoint: quarot
+        tags:
+        - quarot
+        source: https://github.com/vllm-project/vllm-ascend/pull/22801
+  - key: MiniMax-M3
+    label: MiniMax-M3
+    model_strings:
+    - Eco-Tech/MiniMax-M3-w8a8-0626
+    - MiniMax/MiniMax-M3
+    - MiniMax/MiniMax-M3-MXFP8
+    canonical_model_string: Eco-Tech/MiniMax-M3-w8a8-0626
+    quants:
+    - key: bf16
+      base: bf16
+      label: bf16
+      recipes:
+      - recipe_id: MiniMax-M3/ascend_bf16_dual_node
+        model_string: MiniMax/MiniMax-M3
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 2
+        need_npus: 16
+        deploy: multi_node
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: https://docs.vllm.ai/projects/ascend/en/latest/tutorials/models/MiniMax-M3.html#52-multi-node-deployment
+    - key: mxfp8
+      base: mxfp8
+      label: mxfp8
+      recipes:
+      - recipe_id: MiniMax-M3/ascend_mxfp8_128k
+        model_string: MiniMax/MiniMax-M3-MXFP8
+        series: A5
+        hardware: ascend_950dt_8x
+        machine_model: 950DT
+        nodes: 1
+        need_npus: 8
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: default
+        tags:
+        - mxfp8
+        - mxfp
+        source: https://docs.vllm.ai/projects/ascend/en/latest/tutorials/models/MiniMax-M3.html#51-single-node-online-deployment
+      - recipe_id: MiniMax-M3/ascend_mxfp8_1m
+        model_string: MiniMax/MiniMax-M3-MXFP8
+        series: A5
+        hardware: ascend_950dt_8x
+        machine_model: 950DT
+        nodes: 1
+        need_npus: 8
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: default
+        tags:
+        - mxfp8
+        - mxfp
+        - 1m
+        source: https://docs.vllm.ai/projects/ascend/en/latest/tutorials/models/MiniMax-M3.html#541-single-node-deployment
+      - recipe_id: MiniMax-M3/ascend_mxfp8_1m__pp2
+        model_string: MiniMax/MiniMax-M3-MXFP8
+        series: A5
+        hardware: ascend_950dt_8x
+        machine_model: 950DT
+        nodes: 1
+        need_npus: 8
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: default
+        tags:
+        - mxfp8
+        - mxfp
+        - 1m
+        source: https://docs.vllm.ai/projects/ascend/en/latest/tutorials/models/MiniMax-M3.html#541-single-node-deployment
+      - recipe_id: MiniMax-M3/ascend_mxfp8_pd
+        model_string: MiniMax/MiniMax-M3-MXFP8
+        series: A5
+        hardware: ascend_950dt_8x
+        machine_model: 950DT
+        nodes: 2
+        need_npus: 8
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: default
+        tags:
+        - mxfp8
+        - mxfp
+        source: https://docs.vllm.ai/projects/ascend/en/latest/tutorials/models/MiniMax-M3.html#531-prefill-decode-disaggregation
+      - recipe_id: MiniMax-M3/ascend_mxfp8_pd__three_nodes
+        model_string: MiniMax/MiniMax-M3-MXFP8
+        series: A5
+        hardware: ascend_950dt_8x
+        machine_model: 950DT
+        nodes: 3
+        need_npus: 8
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: default
+        tags:
+        - mxfp8
+        - mxfp
+        source: https://docs.vllm.ai/projects/ascend/en/latest/tutorials/models/MiniMax-M3.html#531-prefill-decode-disaggregation
+      - recipe_id: MiniMax-M3/ascend_mxfp8_pd_pool_dram
+        model_string: MiniMax/MiniMax-M3-MXFP8
+        series: A5
+        hardware: ascend_950dt_8x
+        machine_model: 950DT
+        nodes: 2
+        need_npus: 4
+        deploy: pd
+        backend: mooncake
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: default
+        tags:
+        - mxfp8
+        - mxfp
+        source: https://docs.vllm.ai/projects/ascend/en/latest/tutorials/models/MiniMax-M3.html#532-prefill-decode-disaggregation-with-kv-cache-pool
+    - key: w8a8
+      base: w8a8
+      label: w8a8
+      recipes:
+      - recipe_id: MiniMax-M3/ascend_w8a8_128k
+        model_string: Eco-Tech/MiniMax-M3-w8a8-0626
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 1
+        need_npus: 16
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: https://docs.vllm.ai/projects/ascend/en/latest/tutorials/models/MiniMax-M3.html#51-single-node-online-deployment
+      - recipe_id: MiniMax-M3/ascend_w8a8_1m
+        model_string: Eco-Tech/MiniMax-M3-w8a8-0626
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 1
+        need_npus: 16
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags:
+        - 1m
+        source: https://docs.vllm.ai/projects/ascend/en/latest/tutorials/models/MiniMax-M3.html#541-single-node-deployment
+      - recipe_id: MiniMax-M3/ascend_w8a8_1m_pd
+        model_string: Eco-Tech/MiniMax-M3-w8a8-0626
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 3
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags:
+        - 1m
+        source: https://docs.vllm.ai/projects/ascend/en/latest/tutorials/models/MiniMax-M3.html#542-prefill-decode-disaggregation
+      - recipe_id: MiniMax-M3/ascend_w8a8_dual_node
+        model_string: Eco-Tech/MiniMax-M3-w8a8-0626
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 2
+        need_npus: 16
+        deploy: multi_node
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: https://docs.vllm.ai/projects/ascend/en/latest/tutorials/models/MiniMax-M3.html#52-multi-node-deployment
+      - recipe_id: MiniMax-M3/ascend_w8a8_pd
+        model_string: Eco-Tech/MiniMax-M3-w8a8-0626
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 3
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: https://docs.vllm.ai/projects/ascend/en/latest/tutorials/models/MiniMax-M3.html#531-prefill-decode-disaggregation
+      - recipe_id: MiniMax-M3/ascend_w8a8_pd_pool_dram
+        model_string: Eco-Tech/MiniMax-M3-w8a8-0626
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 3
+        need_npus: 16
+        deploy: pd
+        backend: mooncake
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: https://docs.vllm.ai/projects/ascend/en/latest/tutorials/models/MiniMax-M3.html#532-prefill-decode-disaggregation-with-kv-cache-pool
+  - key: MiniMax-M3.1-Flash
+    label: MiniMax-M3.1-Flash
+    model_strings:
+    - Eco-Tech/MiniMax-M3.1-Flash-w4a4-mxfp4
+    - Eco-Tech/MiniMax-M3.1-Flash-w4a8c8
+    canonical_model_string: Eco-Tech/MiniMax-M3.1-Flash-w4a4-mxfp4
+    quants:
+    - key: mxfp4
+      base: mxfp4
+      label: mxfp4
+      recipes:
+      - recipe_id: MiniMax-M3.1-Flash/ascend_a5_w4a4_1m_pd
+        model_string: Eco-Tech/MiniMax-M3.1-Flash-w4a4-mxfp4
+        series: A5
+        hardware: ascend_950dt_8x
+        machine_model: 950DT
+        nodes: 3
+        need_npus: 8
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:minimax-m3.1-flash-a5-openeuler
+        checkpoint: default
+        tags:
+        - 1m
+        source: https://github.com/vllm-project/vllm-ascend/blob/9c03c106a77848d01c42ac461d162c5c139d126e/docs/source/tutorials/models/MiniMax-M3.1-Flash.md?plain=1#L2538
+      - recipe_id: MiniMax-M3.1-Flash/ascend_a5_w4a4_agg
+        model_string: Eco-Tech/MiniMax-M3.1-Flash-w4a4-mxfp4
+        series: A5
+        hardware: ascend_950dt_8x
+        machine_model: 950DT
+        nodes: 1
+        need_npus: 8
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:minimax-m3.1-flash-a5-openeuler
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/9c03c106a77848d01c42ac461d162c5c139d126e/docs/source/tutorials/models/MiniMax-M3.1-Flash.md?plain=1#L272
+      - recipe_id: MiniMax-M3.1-Flash/ascend_a5_w4a4_pd
+        model_string: Eco-Tech/MiniMax-M3.1-Flash-w4a4-mxfp4
+        series: A5
+        hardware: ascend_950dt_8x
+        machine_model: 950DT
+        nodes: 3
+        need_npus: 8
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:minimax-m3.1-flash-a5-openeuler
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/b34aba82da28388806d07596426f4e5ff4cd0ab4/docs/source/tutorials/models/MiniMax-M3.1-Flash.md?plain=1#L1387-L1811
+      - recipe_id: MiniMax-M3.1-Flash/ascend_a5_w4a4_pd__16k
+        model_string: Eco-Tech/MiniMax-M3.1-Flash-w4a4-mxfp4
+        series: A5
+        hardware: ascend_950dt_8x
+        machine_model: 950DT
+        nodes: 3
+        need_npus: 8
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:minimax-m3.1-flash-a5-openeuler
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/b34aba82da28388806d07596426f4e5ff4cd0ab4/docs/source/tutorials/models/MiniMax-M3.1-Flash.md?plain=1#L1387-L1811
+      - recipe_id: MiniMax-M3.1-Flash/ascend_a5_w4a4_pd_pool_dram
+        model_string: Eco-Tech/MiniMax-M3.1-Flash-w4a4-mxfp4
+        series: A5
+        hardware: ascend_950dt_8x
+        machine_model: 950DT
+        nodes: 3
+        need_npus: 8
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:minimax-m3.1-flash-a5-openeuler
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/b34aba82da28388806d07596426f4e5ff4cd0ab4/docs/source/tutorials/models/MiniMax-M3.1-Flash.md?plain=1#L1813-L2500
+      - recipe_id: MiniMax-M3.1-Flash/ascend_a5_w4a4_pd_pool_dram__16k
+        model_string: Eco-Tech/MiniMax-M3.1-Flash-w4a4-mxfp4
+        series: A5
+        hardware: ascend_950dt_8x
+        machine_model: 950DT
+        nodes: 3
+        need_npus: 8
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:minimax-m3.1-flash-a5-openeuler
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/b34aba82da28388806d07596426f4e5ff4cd0ab4/docs/source/tutorials/models/MiniMax-M3.1-Flash.md?plain=1#L1813-L2500
+    - key: w4a8c8
+      base: w4a8c8
+      label: w4a8c8
+      recipes:
+      - recipe_id: MiniMax-M3.1-Flash/ascend_a2_w4a8_multinode_dep
+        model_string: Eco-Tech/MiniMax-M3.1-Flash-w4a8c8
+        series: A2
+        hardware: ascend_910b
+        machine_model: null
+        nodes: 2
+        need_npus: 8
+        deploy: multi_node
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:nightly-releases-v0.35.0rc-openeuler
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/9c03c106a77848d01c42ac461d162c5c139d126e/docs/source/tutorials/models/MiniMax-M3.1-Flash.md?plain=1#L353
+      - recipe_id: MiniMax-M3.1-Flash/ascend_a2_w4a8_pd
+        model_string: Eco-Tech/MiniMax-M3.1-Flash-w4a8c8
+        series: A2
+        hardware: ascend_910b
+        machine_model: null
+        nodes: 6
+        need_npus: 8
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:nightly-releases-v0.35.0rc-openeuler
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/tutorials/models/MiniMax-M3.1-Flash.md?plain=1#L675
+      - recipe_id: MiniMax-M3.1-Flash/ascend_a3_w4a8_1m_pd
+        model_string: Eco-Tech/MiniMax-M3.1-Flash-w4a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 3
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.35.0rc1-a3-openeuler
+        checkpoint: default
+        tags:
+        - 1m
+        source: https://github.com/vllm-project/vllm-ascend/blob/9c03c106a77848d01c42ac461d162c5c139d126e/docs/source/tutorials/models/MiniMax-M3.1-Flash.md?plain=1#L2515
+      - recipe_id: MiniMax-M3.1-Flash/ascend_a3_w4a8_agg
+        model_string: Eco-Tech/MiniMax-M3.1-Flash-w4a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 1
+        need_npus: 16
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.35.0rc1-a3-openeuler
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/9c03c106a77848d01c42ac461d162c5c139d126e/docs/source/tutorials/models/MiniMax-M3.1-Flash.md?plain=1#L202
+      - recipe_id: MiniMax-M3.1-Flash/ascend_a3_w4a8_c8_pd
+        model_string: Eco-Tech/MiniMax-M3.1-Flash-w4a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 3
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.35.0rc1-a3-openeuler
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/9c03c106a77848d01c42ac461d162c5c139d126e/docs/source/tutorials/models/MiniMax-M3.1-Flash.md?plain=1#L925
+      - recipe_id: MiniMax-M3.1-Flash/ascend_a3_w4a8_c8_pd__128k
+        model_string: Eco-Tech/MiniMax-M3.1-Flash-w4a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 3
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.35.0rc1-a3-openeuler
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/9c03c106a77848d01c42ac461d162c5c139d126e/docs/source/tutorials/models/MiniMax-M3.1-Flash.md?plain=1#L925
+      - recipe_id: MiniMax-M3.1-Flash/ascend_a3_w4a8_c8_pd__4k
+        model_string: Eco-Tech/MiniMax-M3.1-Flash-w4a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 3
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.35.0rc1-a3-openeuler
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/9c03c106a77848d01c42ac461d162c5c139d126e/docs/source/tutorials/models/MiniMax-M3.1-Flash.md?plain=1#L925
+      - recipe_id: MiniMax-M3.1-Flash/ascend_a3_w4a8_c8_pd_pool_dram
+        model_string: Eco-Tech/MiniMax-M3.1-Flash-w4a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 3
+        need_npus: 16
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:v0.35.0rc1-a3-openeuler
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/9c03c106a77848d01c42ac461d162c5c139d126e/docs/source/tutorials/models/MiniMax-M3.1-Flash.md?plain=1#L1993
+      - recipe_id: MiniMax-M3.1-Flash/ascend_a3_w4a8_c8_pd_pool_dram__128k
+        model_string: Eco-Tech/MiniMax-M3.1-Flash-w4a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 3
+        need_npus: 16
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:v0.35.0rc1-a3-openeuler
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/9c03c106a77848d01c42ac461d162c5c139d126e/docs/source/tutorials/models/MiniMax-M3.1-Flash.md?plain=1#L1993
+      - recipe_id: MiniMax-M3.1-Flash/ascend_a3_w4a8_c8_pd_pool_dram__4k
+        model_string: Eco-Tech/MiniMax-M3.1-Flash-w4a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 3
+        need_npus: 16
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:v0.35.0rc1-a3-openeuler
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm-ascend/blob/9c03c106a77848d01c42ac461d162c5c139d126e/docs/source/tutorials/models/MiniMax-M3.1-Flash.md?plain=1#L1993
+- key: Mistral
+  label: Mistral
+  models:
+  - key: Mistral-Large-4-1T-A52B
+    label: Mistral-Large-4-1T-A52B
+    model_strings:
+    - mistralai/Mistral-Large-4-1T-A52B
+    canonical_model_string: mistralai/Mistral-Large-4-1T-A52B
+    quants:
+    - key: w8a8c8-mxfp8
+      base: w8a8c8
+      label: w8a8c8-mxfp8
+      recipes:
+      - recipe_id: Mistral-Large-4-1T-A52B/ascend_950dt_w8a8c8_colocated
+        model_string: mistralai/Mistral-Large-4-1T-A52B
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 2
+        need_npus: 8
+        deploy: multi_node
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:nightly-main-a5
+        checkpoint: mxfp8
+        tags:
+        - mxfp8
+        - mxfp
+        source: https://github.com/vllm-project/vllm-ascend/blob/1ca39e291a76a31f5963fbba22234adb54d588e7/docs/source/tutorials/models/Mistral-Large-4.md#L102-L186
+      - recipe_id: Mistral-Large-4-1T-A52B/ascend_950dt_w8a8c8_pd
+        model_string: mistralai/Mistral-Large-4-1T-A52B
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 4
+        need_npus: 8
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:nightly-main-a5
+        checkpoint: mxfp8
+        tags:
+        - mxfp8
+        - mxfp
+        source: https://github.com/vllm-project/vllm-ascend/blob/1ca39e291a76a31f5963fbba22234adb54d588e7/docs/source/tutorials/models/Mistral-Large-4.md#L187-L401
+- key: Qwen
+  label: Qwen
+  models:
+  - key: Qwen3-235B-A22B-Instruct-2507
+    label: Qwen3-235B-A22B-Instruct-2507
+    model_strings:
+    - Modelers_Park/Qwen3-235B-A22B-w8a8
+    canonical_model_string: Modelers_Park/Qwen3-235B-A22B-w8a8
+    quants:
+    - key: w8a8
+      base: w8a8
+      label: w8a8
+      recipes:
+      - recipe_id: Qwen3-235B-A22B-Instruct-2507/ascend_a3_w8a8_pd
+        model_string: Modelers_Park/Qwen3-235B-A22B-w8a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 3
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.23.0-a3
+        checkpoint: default
+        tags: []
+        source: https://docs.vllm.ai/projects/ascend/en/v0.23.0/tutorials/models/Qwen3-235B-A22B.html
+      - recipe_id: Qwen3-235B-A22B-Instruct-2507/ascend_a3_w8a8_single
+        model_string: Modelers_Park/Qwen3-235B-A22B-w8a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 1
+        need_npus: 16
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.23.0-a3
+        checkpoint: default
+        tags: []
+        source: https://docs.vllm.ai/projects/ascend/en/v0.23.0/tutorials/models/Qwen3-235B-A22B.html
+  - key: Qwen3-30B-A3B
+    label: Qwen3-30B-A3B
+    model_strings:
+    - Eco-Tech/Qwen3-30B-A3B-w8a8
+    canonical_model_string: Eco-Tech/Qwen3-30B-A3B-w8a8
+    quants:
+    - key: w8a8
+      base: w8a8
+      label: w8a8
+      recipes:
+      - recipe_id: Qwen3-30B-A3B/ascend_a3_w8a8_tp4
+        model_string: Eco-Tech/Qwen3-30B-A3B-w8a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 1
+        need_npus: 4
+        deploy: single
+        backend: null
+        pooled: false
+        image: swr.cn-southwest-2.myhuaweicloud.com/base_image/ascend-ci/vllm-ascend:v0.23.0-a3
+        checkpoint: default
+        tags: []
+        source: https://github.com/vllm-project/vllm/blob/52a65d7b19e9e3ad86bf1e3b6954e4e11eeec7da/recipes/models/Qwen/Qwen3-30B-A3B.yaml
+  - key: Qwen3.5-397B-A17B
+    label: Qwen3.5-397B-A17B
+    model_strings:
+    - Eco-Tech/Qwen3.5-397B-A17B-w4a8-mtp
+    - Eco-Tech/Qwen3.5-397B-A17B-w4a8c8
+    - Eco-Tech/Qwen3.5-397B-A17B-w4a8c8-mxfp
+    - Qwen3.5-397B-A17B-w4a8-mtp
+    - Qwen3.5-397B-A17B-w4a8c8
+    - Qwen3.5-397B-A17B-w4a8c8-mxfp
+    canonical_model_string: Eco-Tech/Qwen3.5-397B-A17B-w4a8-mtp
+    quants:
+    - key: w4a8-mtp
+      base: w4a8
+      label: w4a8-mtp
+      recipes:
+      - recipe_id: Qwen3.5-397B-A17B/ascend_a2_w4a8_mtp_pd
+        model_string: Eco-Tech/Qwen3.5-397B-A17B-w4a8-mtp
+        series: A2
+        hardware: ascend_910b
+        machine_model: null
+        nodes: 2
+        need_npus: 8
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+        checkpoint: mtp
+        tags:
+        - mtp
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.5-397B-A17B.html#56-prefill-decode-disaggregation-a2
+      - recipe_id: Qwen3.5-397B-A17B/ascend_a3_memcache_pd_dram
+        model_string: Qwen3.5-397B-A17B-w4a8-mtp
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 2
+        need_npus: 8
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: mtp
+        tags:
+        - mtp
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.5-397B-A17B.html#59-pooled-prefill-decode-disaggregation-a3
+      - recipe_id: Qwen3.5-397B-A17B/ascend_a3_w4a8_mtp_pd
+        model_string: Eco-Tech/Qwen3.5-397B-A17B-w4a8-mtp
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 2
+        need_npus: 8
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: mtp
+        tags:
+        - mtp
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.5-397B-A17B.html#54-prefill-decode-disaggregation-a3
+    - key: w4a8c8
+      base: w4a8c8
+      label: w4a8c8
+      recipes:
+      - recipe_id: Qwen3.5-397B-A17B/ascend_a2_w4a8c8_pd
+        model_string: Eco-Tech/Qwen3.5-397B-A17B-w4a8c8
+        series: A2
+        hardware: ascend_910b
+        machine_model: null
+        nodes: 2
+        need_npus: 8
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+        checkpoint: default
+        tags: []
+        source: null
+      - recipe_id: Qwen3.5-397B-A17B/ascend_a3_w4a8c8_memcache_pd_dram
+        model_string: Qwen3.5-397B-A17B-w4a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 2
+        need_npus: 16
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.5-397B-A17B.html#59-pooled-prefill-decode-disaggregation-a3
+      - recipe_id: Qwen3.5-397B-A17B/ascend_a3_w4a8c8_pd
+        model_string: Eco-Tech/Qwen3.5-397B-A17B-w4a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 2
+        need_npus: 16
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.5-397B-A17B.html#54-prefill-decode-disaggregation-a3
+    - key: w4a8c8-mxfp
+      base: w4a8c8
+      label: w4a8c8-mxfp
+      recipes:
+      - recipe_id: Qwen3.5-397B-A17B/ascend_950dt_memcache_pd_dram
+        model_string: Qwen3.5-397B-A17B-w4a8c8-mxfp
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 2
+        need_npus: 8
+        deploy: pd
+        backend: memcache
+        pooled: true
         image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
         checkpoint: mxfp
         tags:
         - mxfp
-        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Kimi-K3.1-Pro.html#53-pooled-pd
-- key: Qwen
-  label: Qwen
-  models:
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.5-397B-A17B.html#58-pooled-prefill-decode-disaggregation-950dt-products
+      - recipe_id: Qwen3.5-397B-A17B/ascend_950dt_w4a8c8_pd
+        model_string: Eco-Tech/Qwen3.5-397B-A17B-w4a8c8-mxfp
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 2
+        need_npus: 8
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: mxfp
+        tags:
+        - mxfp
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.5-397B-A17B.html#55-prefill-decode-disaggregation-950dt-products
+  - key: Qwen3.6-27B
+    label: Qwen3.6-27B
+    model_strings:
+    - Eco-Tech/Qwen3.6-27B-w8a8
+    - Eco-Tech/Qwen3.6-27B-w8a8c8-mxfp8
+    canonical_model_string: Eco-Tech/Qwen3.6-27B-w8a8
+    quants:
+    - key: w8a8
+      base: w8a8
+      label: w8a8
+      recipes:
+      - recipe_id: Qwen3.6-27B/ascend_910b_python
+        model_string: Eco-Tech/Qwen3.6-27B-w8a8
+        series: A2
+        hardware: ascend_910b
+        machine_model: null
+        nodes: 1
+        need_npus: 2
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+        checkpoint: default
+        tags: []
+        source: null
+      - recipe_id: Qwen3.6-27B/ascend_910c_low_latency
+        model_string: Eco-Tech/Qwen3.6-27B-w8a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 1
+        need_npus: 2
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.5-27B-Qwen3.6-27B.html#table-2-detailed-node-configuration
+      - recipe_id: Qwen3.6-27B/ascend_910c_python
+        model_string: Eco-Tech/Qwen3.6-27B-w8a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 1
+        need_npus: 2
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: null
+      - recipe_id: Qwen3.6-27B/ascend_910c_tp2dp8
+        model_string: Eco-Tech/Qwen3.6-27B-w8a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 1
+        need_npus: 2
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.5-27B-Qwen3.6-27B.html#table-2-detailed-node-configuration
+      - recipe_id: Qwen3.6-27B/ascend_910c_tp8dp2
+        model_string: Eco-Tech/Qwen3.6-27B-w8a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 1
+        need_npus: 8
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.5-27B-Qwen3.6-27B.html#table-2-detailed-node-configuration
+    - key: w8a8c8-mxfp8
+      base: w8a8c8
+      label: w8a8c8-mxfp8
+      recipes:
+      - recipe_id: Qwen3.6-27B/ascend_950dt_python
+        model_string: Eco-Tech/Qwen3.6-27B-w8a8c8-mxfp8
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 1
+        need_npus: 1
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: mxfp8
+        tags:
+        - mxfp8
+        - mxfp
+        source: null
+      - recipe_id: Qwen3.6-27B/ascend_950dt_tp1dp8_128k
+        model_string: Eco-Tech/Qwen3.6-27B-w8a8c8-mxfp8
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 1
+        need_npus: 1
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: mxfp8
+        tags:
+        - mxfp8
+        - mxfp
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.5-27B-Qwen3.6-27B.html#table-2-detailed-node-configuration
+      - recipe_id: Qwen3.6-27B/ascend_950dt_tp1dp8_256k
+        model_string: Eco-Tech/Qwen3.6-27B-w8a8c8-mxfp8
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 1
+        need_npus: 1
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: mxfp8
+        tags:
+        - mxfp8
+        - mxfp
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.5-27B-Qwen3.6-27B.html#table-2-detailed-node-configuration
+  - key: Qwen3.6-35B-A3B
+    label: Qwen3.6-35B-A3B
+    model_strings:
+    - Eco-Tech/Qwen3.6-35B-A3B-w4a8c8
+    - Eco-Tech/Qwen3.6-35B-A3B-w8a8
+    - Eco-Tech/Qwen3.6-35B-A3B-w8a8-mxfp8
+    canonical_model_string: Eco-Tech/Qwen3.6-35B-A3B-w4a8c8
+    quants:
+    - key: w4a8c8
+      base: w4a8c8
+      label: w4a8c8
+      recipes:
+      - recipe_id: Qwen3.6-35B-A3B/ascend_a3_w4a8c8_memcache_pd
+        model_string: Eco-Tech/Qwen3.6-35B-A3B-w4a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 2
+        need_npus: 2
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: https://docs.vllm.ai/projects/ascend/zh-cn/v0.34.0rc/tutorials/models/Qwen3.6-35B-A3B.html#53-pooled-prefill-decode-disaggregation
+      - recipe_id: Qwen3.6-35B-A3B/ascend_a3_w4a8c8_memcache_pd__two_decode
+        model_string: Eco-Tech/Qwen3.6-35B-A3B-w4a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 2
+        need_npus: 2
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: https://docs.vllm.ai/projects/ascend/zh-cn/v0.34.0rc/tutorials/models/Qwen3.6-35B-A3B.html#53-pooled-prefill-decode-disaggregation
+      - recipe_id: Qwen3.6-35B-A3B/ascend_a3_w4a8c8_pd
+        model_string: Eco-Tech/Qwen3.6-35B-A3B-w4a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 2
+        need_npus: 2
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: null
+      - recipe_id: Qwen3.6-35B-A3B/ascend_a3_w4a8c8_pd__two_decode
+        model_string: Eco-Tech/Qwen3.6-35B-A3B-w4a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 2
+        need_npus: 2
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: null
+      - recipe_id: Qwen3.6-35B-A3B/ascend_a3_w4a8c8_pool_dram
+        model_string: Eco-Tech/Qwen3.6-35B-A3B-w4a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 2
+        need_npus: 2
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: https://docs.vllm.ai/projects/ascend/zh-cn/v0.34.0rc/tutorials/models/Qwen3.6-35B-A3B.html#53-pooled-prefill-decode-disaggregation
+      - recipe_id: Qwen3.6-35B-A3B/ascend_a3_w4a8c8_tp1
+        model_string: Eco-Tech/Qwen3.6-35B-A3B-w4a8c8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 1
+        need_npus: 1
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: null
+    - key: w8a8
+      base: w8a8
+      label: w8a8
+      recipes:
+      - recipe_id: Qwen3.6-35B-A3B/ascend_910b_measured
+        model_string: Eco-Tech/Qwen3.6-35B-A3B-w8a8
+        series: A2
+        hardware: ascend_910b
+        machine_model: null
+        nodes: 1
+        need_npus: 2
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+        checkpoint: default
+        tags:
+        - measured
+        source: null
+      - recipe_id: Qwen3.6-35B-A3B/ascend_a3_w8a8_tp2
+        model_string: Eco-Tech/Qwen3.6-35B-A3B-w8a8
+        series: A3
+        hardware: ascend_910c
+        machine_model: null
+        nodes: 1
+        need_npus: 2
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+        checkpoint: default
+        tags: []
+        source: null
+    - key: w8a8-mxfp8
+      base: w8a8
+      label: w8a8-mxfp8
+      recipes:
+      - recipe_id: Qwen3.6-35B-A3B/ascend_950dt_memcache_pd_dram
+        model_string: Eco-Tech/Qwen3.6-35B-A3B-w8a8-mxfp8
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 2
+        need_npus: 1
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: mxfp8
+        tags:
+        - mxfp8
+        - mxfp
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0/tutorials/models/Qwen3.6-35B-A3B.html#53-pooled-prefill-decode-disaggregation
+      - recipe_id: Qwen3.6-35B-A3B/ascend_950dt_mxfp8_tp1
+        model_string: Eco-Tech/Qwen3.6-35B-A3B-w8a8-mxfp8
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 1
+        need_npus: 1
+        deploy: single
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: mxfp8
+        tags:
+        - mxfp8
+        - mxfp
+        source: null
+      - recipe_id: Qwen3.6-35B-A3B/ascend_950dt_pd
+        model_string: Eco-Tech/Qwen3.6-35B-A3B-w8a8-mxfp8
+        series: A5
+        hardware: ascend_950dt
+        machine_model: 950DT
+        nodes: 2
+        need_npus: 1
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: mxfp8
+        tags:
+        - mxfp8
+        - mxfp
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0/tutorials/models/Qwen3.6-35B-A3B.html#52-950dt-products
   - key: Qwen3.8-27B
     label: Qwen3.8-27B
     model_strings:
@@ -1440,7 +3031,7 @@ families:
         image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
         checkpoint: default
         tags: []
-        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.8-27B.html#52-prefill-decode-disaggregation-atlas-800i-a3
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.8-27B.html#52-prefill-decode-disaggregation
       - recipe_id: Qwen3.8-27B/ascend_a3_w8a8c8
         model_string: Eco-Tech/Qwen3.8-27B-w8a8c8
         series: A3
@@ -1537,7 +3128,7 @@ families:
         - mxfp8
         - mxfp
         - 4p1d
-        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.8-27B.html#53-prefill-decode-disaggregation-950pr950dt-products
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.8-27B.html#52-prefill-decode-disaggregation
       - recipe_id: Qwen3.8-27B/ascend_950dt_python
         model_string: Eco-Tech/Qwen3.8-27B-w8a8c8-mxfp8
         series: A5
@@ -1570,7 +3161,7 @@ families:
         - mxfp8
         - mxfp
         - 4p1d
-        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.8-27B.html#53-prefill-decode-disaggregation-950pr950dt-products
+        source: https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/Qwen3.8-27B.html#52-prefill-decode-disaggregation
       - recipe_id: Qwen3.8-27B/ascend_950pr_8x_python
         model_string: Eco-Tech/Qwen3.8-27B-w8a8c8-mxfp8
         series: A5
@@ -1713,11 +3304,11 @@ families:
   - key: Qwen4-35B-A3B
     label: Qwen4-35B-A3B
     model_strings:
-    - Eco-Tech/Qwen4-35B-A3B-w4a8
+    - Eco-Tech/Qwen4-35B-A3B-w4a8-mtp
     - Eco-Tech/Qwen4-35B-A3B-w4a8c8
     - Eco-Tech/Qwen4-35B-A3B-w4a8c8-mxfp
     - Qwen/Qwen4-35B-A3B
-    canonical_model_string: Eco-Tech/Qwen4-35B-A3B-w4a8
+    canonical_model_string: Eco-Tech/Qwen4-35B-A3B-w4a8-mtp
     quants:
     - key: bf16
       base: bf16
@@ -1733,17 +3324,17 @@ families:
         deploy: single
         backend: null
         pooled: false
-        image: quay.io/ascend/vllm-ascend:qwen4-35b-a3b
+        image: quay.io/ascend/vllm-ascend:nightly-main
         checkpoint: default
         tags:
         - measured
         source: null
-    - key: w4a8
+    - key: w4a8-mtp
       base: w4a8
-      label: w4a8
+      label: w4a8-mtp
       recipes:
       - recipe_id: Qwen4-35B-A3B/ascend_910b_measured
-        model_string: Eco-Tech/Qwen4-35B-A3B-w4a8
+        model_string: Eco-Tech/Qwen4-35B-A3B-w4a8-mtp
         series: A2
         hardware: ascend_910b
         machine_model: null
@@ -1752,10 +3343,11 @@ families:
         deploy: single
         backend: null
         pooled: false
-        image: quay.io/ascend/vllm-ascend:qwen4-35b-a3b
-        checkpoint: default
+        image: quay.io/ascend/vllm-ascend:nightly-main
+        checkpoint: mtp
         tags:
         - measured
+        - mtp
         source: null
     - key: w4a8c8
       base: w4a8c8
@@ -1823,3 +3415,64 @@ families:
         tags:
         - mxfp
         source: https://github.com/vllm-project/vllm-ascend/blob/a11c6e82cd8d9f203d703f2a0daba670a4b3425f/docs/source/tutorials/models/Qwen4-35B-A3B.md#L637
+- key: Step
+  label: Step
+  models:
+  - key: Step-5-Preview
+    label: Step-5-Preview
+    model_strings:
+    - Eco-Tech/Step-5-Preview-w8a8-mxfp8
+    canonical_model_string: Eco-Tech/Step-5-Preview-w8a8-mxfp8
+    quants:
+    - key: w8a8-mxfp8
+      base: w8a8
+      label: w8a8-mxfp8
+      recipes:
+      - recipe_id: Step-5-Preview/ascend_950dt_w8a8_mxfp8_colocated
+        model_string: Eco-Tech/Step-5-Preview-w8a8-mxfp8
+        series: A5
+        hardware: ascend_950dt_8x
+        machine_model: 950DT
+        nodes: 2
+        need_npus: 8
+        deploy: multi_node
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: mxfp8
+        tags:
+        - mxfp8
+        - mxfp
+        source: https://github.com/vllm-project/vllm-ascend/blob/008fe959a4f34777dcf78036f4b2ea72c7793102/docs/source/tutorials/models/Step-5-Preview.md#L162-L305
+      - recipe_id: Step-5-Preview/ascend_950dt_w8a8_mxfp8_pd
+        model_string: Eco-Tech/Step-5-Preview-w8a8-mxfp8
+        series: A5
+        hardware: ascend_950dt_8x
+        machine_model: 950DT
+        nodes: 6
+        need_npus: 8
+        deploy: pd
+        backend: null
+        pooled: false
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: mxfp8
+        tags:
+        - mxfp8
+        - mxfp
+        source: https://github.com/vllm-project/vllm-ascend/blob/008fe959a4f34777dcf78036f4b2ea72c7793102/docs/source/tutorials/models/Step-5-Preview.md#L309-L585
+      - recipe_id: Step-5-Preview/ascend_950dt_w8a8_mxfp8_pd_memcache_dram
+        model_string: Eco-Tech/Step-5-Preview-w8a8-mxfp8
+        series: A5
+        hardware: ascend_950dt_8x
+        machine_model: 950DT
+        nodes: 6
+        need_npus: 8
+        deploy: pd
+        backend: memcache
+        pooled: true
+        image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+        checkpoint: mxfp8
+        tags:
+        - mxfp8
+        - mxfp
+        source: https://github.com/vllm-project/vllm-ascend/blob/008fe959a4f34777dcf78036f4b2ea72c7793102/docs/source/tutorials/models/Step-5-Preview.md#L587-L936
