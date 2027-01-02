@@ -1,0 +1,65 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /etc/hccn.conf:/etc/hccn.conf:ro \
+  --net=host --shm-size=1g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -v $MOONCAKE_CONFIG_PATH:$MOONCAKE_CONFIG_PATH:ro \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=1 \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e VLLM_RPC_TIMEOUT=3600000 \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e HCCL_INTRA_ROCE_ENABLE=1 \
+  -e ACL_OP_INIT_MODE=1 \
+  -e PYTHONHASHSEED=0 \
+  -e MOONCAKE_CONFIG_PATH \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_BUFFSIZE=256 \
+  -e VLLM_ASCEND_ENABLE_FLASHCOMM1=1 \
+  -e VLLM_ASCEND_ENABLE_MLAPO=1 \
+  -e VLLM_ASCEND_ENABLE_NZ=1 \
+  -e VLLM_USE_V1=1 \
+  -e VLLM_ENGINE_ITER_TIMEOUT=600 \
+  -e HCCL_IF_IP=$PREFILL_NODE_2 \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e TP_SOCKET_IFNAME=$IFACE_NAME \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.32.0rc1 \
+  vllm serve Eco-Tech/Kimi-K2.7-Code-w4a8 \
+  --trust-remote-code \
+  --quantization ascend \
+  --host 0.0.0.0 \
+  --served-model-name kimi27 \
+  --seed 1024 \
+  --max-model-len 71680 \
+  --gpu-memory-utilization 0.95 \
+  --enable-prefix-caching \
+  --async-scheduling \
+  --mm-processor-cache-gb 0 \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --kv-transfer-config '{"kv_connector":"MultiConnector","kv_role":"kv_producer","kv_connector_extra_config":{"connectors":[{"kv_connector":"MooncakeConnectorV1","kv_role":"kv_producer","kv_port":"30000","kv_connector_extra_config":{"prefill":{"dp_size":2,"tp_size":8},"decode":{"dp_size":4,"tp_size":4}}},{"kv_connector":"AscendStoreConnector","kv_role":"kv_producer","kv_connector_extra_config":{"lookup_rpc_port":"0","backend":"mooncake"}}]}}' \
+  --tensor-parallel-size 8 \
+  --data-parallel-size 2 \
+  --data-parallel-size-local 1 \
+  --data-parallel-rank 1 \
+  --data-parallel-address $PREFILL_NODE_1 \
+  --data-parallel-rpc-port $PREFILL_DP_RPC_PORT \
+  --data-parallel-external-lb \
+  --enable-expert-parallel \
+  --port 7100 \
+  --max-num-batched-tokens 16384 \
+  --max-num-seqs 3 \
+  --enforce-eager \
+  --additional-config '{"enable_cpu_binding":true,"enable_shared_expert_dp":true}' \
+  --tool-call-parser kimi_k2 \
+  --enable-auto-tool-choice \
+  --reasoning-parser kimi_k2 \
+  --speculative-config '{"method":"dflash","model":"z-lab/Kimi-K2.5-DFlash","num_speculative_tokens":15}'
