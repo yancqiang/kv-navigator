@@ -1,0 +1,41 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --net=host --shm-size=1g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000 \
+  -e HCCL_BUFFSIZE=1024 \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=1 \
+  -e OPENBLAS_NUM_THREADS=1 \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1 \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e VLLM_USE_MODELSCOPE=True \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1 \
+  vllm serve Eco-Tech/Qwen3.6-35B-A3B-w8a8 \
+  --host 0.0.0.0 \
+  --port 8000 \
+  --data-parallel-size 1 \
+  --tensor-parallel-size 2 \
+  --distributed-executor-backend mp \
+  --enable-expert-parallel \
+  --quantization ascend \
+  --served-model-name qwen3.6 \
+  --max-num-seqs 128 \
+  --max-model-len 135168 \
+  --max-num-batched-tokens 16384 \
+  --trust-remote-code \
+  --safetensors-load-strategy lazy \
+  --gpu-memory-utilization 0.90 \
+  --enable-prefix-caching \
+  --compilation-config '{"cudagraph_mode":"FULL_AND_PIECEWISE"}' \
+  --additional-config '{"enable_cpu_binding":true,"multistream_overlap_shared_expert":true}' \
+  --speculative-config '{"method":"mtp","num_speculative_tokens":3}'
