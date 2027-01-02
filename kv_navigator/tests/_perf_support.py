@@ -19,8 +19,8 @@ ALL_IDS: List[str] = sorted(RECIPES)
 
 # 基础输入：按官方配置构造，A5 的带机型
 A3_PD = "DeepSeek-V4-Flash/ascend_a3_w8a8_pd"            # A3，P、D 都是 多端口模式（P: TP4×DP4，D: TP1×DP16），带 router
-GLM_A3 = "GLM5.3/ascend_a3_w8a8c8_memcache"              # A3，P 多机单引擎（PP2×PCP16，2 台），D 外部负载均衡（16 进程）
-DSV41_A5 = "DeepSeek-V4.1-Flash/ascend_950dt_memcache_pcp8"   # A5，P 内部负载均衡 PCP8，D 多端口 DP8，已池化
+GLM_A3 = "GLM5.3/ascend_a3_w8a8c8_memcache_dram"              # A3，P 多机单引擎（PP2×PCP16，2 台），D 外部负载均衡（16 进程）
+DSV41_A5 = "DeepSeek-V4.1-Flash/ascend_950dt_memcache_pcp8_dram"   # A5，P 内部负载均衡 PCP8，D 多端口 DP8，已池化
 KIMI_A5 = "Kimi-K3.1-Pro/ascend_a5_mxfp_4p4d"            # A5，P 多机单引擎 4 台（TP1×PP4×PCP8），D 外部负载均衡，带块数覆盖和交错粒度
 QWEN_A2 = "Qwen3.8-27B/ascend_910b_python"               # A2，单机 TP2
 DSV4PRO_A2 = "DeepSeek-V4-Pro/ascend_pd_a2"              # A2，P、D 都是外部负载均衡
