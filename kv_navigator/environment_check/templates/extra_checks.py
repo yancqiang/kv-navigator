@@ -431,11 +431,12 @@ def run_checks(
             items.append(item("PLAN-001", "PASS", f"npu-smi 识别为 {info['hardware']}（{', '.join(info['models'])}），与 plan 一致"))
         else:
             items.append(item("PLAN-001", "BLOCK", f"npu-smi 识别为 {info['hardware']}（{', '.join(info['models'])}），与 plan 的 {hardware} 不一致"))
-        if info["count"] == int(node.get("npus") or 0):
+        want = int(node.get("npus") or 0)
+        if info["count"] == want:
             suffix = "（每卡 2 个 die）" if hardware == "A3" else ""
             items.append(item("PLAN-002", "PASS", f"NPU 数 {info['count']}{suffix}，与 plan 一致"))
         else:
-            items.append(item("PLAN-002", "BLOCK", f"NPU 数 {info['count']}，与 plan 的 {node.get('npus')} 不一致"))
+            items.append(item("PLAN-002", "BLOCK", f"NPU 数 {info['count']}，与 plan 的 {want} 不一致"))
 
     items.append(check_ports(spec.get("ports") or [], bind=bind))
 
