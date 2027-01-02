@@ -1,0 +1,57 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \
+  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \
+  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --net=host --shm-size=16g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=1 \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e HCCL_BUFFSIZE=800 \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=7200 \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e NCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e HCCL_IF_IP=$NODE_IP \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_CONNECT_TIMEOUT=1800 \
+  -e VLLM_HTTP_TIMEOUT_KEEP_ALIVE=75 \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \
+  vllm serve Eco-Tech/Kimi-K3-w4a8 \
+  --quantization ascend \
+  --enable-prefix-caching \
+  --enable-expert-parallel \
+  --max-num-seqs 16 \
+  --max-model-len 131072 \
+  --gpu-memory-utilization 0.9 \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --mm-processor-cache-gb 0 \
+  --additional-config '{"enable_cpu_binding":true, "enable_flashcomm1":true}' \
+  --mm-encoder-tp-mode data \
+  --limit-mm-per-prompt '{"vision_chunk": 2}' \
+  --allowed-local-media-path / \
+  --tensor-parallel-size 16 \
+  --data-parallel-size 4 \
+  --data-parallel-size-local 1 \
+  --data-parallel-address $HEAD_IP \
+  --data-parallel-start-rank 1 \
+  --host 0.0.0.0 \
+  --port 8000 \
+  --served-model-name kimi-k3 \
+  --trust-remote-code \
+  --data-parallel-rpc-port 13399 \
+  --max-num-batched-tokens 8192 \
+  --speculative-config '{"method":"dspark","model":"Eco-Tech/Kimi-K3-DSpark-MLA-NPU","num_speculative_tokens":7,"draft_tensor_parallel_size":16,"draft_sample_method":"greedy","enforce_eager":true}' \
+  --tokenizer-mode kimi_k3 \
+  --enable-auto-tool-choice \
+  --tool-call-parser kimi_k3 \
+  --reasoning-parser kimi_k3 \
+  --headless
