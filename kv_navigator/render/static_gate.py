@@ -314,6 +314,14 @@ def _geo(argv: List[str]) -> Dict[str, int]:
             "dp": _flag_int(argv, "--data-parallel-size", 1) or 1}
 
 
+def _resolve_plan_vars(argv: List[str], plan: Optional[Dict[str, Any]]) -> List[str]:
+    """脚本里的 $MODEL_PATH 还原成 plan 的权重路径，供 R22 与 plan.json 比较。"""
+    weight = str(((plan or {}).get("model") or {}).get("weight_path") or "")
+    if not weight:
+        return list(argv)
+    return [weight if a in ("${MODEL_PATH}", "$MODEL_PATH") else a for a in argv]
+
+
 def _canon_argv(argv: List[str]) -> List[str]:
     """把 --kv-transfer-config 的取值规范化（解析后按固定顺序输出），其余原样。"""
     out = list(argv)
@@ -407,13 +415,14 @@ def _semantic(root: Path, out_dir: Path, plan: Dict[str, Any], items: _Items) ->
     # ---- 启动脚本 ↔ 方案实例（R22），并建立脚本与实例的对应关系 ----
     plan_argv: Dict[int, List[str]] = {}
     for inst in live:
-        plan_argv[id(inst)] = _canon_argv(inst.get("argv") or [])
+        plan_argv[id(inst)] = _canon_argv(_resolve_plan_vars(inst.get("argv") or [], plan))
     scripts: List[Tuple[Path, List[str], Dict[str, Any]]] = []
     used: set = set()
     serve_files = [p for p in _find_all(root, "0[23]_*.sh") if _SERVE_RE.match(p.name)]
     for p in sorted(serve_files):
         argv = _exec_argv(p)
-        match = next((i for i in live if id(i) not in used and plan_argv[id(i)] == _canon_argv(argv)), None)
+        resolved = _canon_argv(_resolve_plan_vars(argv, plan))
+        match = next((i for i in live if id(i) not in used and plan_argv[id(i)] == resolved), None)
         if match is None:
             items.add("R22", "BLOCK", f"{p.name}：启动脚本里的命令与 plan.json 里任何一个实例的启动命令都不相等")
             role = "decode" if p.name.startswith("03_") else "prefill"
