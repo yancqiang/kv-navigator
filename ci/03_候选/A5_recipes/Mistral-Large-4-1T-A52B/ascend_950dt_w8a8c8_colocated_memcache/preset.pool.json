@@ -1,0 +1,75 @@
+{
+  "recipe": "Mistral-Large-4-1T-A52B/ascend_950dt_w8a8c8_colocated_memcache",
+  "derived_from": "Mistral-Large-4-1T-A52B/ascend_950dt_w8a8c8_colocated",
+  "pool": "memcache",
+  "tier": "L2 (HBM->DRAM)",
+  "per_server": {
+    "dram_bytes": 343597383680,
+    "dram_gib": 320,
+    "ssd_bytes": 858993459200,
+    "ssd_gib": 800,
+    "ssd_enabled": false
+  },
+  "servers": [
+    "node0",
+    "node1"
+  ],
+  "server_count": 2,
+  "total": {
+    "dram_bytes": 687194767360,
+    "ssd_bytes": 0
+  },
+  "where": {
+    "master_or_meta": "node0"
+  },
+  "steps": {
+    "config": "01_pool-config.sh",
+    "master_or_meta": "02_pool-meta-on-node0.sh",
+    "check": "05_pool-check.sh"
+  },
+  "ports": {
+    "meta": 5000,
+    "config_store": 6000,
+    "metrics": 8008
+  },
+  "client_config": {
+    "file": "mmc-local.conf",
+    "dram_per_die": "0GB"
+  },
+  "standalone": {
+    "file": "mmc-local-standalone.conf",
+    "dram_per_die_gb": 40,
+    "dies": 8,
+    "per_server_bytes": 343597383680,
+    "storage_enabled": false
+  },
+  "connector": {
+    "P": {
+      "kv_connector": "AscendStoreConnector",
+      "kv_role": "kv_producer",
+      "kv_connector_extra_config": {
+        "backend": "memcache",
+        "lookup_rpc_port": "0",
+        "use_layerwise": false
+      }
+    },
+    "D": {
+      "kv_connector": "AscendStoreConnector",
+      "kv_role": "kv_consumer",
+      "kv_connector_extra_config": {
+        "backend": "memcache",
+        "lookup_rpc_port": "1",
+        "use_layerwise": false
+      }
+    },
+    "mixed": {
+      "kv_connector": "AscendStoreConnector",
+      "kv_role": "kv_both",
+      "kv_connector_extra_config": {
+        "backend": "memcache",
+        "lookup_rpc_port": "0",
+        "use_layerwise": false
+      }
+    }
+  }
+}
