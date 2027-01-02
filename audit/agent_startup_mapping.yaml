@@ -1,0 +1,237 @@
+# 启动/版本/环境类旧审计规则 -> 可执行检查 对照表
+#
+# 来源：kv_navigator/rules/legacy/startup.yaml 中 status=pending_review 的 82 条。
+# 实现：kv_navigator/rules/startup_audit.py 的 S 编号检查（S01 起）。
+# 口径：有证据、能从 plan / bundle 静态判定 -> s_rule；需真机/运行期/版本未知 -> skip + reason。
+#
+# 维护：新增 legacy 条目时同步本表；tests/test_startup_audit.py 校验覆盖完整性与 S 编号存在性。
+schema: agent-startup-mapping/1
+source: kv_navigator/rules/legacy/startup.yaml
+source_filter: status=pending_review
+target: kv_navigator/rules/startup_audit.py
+counts:
+  pending_review: 82
+  mapped: 47
+  skipped: 35
+
+rules:
+  # ---- kind 1 参数不存在或已被替换（版本/连接器）----
+  - legacy_id: MX34
+    s_rule: S01
+    note: 连接器名必须在该镜像版本已注册；版本未知则 skip（不猜）
+
+  # ---- kind 2 参数组合非法 ----
+  - legacy_id: S2-01
+    s_rule: S03
+  - legacy_id: S2-20
+    s_rule: S03
+  - legacy_id: S2-02
+    s_rule: S04
+  - legacy_id: S2-05
+    s_rule: S05
+  - legacy_id: S2-06
+    s_rule: S06
+  - legacy_id: S2-14
+    s_rule: S07
+  - legacy_id: S2-15
+    s_rule: S08
+  - legacy_id: S2-16
+    s_rule: S09
+  - legacy_id: S2-19
+    s_rule: S10
+  - legacy_id: S2-08
+    s_rule: S11
+    note: 实现可判定子集（KVPP 与 DCP 同开、KVPP 在 D 节点）
+  - legacy_id: MX17
+    s_rule: S11
+  - legacy_id: S2-11
+    s_rule: S12
+    note: hif8 只支持 A5（950PR/950DT）；机型未知则 skip
+  - legacy_id: S2-13
+    s_rule: S13
+    note: 用 model_facts 的 is_mla；模型事实缺值则 skip
+  - legacy_id: S2-17
+    s_rule: S14
+    note: 实现可判定子集（950/PreemptOffload/PP/PCP/DCP）
+  - legacy_id: S2-18
+    skip: true
+    reason: C8_MXFP 的算子 kernel_size 未内化，无法判定 --block-size 是否整数倍
+  - legacy_id: C03
+    skip: true
+    reason: 主精度/索引精度的“同档”档位表未内化，离线无法判定
+  - legacy_id: C22
+    skip: true
+    reason: 目标硬件 Atlas 300I Duo / 200I Pro 不在 A2/A3/A5 事实内，机型未知
+  - legacy_id: MX07
+    s_rule: S17
+    note: 收窄到 D 侧 store（AscendStoreConnector）layerwise 与 FULL_DECODE_ONLY 的冲突，避免误伤 P2P layerwise
+  - legacy_id: MX08
+    s_rule: S18
+  - legacy_id: MX12
+    s_rule: S15
+  - legacy_id: MX13
+    s_rule: S16
+  - legacy_id: MX14
+    skip: true
+    reason: SFA consumer 场景识别未内化
+  - legacy_id: MX15
+    skip: true
+    reason: SFA KV offload 与 DSpark 远端 prompt 协议适配属运行期
+  - legacy_id: MX16
+    skip: true
+    reason: SFA 需 LIM + Copy-SFA，离线无证据
+  - legacy_id: MX18
+    s_rule: S19
+  - legacy_id: MX19
+    s_rule: S20
+  - legacy_id: MX20
+    skip: true
+    reason: layerwise DCP 的滑窗/循环状态缓存组需模型层结构，离线无证据
+  - legacy_id: MX30
+    skip: true
+    reason: MMC protocol 键重复按 HiSparse reject_duplicates 校验、普通路径取首个，离线无法区分
+  - legacy_id: RQ19
+    skip: true
+    reason: HiSparse 与池共置的开关未内化
+  - legacy_id: RQ20
+    skip: true
+    reason: shared pool 开关未内化
+  - legacy_id: RQ22
+    skip: true
+    reason: SFA KV offload 场景识别未内化
+  - legacy_id: RQ23
+    skip: true
+    reason: put_step 需 num_kv_heads/MLA，模型事实表缺值
+  - legacy_id: RQ24
+    s_rule: S31
+
+  # ---- kind 3 内部不一致 ----
+  - legacy_id: S3-01
+    s_rule: S41
+    note: 仅内部 LB；外部 LB/多端口/headless 不套用
+  - legacy_id: S3-02
+    s_rule: S21
+  - legacy_id: S3-03
+    s_rule: S22
+  - legacy_id: S3-06
+    s_rule: S29
+  - legacy_id: PD03
+    s_rule: S29
+  - legacy_id: S3-07
+    s_rule: S23
+  - legacy_id: PD02
+    s_rule: S23
+  - legacy_id: S3-08
+    s_rule: S24
+  - legacy_id: S3-09
+    s_rule: S25
+  - legacy_id: S3-10
+    s_rule: S26
+  - legacy_id: S3-11
+    s_rule: S27
+  - legacy_id: S3-12
+    s_rule: S28
+    note: 仅单机引擎；多机单引擎按节点均分，规则口径未覆盖 -> skip
+  - legacy_id: S3-15
+    s_rule: S30
+    note: “能起但行为不对”，输出 RISK
+  - legacy_id: PD01
+    s_rule: S42
+  - legacy_id: PD05
+    skip: true
+    reason: 需 P/D 两侧独立 config 的 max.dram.size，当前共享一份配置
+  - legacy_id: PD11
+    skip: true
+    reason: block_size/num_blocks/cp_kv_cache_interleave_size 不在 plan/argv
+  - legacy_id: PD13
+    skip: true
+    reason: Layerwise HiSparse Push 属运行期连接器行为
+
+  # ---- kind 4 环境前提不满足 ----
+  - legacy_id: S4-01
+    s_rule: S37
+  - legacy_id: S4-02
+    s_rule: S38
+    note: 现有生成物沿用 10000ms + MC_TRANSFER_TIMEOUT，规则阈值 600000 降为 RISK
+  - legacy_id: S4-03
+    s_rule: S43
+    note: 可离线子集——同机监听 --port 唯一；HCCL 段由生成器按 rank 偏移管理
+  - legacy_id: S4-04
+    skip: true
+    reason: HBM 是否已释放需真机 npu-smi，离线不可判定
+  - legacy_id: S4-05
+    skip: true
+    reason: MemCache 库与 5000/6000 端口属运行期网络依赖
+  - legacy_id: MX32
+    skip: true
+    reason: host-memory client 类型未内化
+  - legacy_id: MX33
+    skip: true
+    reason: 容量 TB 单位在 config，离线判定易误报
+  - legacy_id: RQ01
+    s_rule: S39
+  - legacy_id: RQ02
+    s_rule: S40
+  - legacy_id: RQ03
+    skip: true
+    reason: nopool 也起 master 属部署时序
+  - legacy_id: RQ04
+    s_rule: S44
+    note: bundle 级；解析 00_vars.sh 后比对 MC_STORE_CLUSTER_ID 与 master --cluster_id
+  - legacy_id: RQ05
+    skip: true
+    reason: fabric_memory 合并 JSON 的 env 字符串语义
+  - legacy_id: RQ06
+    skip: true
+    reason: FabricMem 与 hccn.conf 挂载属运行期/容器
+  - legacy_id: RQ07
+    skip: true
+    reason: 段大小/设备数 1GiB 整数倍在 config
+  - legacy_id: RQ08
+    skip: true
+    reason: SSD offload 路径已由生成后脚本审计 R44 覆盖
+  - legacy_id: RQ10
+    skip: true
+    reason: 容量显式设置属建议值，离线判定易误报
+  - legacy_id: RQ13
+    skip: true
+    reason: holder 先于同设备 vLLM 属部署时序
+  - legacy_id: RQ15
+    skip: true
+    reason: 同 RoCE fabric 属网络拓扑运行期
+  - legacy_id: RQ25
+    skip: true
+    reason: MemCache 依赖库版本未知
+  - legacy_id: RQ26
+    skip: true
+    reason: Mooncake 依赖版本未知
+  - legacy_id: RQ28
+    skip: true
+    reason: RDMA MR 2MB 大页属运行期
+  - legacy_id: RQ29
+    skip: true
+    reason: A2 DRAM 池化大页属运行期
+  - legacy_id: RQ31
+    skip: true
+    reason: hcom_url 为运行期占位符 @NODE_IP@，跨节点可达性需真机
+  - legacy_id: RQ32
+    skip: true
+    reason: mediaType/dram.size 属运行期 MetaService 行为
+  - legacy_id: RQ33
+    skip: true
+    reason: 60000-60199 端口保留属运行期
+
+  # ---- kind 5 配置文件格式错误 ----
+  - legacy_id: S5-01
+    s_rule: S32
+  - legacy_id: S5-02
+    s_rule: S33
+  - legacy_id: S5-03
+    s_rule: S34
+  - legacy_id: S5-04
+    s_rule: S35
+  - legacy_id: S5-05
+    s_rule: S36
+  - legacy_id: S5-06
+    skip: true
+    reason: --additional-config 布尔字段清单未内化，无法确定校验范围

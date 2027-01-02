@@ -1,0 +1,155 @@
+# 拓扑/模型/量化类旧审计规则迁移映射（audit/agent_topo_mapping.yaml）
+# 候选来源：mutex.yaml 中 status=pending_review 且 category!=pool 的 67 条。
+# 实现：19 条 → T01..T19；跳过：48 条（附原因）。
+# 官方 recipe 原样（metadata.topology_modified 为空且无用户调优）时，BLOCK 降为 RISK，只提示不拦截。
+schema: kv-topo-audit-mapping/1
+source: kv_navigator/rules/legacy/mutex.yaml
+filter: {status: pending_review, category_not: pool}
+candidates: 67
+implemented: 19
+skipped: 48
+rules:
+  T01:
+    title: 两侧 prefill/decode 拓扑声明完整且逐项相等
+    level: BLOCK
+    legacy: [PD03]
+  T02:
+    title: 同一引擎 block_size / cp 交错粒度一致
+    level: BLOCK
+    legacy: [PD11]
+  T03:
+    title: 按层传输时 PCP、DCP 至多一个大于 1
+    level: BLOCK
+    legacy: [MX19]
+  T04:
+    title: HiSparse 拒绝 DCP>1；HiSparse Pull 要求 D PCP=1
+    level: BLOCK
+    legacy: [MX12]
+  T05:
+    title: layerwise DCP 不支持 prefix_match_unit
+    level: BLOCK
+    legacy: [MX18]
+  T06:
+    title: PP 层分片数量等于 pp_size 且覆盖模型全部层
+    level: BLOCK
+    legacy: [RQ24]
+  T07:
+    title: put_step = tp//num_kv_heads（MLA 取 tp）不小于 DCP
+    level: BLOCK
+    legacy: [RQ23]
+  T08:
+    title: 专家数可被 EP（=TP）整除
+    level: BLOCK
+    legacy: [C24]
+  T09:
+    title: 主精度与索引精度同档
+    level: RISK
+    legacy: [C03]
+  T10:
+    title: 开启 --use-replayssm 必须同时开启投机
+    level: RISK
+    legacy: [C41]
+  T11:
+    title: 交错粒度是块大小的 1 倍或 2 倍
+    level: RISK
+    legacy: [C07]
+  T12:
+    title: D 侧 save_decode_cache 不支持 layerwise 传输
+    level: BLOCK
+    legacy: [MX08]
+  T13:
+    title: 连接器名必须是该引擎版本已注册的
+    level: BLOCK
+    legacy: [MX34]
+  T14:
+    title: 连接器设置时 kv_role 必须合法
+    level: RISK
+    legacy: [C15]
+  T15:
+    title: P 侧 kv_producer、D 侧 kv_consumer
+    level: RISK
+    legacy: [C45]
+  T16:
+    title: 同一引擎 engine_id 一致，P 组与 D 组取不同值
+    level: BLOCK
+    legacy: [PD02]
+  T17:
+    title: 查不到实现的键名不得出现
+    level: RISK
+    legacy: [C18]
+  T18:
+    title: 跨节点 master 地址不得为 127.0.0.1
+    level: BLOCK
+    legacy: [RQ31]
+  T19:
+    title: Layerwise HiSparse Push 要求两端 TP 相等、PP=PCP=DCP=1
+    level: BLOCK
+    legacy: [PD13]
+mapping:
+  C03: {rule: T09}
+  C05: {skip: true, reason: "需要逐请求占用 occ 与可用容量 S，plan 不含该实时量"}
+  C07: {rule: T11}
+  C11: {skip: true, reason: "需要显存余量模型（随 --gpu-memory-utilization 变化），plan 不计算"}
+  C14: {skip: true, reason: "任务是否允许精度回归属语义判断，非配置可判"}
+  C15: {rule: T14}
+  C18: {rule: T17}
+  C20: {skip: true, reason: "官方 recipe 普遍直接填模型理论上限（DeepSeek-V4.1=1048576），硬检查与语料冲突"}
+  C21: {skip: true, reason: "权重精度一致性已由 planner 的 WEIGHT-QUANT 门禁覆盖，避免重复"}
+  C22: {skip: true, reason: "Atlas 300I Duo / 200I Pro 不在 A2/A3/A5 平台模型内，无硬件证据"}
+  C24: {rule: T08}
+  C25: {skip: true, reason: "官方 D 侧批预算常为 240/432 等非 2 的幂，硬检查会误报；planner 已按 N01 降级提示"}
+  C26: {skip: true, reason: "model_facts 的 min_block_size 为 null，无“模型要求块大小下限”"}
+  C28: {skip: true, reason: "plan 只有单一 master_addr，无逐节点 tenant_id / master 副本"}
+  C31: {skip: true, reason: "水位参数不在 plan 渲染结果（池策略/脚本层）"}
+  C36: {skip: true, reason: "“生产环境可丢热数据”属语义判断，非配置可判"}
+  C37: {skip: true, reason: "需要按新 occ 重算并发的容量模型"}
+  C38: {skip: true, reason: "需要 occ×(1+n) 的容量模型"}
+  C39: {skip: true, reason: "三级缓存本地缓冲属于池/脚本配置"}
+  C40: {skip: true, reason: "需要容量需求与 HBM 余量模型"}
+  C41: {rule: T10}
+  C42: {skip: true, reason: "model_facts 无 Engram 事实与嵌入表体积"}
+  C44: {skip: true, reason: "驱逐水位联动属于池底座脚本"}
+  C45: {rule: T15}
+  MX03: {skip: true, reason: "FabricMem 与 MC_STORE_USE_HUGEPAGE 为池/环境变量"}
+  MX04: {skip: true, reason: "“=0 vs unset”是环境变量语义，plan 不保留 unset 信息"}
+  MX08: {rule: T12}
+  MX12: {rule: T04}
+  MX14: {skip: true, reason: "SFA KV offload 属池配置，plan 无 SFA 事实"}
+  MX15: {skip: true, reason: "SFA 与 DSpark 协议适配无配置事实"}
+  MX16: {skip: true, reason: "SFA 需要 LIM + Copy-SFA，无配置事实"}
+  MX18: {rule: T05}
+  MX19: {rule: T03}
+  MX20: {skip: true, reason: "需要滑窗/循环状态缓存组的模型事实，model_facts 未提供"}
+  MX27: {skip: true, reason: "enable_dbo 被平台忽略，属语义提示，非可判"}
+  MX29: {skip: true, reason: "旧连接器名未在语料/注册表出现，无具体对象可核"}
+  MX31: {skip: true, reason: "device_sdma/urma 协议选择在池/环境配置层"}
+  MX33: {skip: true, reason: "容量单位 TB 属于池配置"}
+  MX34: {rule: T13}
+  MX40: {skip: true, reason: "仅 v0.30.0 读取的键，plan 无该键使用事实"}
+  MX42: {skip: true, reason: "移除的 env 仅语料 3 处，版本矩阵已标 absent，planner param_liveness 已覆盖"}
+  MX44: {skip: true, reason: "D 侧关闭 prefix caching 属性能语义，非硬约束"}
+  PD01: {skip: true, reason: "语料 lookup_rpc_port 统一为 0（自动分配），无逐 rank 值可核"}
+  PD02: {rule: T16}
+  PD03: {rule: T01}
+  PD05: {skip: true, reason: "plan 无 P/D 两份 max.dram.size 副本"}
+  PD06: {skip: true, reason: "需要 P/D 两份 conf 文本对比"}
+  PD10: {skip: true, reason: "官方配置存在 P TP < D TP（GLM5.3 A2），规则口径待确认"}
+  PD11: {rule: T02}
+  PD13: {rule: T19}
+  RQ05: {skip: true, reason: "FabricMem JSON 合并属于脚本 export 形态"}
+  RQ06: {skip: true, reason: "FabricMem 开关 / hccn.conf 挂载属于环境"}
+  RQ07: {skip: true, reason: "段大小 1GiB 对齐属于池配置"}
+  RQ11: {skip: true, reason: "local_buffer_size 1GB/卡属于池配置"}
+  RQ15: {skip: true, reason: "跨节点 RoCE fabric 属于环境"}
+  RQ22: {skip: true, reason: "SFA 只支持 MooncakeConnectorV2，plan 无 SFA 事实"}
+  RQ23: {rule: T07}
+  RQ24: {rule: T06}
+  RQ25: {skip: true, reason: "依赖库版本下限，plan 无库版本"}
+  RQ26: {skip: true, reason: "依赖库版本下限，plan 无库版本"}
+  RQ27: {skip: true, reason: "protocol 必填/按硬件选，属于池/环境配置"}
+  RQ28: {skip: true, reason: "RDMA MR 2MB 大页属于环境"}
+  RQ31: {rule: T18}
+  RQ32: {skip: true, reason: "空 mediaType 属于池配置"}
+  RQ33: {skip: true, reason: "端口段保留属于环境"}
+  RQ35: {skip: true, reason: "明确“只作 WARN 不得 BLOCK”，且需 HCCS 补丁事实"}
+  RQ37: {skip: true, reason: "连接器顺序属于池配置语义"}

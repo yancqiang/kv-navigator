@@ -1,0 +1,61 @@
+# 池类 legacy 审计规则迁移映射（legacy mutex.yaml -> 可执行 R 编号 / skip）
+# 由 kv_navigator/render/pool_audit.py 的 RULE_MAP + SKIPPED 生成，pytest 交叉校验防漂移。
+schema: kv-pool-audit-mapping/1
+source: kv_navigator/rules/legacy/mutex.yaml
+selector:
+  status: pending_review
+  relation_or_name_contains:
+    - 池
+    - master
+    - holder
+    - etcd
+    - ssd
+    - lease
+    - lookup
+    - store
+    - memcache
+    - mooncake
+  matched_count: 40
+numbering: "R60 起（避免与 render/script_audit.py 的 R19-R45 冲突）"
+auditor: kv_navigator/render/pool_audit.py::audit
+entries:
+- {id: C17, status: implemented, rule: R60, level: RISK, summary: "use_layerwise / layerwise_prefetch_layers 不得写在 --additional-config"}
+- {id: C28, status: implemented, rule: R61, level: RISK, summary: "master_server_address 跨文件一致；tenant_id 多处须逐字一致"}
+- {id: C31, status: implemented, rule: R62, level: RISK, summary: "Mooncake 水位比例 eviction_high_watermark_ratio ∈ (0,1)"}
+- {id: C39, status: implemented, rule: R63, level: RISK, summary: "enable_ssd_offload=true 时必须显式设 MOONCAKE_OFFLOAD_LOCAL_BUFFER_SIZE_BYTES"}
+- {id: C43, status: implemented, rule: R64, level: RISK, summary: "AscendStoreConnector 的 backend 只能有一种；memcache/mooncake 配置不得并存"}
+- {id: MX03, status: implemented, rule: R65, level: RISK, summary: "FabricMem 开启时 MC_STORE_USE_HUGEPAGE 无效（设了也白设）"}
+- {id: MX45, status: implemented, rule: R66, level: RISK, summary: "storage.enabled 与 SSD/ubsio 变量必须一致；纯 DRAM 池应 storage.enabled=false"}
+- {id: PD01, status: implemented, rule: R78, level: BLOCK, summary: "同机 P/D 的 lookup_rpc_port 必须不同（IPC 路径按端口+dp_rank 生成）"}
+- {id: PD05, status: implemented, rule: R79, level: BLOCK, summary: "MemCache 各配置的 max.dram.size 必须一致"}
+- {id: RQ01, status: implemented, rule: R67, level: BLOCK, summary: "backend=mooncake 时必须设置 MOONCAKE_CONFIG_PATH 且文件存在"}
+- {id: RQ04, status: implemented, rule: R68, level: BLOCK, summary: "MC_STORE_CLUSTER_ID 必须等于 master --cluster_id"}
+- {id: RQ06, status: implemented, rule: R69, level: BLOCK, summary: "A3：P/D 与 store client 都开 FabricMem，容器挂载 hccn.conf"}
+- {id: RQ11, status: implemented, rule: R70, level: RISK, summary: "ascend 协议下 local_buffer_size 不得按 DRAM 总量设置"}
+- {id: RQ13, status: implemented, rule: R71, level: BLOCK, summary: "standalone：vLLM 不贡献容量(global_segment_size=0)，holder 先于 vLLM 启动"}
+- {id: RQ16, status: implemented, rule: R72, level: RISK, summary: "D 读池必须显式开启；默认 D 不读池(enable_lookup=false)"}
+- {id: RQ17, status: implemented, rule: R73, level: RISK, summary: "只有 D 也 lookup 时 save_decode_cache 才有意义"}
+- {id: RQ30, status: implemented, rule: R74, level: RISK, summary: "meta_service_url 与 config_store_url 全集群同址，D 也指向 P"}
+- {id: RQ32, status: implemented, rule: R75, level: BLOCK, summary: "standalone provider 的 dram.size 必须 > 0（否则空 mediaType 被旧 MetaService 拒 -3004）"}
+- {id: RQ35, status: implemented, rule: R76, level: RISK, summary: "MemCache 每节点 dram.size > 680GiB 时提示 A3 未打补丁的 HCCS 交织限制（仅 WARN）"}
+- {id: RQ37, status: implemented, rule: R77, level: RISK, summary: "MultiConnector 中直传 child 必须排在池连接器之前"}
+- {id: C11, status: skip, reason: "需要模型权重大小与卡总显存/显存余量，bundle 无法可靠计算（依赖模型架构），不实现"}
+- {id: C13, status: skip, reason: "tiered_pooling_mode 键在本仓库配置/模板中不存在，无法定位"}
+- {id: C35, status: skip, reason: "ssd_offload_path / MOONCAKE_OFFLOAD_FILE_STORAGE_PATH 不在生成物（纯 DRAM 池），且无法从 bundle 判定物理盘归属"}
+- {id: MX13, status: skip, reason: "HiSparse 开关不在 bundle 中，无法识别该场景"}
+- {id: MX29, status: skip, reason: "未指明具体被弃用的连接器名，无法定位检查对象"}
+- {id: MX34, status: skip, reason: "连接器版本注册已由 render/script_audit.py 的 R33（连接器注册表）覆盖，避免重复"}
+- {id: MX44, status: skip, reason: "与 23 号池化 SOP『官方 recipe 参数不动』冲突；MemCache 典配 D 关 prefix caching 非普适口径"}
+- {id: PD08, status: skip, reason: "『三项』具体内容未定义，无法实现"}
+- {id: PD09, status: skip, reason: "与 RQ16（R72，D 默认不读池）重复，避免重复计数"}
+- {id: RQ03, status: skip, reason: "MemCache 池 + MooncakeConnectorV2(P2P) 生成物未起 mooncake_master（既有设计），与规则冲突、证据不足，避免误拦"}
+- {id: RQ08, status: skip, reason: "SSD 关闭，ssd_offload_path 不在生成物；已装 Mooncake 是否支持 setup() 的 SSD offload 无法从 bundle 判定"}
+- {id: RQ09, status: skip, reason: "SSD 关闭，MOONCAKE_OFFLOAD_BUCKET_MAX_TOTAL_SIZE 等键不在生成物"}
+- {id: RQ14, status: skip, reason: "embedded 模式（vLLM 贡献容量）本仓库默认不生成；standalone 下不适用"}
+- {id: RQ15, status: skip, reason: "A2 专用（store client 单独卡避开 vLLM）；A3 standalone holder 设计为与 vLLM 共卡；跨节点 RoCE 无法从 bundle 判定"}
+- {id: RQ19, status: skip, reason: "HiSparse 场景无法从 bundle 识别"}
+- {id: RQ20, status: skip, reason: "shared pool 标记不在 bundle 中"}
+- {id: RQ22, status: skip, reason: "SFA 标记不在 bundle 中"}
+- {id: RQ25, status: skip, reason: "无权威 MemCache 依赖库版本下限数值，bundle 也不记录库版本"}
+- {id: RQ26, status: skip, reason: "无权威 Mooncake 依赖版本下限数值，bundle 也不记录库版本"}
+- {id: RQ29, status: skip, reason: "A2 专用；bundle 无大页配置项，无法判定"}
