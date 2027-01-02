@@ -1,0 +1,47 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \
+  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \
+  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /etc/hccn.conf:/etc/hccn.conf:ro \
+  -v /usr/local/Ascend/firmware:/usr/local/Ascend/firmware:ro \
+  -v /usr/local/sbin:/usr/local/sbin:ro \
+  --net=host --shm-size=100g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e HCCL_BUFFSIZE=1024 \
+  -e HCCL_IF_IP=$LOCAL_IP \
+  -e HCCL_IF_BASE_PORT=61000 \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.35.0rc1-a3-openeuler \
+  vllm serve Eco-Tech/MiniMax-M3.1-Flash-w4a8c8 \
+  --disable-hybrid-kv-cache-manager \
+  --tensor-parallel-size 4 \
+  --data-parallel-size-local 4 \
+  --trust-remote-code \
+  --quantization ascend \
+  --host 0.0.0.0 \
+  --served-model-name minimax-m3.1-flash \
+  --data-parallel-size 4 \
+  --port 11223 \
+  --max-model-len 133000 \
+  --enable-expert-parallel \
+  --max-num-seqs 32 \
+  --gpu-memory-utilization 0.92 \
+  --limit-mm-per-prompt '{"image":1,"video":0}' \
+  --enable-chunked-prefill \
+  --enable-prefix-caching \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --additional-config '{"enable_cpu_binding":true,"enable_flashcomm1":true,"multistream_overlap_shared_expert":true,"enable_shared_expert_dp":true,"weight_nz_mode":1}' \
+  --speculative-config '{"method":"dspark","num_speculative_tokens":7,"enforce_eager":false,"kv_cache_dtype":"bfloat16"}' \
+  --safetensors-load-strategy prefetch \
+  --tool-call-parser minimax_m3 \
+  --enable-auto-tool-choice \
+  --reasoning-parser minimax_m3
