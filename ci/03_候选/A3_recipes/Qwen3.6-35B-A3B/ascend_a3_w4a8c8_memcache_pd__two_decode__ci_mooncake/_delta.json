@@ -1,0 +1,29 @@
+{
+  "derived_from": "Qwen3.6-35B-A3B/ascend_a3_w4a8c8_memcache_pd__two_decode",
+  "pool": "mooncake",
+  "generator": "tools/gen_a3_recipes.py",
+  "launch_form": [
+    "00_env.sh",
+    "-d",
+    "--name",
+    "--label",
+    "-v /mnt/share_space",
+    "--log-opt",
+    "--ulimit memlock=-1",
+    "HCCL env",
+    "VLLM_USE_MODELSCOPE=False",
+    "MODEL_PATH"
+  ],
+  "removed_env": [
+    {
+      "name": "VLLM_KV_CACHE_LAYOUT",
+      "value": "HND",
+      "reason": "v0.34 rejects HND"
+    },
+    {
+      "name": "VLLM_KV_CACHE_LAYOUT",
+      "value": "HND",
+      "reason": "v0.34 rejects HND"
+    }
+  ]
+}
