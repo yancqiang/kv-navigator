@@ -1,0 +1,44 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \
+  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \
+  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --net=host --shm-size=100g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e HCCL_BUFFSIZE=256 \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a3 \
+  vllm serve Eco-Tech/MiniMax-M3-w8a8-0626 \
+  --block-size 128 \
+  --enable-expert-parallel \
+  --quantization ascend \
+  --api-server-count 1 \
+  --max-num-batched-tokens 32768 \
+  --long-prefill-token-threshold 4096 \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --max-model-len 133000 \
+  --max-num-seqs 32 \
+  --gpu-memory-utilization 0.92 \
+  --limit-mm-per-prompt '{"image":1,"video":0}' \
+  --enable-chunked-prefill \
+  --enable-prefix-caching \
+  --additional-config '{"enable_cpu_binding":true,"enable_flashcomm1":true,"ascend_compilation_config":{"fuse_norm_quant":false},"multistream_overlap_shared_expert":true,"enable_shared_expert_dp":true,"weight_nz_mode":2}' \
+  --disable-hybrid-kv-cache-manager \
+  --tensor-parallel-size 4 \
+  --data-parallel-size 4 \
+  --data-parallel-size-local 4 \
+  --trust-remote-code \
+  --distributed-executor-backend mp \
+  --host 0.0.0.0 \
+  --port 11223 \
+  --served-model-name minimax-m3 \
+  --speculative-config '{"model":"nv-community/MiniMax-M3-DSpark","method":"dspark","num_speculative_tokens":7,"enforce_eager":true}' \
+  --reasoning-parser minimax_m3
