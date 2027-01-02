@@ -513,6 +513,39 @@ def _q_int(qs: dict, key: str, default=None):
         return default
 
 
+def _template_summary() -> dict:
+    from .. import template_registry as tr
+    reg = tr.registry()
+    if not reg:
+        return {"ok": False, "error": "模板注册表缺失；先跑 tools/build_template_registry.py"}
+    return {"ok": True, "counts": reg.get("counts"), "files": reg.get("files"),
+            "built_from": reg.get("built_from")}
+
+
+def _template_serve(qs: dict) -> dict:
+    from .. import template_registry as tr
+    def one(key):
+        return str((qs.get(key) or [""])[0] or "").strip()[:120]
+    gen, model = one("gen").upper(), one("model")
+    shape, side = one("shape"), one("side").upper()
+    t = tr.serve_template(gen, model, shape, side) if (gen and model and shape and side) else None
+    b = tr.borrow_template(gen, model, shape, side) if (gen and model and shape and side) else None
+    return {"ok": bool(t or b), "template": t, "borrow": b}
+
+
+def _plan_explain(plan: dict) -> dict:
+    meta = plan.get("metadata") or {}
+    origins = meta.get("origins") or {}
+    by_prefix = {}
+    for v in origins.values():
+        p = str(v).split(":", 1)[0]
+        by_prefix[p] = by_prefix.get(p, 0) + 1
+    return {"template": meta.get("template"), "repair_log": meta.get("repair_log") or [],
+            "origins": {"total": len(origins), "by_prefix": by_prefix},
+            "gates": [{"id": g.get("id"), "level": g.get("level"), "msg": g.get("msg")}
+                      for g in plan.get("gates") or [] if g.get("level") in ("RISK", "BLOCK")]}
+
+
 def _recipe_candidates(qs: dict) -> dict:
     def one(key):
         return str((qs.get(key) or [""])[0] or "").strip()[:120]
@@ -629,6 +662,15 @@ def make_handler(state: _State):
                     return self._send(200, _json_bytes(self._meta()))
                 if u.path == "/api/recipes/candidates":
                     return self._send(200, _json_bytes(_recipe_candidates(qs)))
+                if u.path == "/api/templates/summary":
+                    return self._send(200, _json_bytes(_template_summary()))
+                if u.path == "/api/templates/serve":
+                    return self._send(200, _json_bytes(_template_serve(qs)))
+                if u.path == "/api/plan/explain":
+                    with state.lock:
+                        plan = state.plan
+                    return self._send(200 if plan else 404,
+                                      _json_bytes(_plan_explain(plan) if plan else {"error": "尚未生成方案"}))
                 if u.path == "/api/recipes/detail":
                     rid = str((qs.get("recipe_id") or [""])[0] or "")[:200]
                     return self._send(200, _json_bytes(catalog.detail(rid)))
