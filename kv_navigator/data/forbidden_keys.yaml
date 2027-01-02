@@ -1,0 +1,31 @@
+# 版本禁用的 JSON 键（连接器 extra config / additional-config 内层）
+# 来源：互斥与依赖规则 MX09/MX10/MX37/MX38/MX39 + 启动关键规则同名条目
+# 用途：生成后审计 R34（MX09/MX10/MX37–MX39）
+schema: kv-forbidden-keys/1
+replace:
+  consumer_is_to_put: save_decode_cache
+  consumer_is_to_load: enable_lookup
+versions:
+  v0.23.0:
+    - enable_lookup
+    - pull_transfer_mode
+    - transfer_max_workers
+    - host_pool_gib
+    - transfer_backend
+    - memfabric_transfer_protocol
+    - kv_load_failure_policy
+    - layerwise_independent_layers
+    - layerwise_num_shared_buffers
+  v0.30.0:
+    - enable_lookup
+    - pull_transfer_mode
+    - transfer_max_workers
+    - host_pool_gib
+  v0.32.0rc1:
+    - enable_lookup
+    - pull_transfer_mode
+    - transfer_max_workers
+    - host_pool_gib
+  v0.34.0rc1:
+    - consumer_is_to_put
+    - consumer_is_to_load
