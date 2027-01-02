@@ -16,9 +16,7 @@ fi
 docker run -d --name "$NAME" --label owner="${OWNER}" --label case="${CASE_ID}" --label role=h0 --log-opt max-size=100m --log-opt max-file=1 --ulimit memlock=-1 --net=host --ipc=host --privileged \
   --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
   --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
-  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \
-  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \
-  --device /dev/davinci_manager --device /dev/hisi_hdc \
+  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \
   -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
   -v /etc/ascend_install.info:/etc/ascend_install.info \
   -v /usr/local/dcmi:/usr/local/dcmi \
@@ -27,7 +25,7 @@ docker run -d --name "$NAME" --label owner="${OWNER}" --label case="${CASE_ID}" 
   -v "$POOL_CFG_DIR":"$POOL_CFG_DIR" \
   -e POOL_CFG_DIR="$POOL_CFG_DIR" \
   -e MMC_LOCAL_CONFIG_PATH="$POOL_CFG_DIR/mmc-local-standalone.conf" \
-  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
   --entrypoint bash "$IMAGE" \
   -lc 'python3 -u "$POOL_CFG_DIR/memcache_standalone.py"'
 

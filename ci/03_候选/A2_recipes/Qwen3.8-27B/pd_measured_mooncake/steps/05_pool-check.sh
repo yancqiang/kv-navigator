@@ -18,7 +18,7 @@ for i in $(seq 1 180); do
   echo "  capacity=${CAP:-?} / ${CAP_EXPECT}   file_capacity=${FCAP:-?} / ${FILE_CAP_EXPECT}   keys=${KEYS:-?}"
   if [ "${CAP:-}" = "$CAP_EXPECT" ]; then
     echo "POOL_READY"
-    echo "  DRAM = $CAP B ($HOSTS 台 x 640 GiB)"
+    echo "  DRAM = $CAP B ($HOSTS 台 x 320 GiB)"
     echo "  SSD  = ${FCAP:-?} B (期望 $FILE_CAP_EXPECT = $HOSTS 台 x 800 GiB)"
     exit 0
   fi

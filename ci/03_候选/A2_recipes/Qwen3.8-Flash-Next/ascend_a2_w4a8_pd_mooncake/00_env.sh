@@ -22,3 +22,5 @@ export HOST_P0="${HOST_P0:-${NODE_IPS[0]}}"
 export HOST_D="${HOST_D:-${NODE_IPS[1]:-${NODE_IPS[0]}}}"
 export HOST_D0="${HOST_D0:-${HOST_D}}"
 export LOCAL_SERVICE_IP="${LOCAL_SERVICE_IP:-${NODE_IP}}"
+
+# TODO 生成器未给默认值（部署前必须 export）：${DECODE_DP_RPC_PORT}

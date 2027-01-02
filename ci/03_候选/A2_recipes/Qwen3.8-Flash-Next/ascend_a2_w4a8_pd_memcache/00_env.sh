@@ -28,3 +28,5 @@ export LOCAL_SERVICE_IP="${LOCAL_SERVICE_IP:-${NODE_IP}}"
 : "${MEMCACHE_PACKAGE_DIR:=${MEMCACHE_INSTALL_PATH}/memcache_hybrid}"
 : "${MEMFABRIC_LIB_DIR:=${MEMCACHE_INSTALL_PATH}/memfabric_hybrid/lib}"
 export LD_LIBRARY_PATH="${MEMCACHE_PACKAGE_DIR}/lib:/usr/local/python3.12.13/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+# TODO 生成器未给默认值（部署前必须 export）：${DECODE_DP_RPC_PORT}

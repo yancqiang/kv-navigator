@@ -33,8 +33,6 @@ docker run -d --name "${OWNER}-${CASE_ID}-single" --label owner="${OWNER}" --lab
   -e MOONCAKE_OFFLOAD_LOCAL_BUFFER_SIZE_BYTES="17179869184" \
   -e MOONCAKE_OFFLOAD_CLIENT_BUFFER_GC_TTL_MS="2000" \
   -e PYTHONHASHSEED="0" \
-  -e ASCEND_ENABLE_USE_FABRIC_MEM="1" \
-  -e ASCEND_GLOBAL_RESOURCE_CONFIG="{\"comm_resource_config.protocol_desc\":[\"hccs:device\"]}" \
   -e VLLM_USE_MODELSCOPE="False" \
   quay.io/ascend/vllm-ascend:qwen4-35b-a3b \
   vllm serve "${MODEL_PATH}" \

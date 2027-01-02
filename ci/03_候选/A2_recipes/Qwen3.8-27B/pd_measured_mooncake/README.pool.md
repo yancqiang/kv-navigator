@@ -90,7 +90,7 @@ python tools/check_recipe_delta.py --base "../recipes/Qwen3.8-27B/pd_measured" -
 | 文件 | 说明 |
 |---|---|
 | `P0.sh、D0.sh` | 基线引擎脚本（仅注入池 env + 池 connector） |
-| `router.sh`（如有） | 基线 router，未改动 |
+| `router.sh`（如有） | 基线 router + 首行 `source 00_env.sh`（节点 IP 接线，命令本体未改） |
 | `steps/01_pool-config.sh` | 生成池配置 |
 | `steps/*_pool-*.sh` | 起池 / 查池 |
 | `pool/` | 池配置模板（client_P/D/S.json.template） |
