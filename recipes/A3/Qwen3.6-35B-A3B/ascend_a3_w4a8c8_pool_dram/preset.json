@@ -1,0 +1,780 @@
+{
+ "preset": "ascend_a3_w4a8c8_pool",
+ "label": "1 node PD Memcache 256K",
+ "hardware": "ascend_910c",
+ "strategy": "pd_cluster",
+ "variant": "ascend_w4a8c8_a3",
+ "default": false,
+ "source": {
+  "label": "Qwen3.6-35B-A3B, section 5.3",
+  "href": "https://docs.vllm.ai/projects/ascend/zh-cn/v0.34.0rc/tutorials/models/Qwen3.6-35B-A3B.html#53-pooled-prefill-decode-disaggregation"
+ },
+ "points": {
+  "default": {
+   "hardware": "ascend_910c",
+   "docker_vllm_version": "0.34.0",
+   "strategy": "pd_cluster",
+   "variant": "ascend_w4a8c8_a3",
+   "hub": "modelscope",
+   "checkpoint_url": "https://modelscope.cn/models/Eco-Tech/Qwen3.6-35B-A3B-w4a8c8",
+   "node_count": 1,
+   "deploy_type": "pd_cluster",
+   "preset": "ascend_a3_w4a8c8_pool",
+   "env": {},
+   "docker_image": "quay.io/ascend/vllm-ascend:v0.34.0rc1-a3",
+   "clients": {
+    "endpoint": "/v1/chat/completions",
+    "model_id": "qwen3.6-35b",
+    "host": "$HOST_PD0",
+    "port": "9000",
+    "verify_command": "curl --fail-with-body -sS -X POST http://\"${HOST_PD0}\":9000/v1/chat/completions \\\n  -H 'Content-Type: application/json' \\\n  --data-raw '{\n  \"model\": \"qwen3.6-35b\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Hello\"\n    }\n  ],\n  \"max_tokens\": 16\n}'",
+    "benchmark_command": "vllm bench serve \\\n  --model Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --host \"${HOST_PD0}\" \\\n  --port 9000 \\\n  --backend openai-chat \\\n  --dataset-name random \\\n  --endpoint /v1/chat/completions \\\n  --served-model-name qwen3.6-35b"
+   },
+   "pd_router": "ascend",
+   "pd_connector": "mooncake_ascend",
+   "kv_offload": "ascend_store_memcache",
+   "pd_launch": {
+    "hosts": [
+     "pd0"
+    ],
+    "setup_url": "https://docs.vllm.ai/projects/ascend/zh-cn/v0.34.0rc/tutorials/models/Qwen3.6-35B-A3B.html#53-pooled-prefill-decode-disaggregation",
+    "proxy": {
+     "host": "pd0",
+     "bind": "$HOST_PD0"
+    },
+    "memcache_storage": "dram",
+    "memcache_client_only": true,
+    "unset_env": [
+     "http_proxy",
+     "https_proxy",
+     "ftp_proxy",
+     "HTTP_PROXY",
+     "HTTPS_PROXY",
+     "FTP_PROXY",
+     "ALL_PROXY",
+     "all_proxy"
+    ],
+    "container": {
+     "name": "qwen36-w4a8c8-pool",
+     "shm_size": "1g",
+     "volumes": [
+      "${MEMCACHE_CONFIG_DIR}:${MEMCACHE_CONFIG_DIR}",
+      "/etc/hccn.conf:/etc/hccn.conf:ro"
+     ],
+     "passthrough_env": [
+      "MEMCACHE_CONFIG_DIR"
+     ],
+     "reuse_host_prep": "test -f /etc/hccn.conf || { echo \"Missing /etc/hccn.conf\" >&2; exit 1; }\ntest -d \"${MEMCACHE_CONFIG_DIR}\"\n",
+     "devices": [
+      "/dev/davinci1",
+      "/dev/davinci2",
+      "/dev/davinci3",
+      "/dev/davinci6",
+      "/dev/davinci7"
+     ],
+     "note": "Prefill and Decode share the ModelScope cache mounted from ~/.cache/modelscope.",
+     "host_prep": "test -f /etc/hccn.conf || { echo \"Missing /etc/hccn.conf\" >&2; exit 1; }\ntest -d \"${MEMCACHE_CONFIG_DIR}\"\n"
+    },
+    "stages": [
+     {
+      "start": [
+       "p",
+       "d"
+      ],
+      "wait": "http_ready"
+     },
+     {
+      "start": [
+       "proxy"
+      ]
+     }
+    ],
+    "pool_mode": "existing",
+    "can_create_pool": true,
+    "backend": "ascend_store_memcache",
+    "preflight": [
+     {
+      "host": "pd0",
+      "paths": [
+       "${MEMCACHE_CONFIG_DIR}/mmc-local.conf",
+       "${MEMCACHE_CONFIG_DIR}/mmc-standalone.conf"
+      ],
+      "command": "set -eu\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY",
+      "argv": [
+       "bash",
+       "-c",
+       "set -eu\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY"
+      ]
+     }
+    ],
+    "inputs": [
+     {
+      "key": "hosts.pd0.address",
+      "host": "pd0",
+      "variable": "HOST_PD0",
+      "label": "pd0 address"
+     },
+     {
+      "key": "hosts.pd0.MEMCACHE_CONFIG_DIR",
+      "host": "pd0",
+      "variable": "MEMCACHE_CONFIG_DIR",
+      "label": "MEMCACHE_CONFIG_DIR"
+     },
+     {
+      "key": "hosts.pd0.IFACE_NAME",
+      "host": "pd0",
+      "variable": "IFACE_NAME",
+      "label": "IFACE_NAME"
+     }
+    ],
+    "steps": {
+     "container": {
+      "note": "Prefill and Decode share the ModelScope cache mounted from ~/.cache/modelscope.",
+      "shm_size": "1g",
+      "name": "qwen36-w4a8c8-pool",
+      "hosts": [
+       {
+        "host": "pd0",
+        "shm_size": "1g",
+        "name": "qwen36-w4a8c8-pool",
+        "npu_ids": [
+         0,
+         4,
+         5
+        ],
+        "host_prep": "test -f /etc/hccn.conf || { echo \"Missing /etc/hccn.conf\" >&2; exit 1; }\ntest -d \"${MEMCACHE_CONFIG_DIR}\"",
+        "volumes": [
+         "\"${MEMCACHE_CONFIG_DIR}\":\"${MEMCACHE_CONFIG_DIR}\"",
+         "/etc/hccn.conf:/etc/hccn.conf:ro"
+        ],
+        "devices": [
+         "/dev/davinci1",
+         "/dev/davinci2",
+         "/dev/davinci3",
+         "/dev/davinci6",
+         "/dev/davinci7"
+        ],
+        "passthrough_env": [
+         "MEMCACHE_CONFIG_DIR"
+        ],
+        "required": [
+         "MEMCACHE_CONFIG_DIR"
+        ],
+        "note": "Prefill and Decode share the ModelScope cache mounted from ~/.cache/modelscope.",
+        "command": "# Prefill and Decode share the ModelScope cache mounted from ~/.cache/modelscope.\nset -eu\n: \"${MEMCACHE_CONFIG_DIR:?Set this value in the Endpoints panel or export it on the host before pasting}\"\nexport IMAGE=quay.io/ascend/vllm-ascend:v0.34.0rc1-a3\nexport NAME=\"qwen36-w4a8c8-pool\"\ntest -f /etc/hccn.conf || { echo \"Missing /etc/hccn.conf\" >&2; exit 1; }\ntest -d \"${MEMCACHE_CONFIG_DIR}\"\n\n# Check that all host devices exist and each mount source is the expected file or directory.\n# Docker -v can create a directory for a missing host path.\ndocker run -it --name \"$NAME\" \\\n  --device /dev/davinci0 --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci_manager \\\n  --device /dev/devmm_svm --device /dev/hisi_hdc \\\n  --net=host \\\n  --shm-size=1g \\\n  --device /dev/davinci1 \\\n  --device /dev/davinci2 \\\n  --device /dev/davinci3 \\\n  --device /dev/davinci6 \\\n  --device /dev/davinci7 \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  -v /usr/local/Ascend/firmware:/usr/local/Ascend/firmware:ro \\\n  -v /usr/local/sbin:/usr/local/sbin:ro \\\n  -v /etc/hccn.conf:/etc/hccn.conf:ro \\\n  -v \"${MEMCACHE_CONFIG_DIR}\":\"${MEMCACHE_CONFIG_DIR}\" \\\n  -v ~/.cache/modelscope:/root/.cache/modelscope \\\n  -e MEMCACHE_CONFIG_DIR \\\n  \"$IMAGE\" bash"
+       }
+      ]
+     },
+     "config": [
+      {
+       "id": "local-0",
+       "label": "mmc-local.conf",
+       "host": "pd0",
+       "hosts": [
+        "pd0"
+       ],
+       "path": "${MEMCACHE_CONFIG_DIR}/mmc-local.conf",
+       "command": "set -eu\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY"
+      },
+      {
+       "id": "local-1",
+       "label": "mmc-standalone.conf",
+       "host": "pd0",
+       "hosts": [
+        "pd0"
+       ],
+       "path": "${MEMCACHE_CONFIG_DIR}/mmc-standalone.conf",
+       "command": "set -eu\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY"
+      }
+     ],
+     "service": [
+      {
+       "id": "check-pd0",
+       "host": "pd0",
+       "label": "Check existing pool endpoints",
+       "description": "Read the MetaService and ConfigStore addresses from each approved LocalService config. Wait for the provider to report that it is ready. Keep it running for both workers.",
+       "command": "# Wait for the provider to report that it is ready. Keep it running for both workers.\nset -eu\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport socket, sys\nfrom pathlib import Path\nfrom urllib.parse import urlsplit\n\nkeys = (\"ock.mmc.meta_service_url\", \"ock.mmc.local_service.config_store_url\")\nfor name in sys.argv[1:]:\n    config = Path(name)\n    values = {}\n    for line in config.read_text().splitlines():\n        key, sep, value = line.partition(\"=\")\n        key = key.strip()\n        if sep and key in keys:\n            if key in values:\n                sys.exit(f\"{config}: duplicate {key}\")\n            values[key] = value.strip()\n    for key in keys:\n        value = values.get(key, \"\")\n        uri = urlsplit(value if \"://\" in value else \"//\" + value)\n        if not uri.hostname or not uri.port:\n            sys.exit(f\"{config}: missing host or port for {key}\")\n        with socket.create_connection((uri.hostname, uri.port), timeout=5):\n            print(f\"{config}: {key} reachable at {value}\")\nPY"
+      }
+     ]
+    }
+   },
+   "prefill": {
+    "nodes": 1,
+    "parallelism": "tp",
+    "tp": 1,
+    "pp": 1,
+    "pcp": 1,
+    "dcp": 1,
+    "dpSize": 1,
+    "dpLocal": 1,
+    "poolGpus": 1,
+    "currentNode": 0,
+    "startRank": 0,
+    "internalDp": true,
+    "node_rank": 0,
+    "host": "pd0",
+    "processes": [
+     {
+      "id": "p",
+      "host": "pd0",
+      "devices": [
+       0
+      ],
+      "dp_start": 0,
+      "local_dp": 1,
+      "http_port": 8100,
+      "kv_port": 36000,
+      "lookup_id": "47",
+      "role": "prefill",
+      "argv": [
+       "bash",
+       "-c",
+       "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=0\nexec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --data-parallel-size 1 \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"PIECEWISE\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_port\":36000,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36000},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":true,\"use_layerwise\":true,\"layerwise_prefetch_layers\":3,\"lookup_rpc_port\":\"47\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"p0\"}' \\\n  --port 8100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 32768 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'"
+      ],
+      "env": {
+       "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+       "VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS": "3000",
+       "VLLM_USE_V2_MODEL_RUNNER": "1",
+       "IP_ADDRESS": "$HOST_PD0",
+       "HCCL_IF_IP": "$HOST_PD0",
+       "NETWORK_CARD_NAME": "$IFACE_NAME",
+       "GLOO_SOCKET_IFNAME": "$IFACE_NAME",
+       "HCCL_SOCKET_IFNAME": "$IFACE_NAME",
+       "MMC_LOCAL_CONFIG_PATH": "${MEMCACHE_CONFIG_DIR}/mmc-local.conf",
+       "PYTHONHASHSEED": "0",
+       "TP_SOCKET_IFNAME": "$IFACE_NAME",
+       "HCCL_BUFFSIZE": "1024",
+       "HCCL_EXEC_TIMEOUT": "204",
+       "HCCL_CONNECT_TIMEOUT": "120",
+       "VLLM_HOST_IP": "$HOST_PD0",
+       "VLLM_KV_CACHE_LAYOUT": "HND",
+       "ACL_OP_INIT_MODE": "1",
+       "ASCEND_ENABLE_USE_FABRIC_MEM": "1",
+       "VLLM_SERVER_DEV_MODE": "1",
+       "VLLM_USE_FASTOKENS": "1",
+       "VLLM_ENGINE_READY_TIMEOUT_S": "36000",
+       "VLLM_USE_RUST_FRONTEND": "0",
+       "VLLM_USE_MODELSCOPE": "True",
+       "ASCEND_RT_VISIBLE_DEVICES": "0"
+      },
+      "serve_argv": [
+       "vllm",
+       "serve",
+       "Eco-Tech/Qwen3.6-35B-A3B-w4a8c8",
+       "--trust-remote-code",
+       "--distributed-executor-backend",
+       "mp",
+       "--data-parallel-size",
+       "1",
+       "--quantization",
+       "ascend",
+       "--kv-cache-dtype",
+       "int8",
+       "--max-num-seqs",
+       "128",
+       "--gpu-memory-utilization",
+       "0.90",
+       "--no-disable-hybrid-kv-cache-manager",
+       "--compilation-config",
+       "{\"cudagraph_mode\":\"PIECEWISE\"}",
+       "--kv-transfer-config",
+       "{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_port\":36000,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36000},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":true,\"use_layerwise\":true,\"layerwise_prefetch_layers\":3,\"lookup_rpc_port\":\"47\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"p0\"}",
+       "--port",
+       "8100",
+       "--tensor-parallel-size",
+       "1",
+       "--pipeline-parallel-size",
+       "1",
+       "--speculative-config",
+       "{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}",
+       "--host",
+       "$HOST_PD0",
+       "--seed",
+       "1024",
+       "--max-model-len",
+       "262144",
+       "--served-model-name",
+       "qwen3.6-35b",
+       "--enable-chunked-prefill",
+       "--max-num-batched-tokens",
+       "32768",
+       "--additional-config",
+       "{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}"
+      ],
+      "preflight_command": "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=0",
+      "launch_command": "exec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --data-parallel-size 1 \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"PIECEWISE\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_port\":36000,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36000},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":true,\"use_layerwise\":true,\"layerwise_prefetch_layers\":3,\"lookup_rpc_port\":\"47\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"p0\"}' \\\n  --port 8100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 32768 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'",
+      "command": "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=0\nexec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --data-parallel-size 1 \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"PIECEWISE\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_port\":36000,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36000},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":true,\"use_layerwise\":true,\"layerwise_prefetch_layers\":3,\"lookup_rpc_port\":\"47\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"p0\"}' \\\n  --port 8100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 32768 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'"
+     }
+    ],
+    "command": "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=0\nexec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --data-parallel-size 1 \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"PIECEWISE\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_port\":36000,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36000},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":true,\"use_layerwise\":true,\"layerwise_prefetch_layers\":3,\"lookup_rpc_port\":\"47\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"p0\"}' \\\n  --port 8100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 32768 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'",
+    "argv": [
+     "bash",
+     "-c",
+     "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=0\nexec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --data-parallel-size 1 \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"PIECEWISE\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_port\":36000,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36000},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":true,\"use_layerwise\":true,\"layerwise_prefetch_layers\":3,\"lookup_rpc_port\":\"47\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"p0\"}' \\\n  --port 8100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 32768 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'"
+    ],
+    "env": {
+     "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+     "VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS": "3000",
+     "VLLM_USE_V2_MODEL_RUNNER": "1",
+     "IP_ADDRESS": "$HOST_PD0",
+     "HCCL_IF_IP": "$HOST_PD0",
+     "NETWORK_CARD_NAME": "$IFACE_NAME",
+     "GLOO_SOCKET_IFNAME": "$IFACE_NAME",
+     "HCCL_SOCKET_IFNAME": "$IFACE_NAME",
+     "MMC_LOCAL_CONFIG_PATH": "${MEMCACHE_CONFIG_DIR}/mmc-local.conf",
+     "PYTHONHASHSEED": "0",
+     "TP_SOCKET_IFNAME": "$IFACE_NAME",
+     "HCCL_BUFFSIZE": "1024",
+     "HCCL_EXEC_TIMEOUT": "204",
+     "HCCL_CONNECT_TIMEOUT": "120",
+     "VLLM_HOST_IP": "$HOST_PD0",
+     "VLLM_KV_CACHE_LAYOUT": "HND",
+     "ACL_OP_INIT_MODE": "1",
+     "ASCEND_ENABLE_USE_FABRIC_MEM": "1",
+     "VLLM_SERVER_DEV_MODE": "1",
+     "VLLM_USE_FASTOKENS": "1",
+     "VLLM_ENGINE_READY_TIMEOUT_S": "36000",
+     "VLLM_USE_RUST_FRONTEND": "0",
+     "VLLM_USE_MODELSCOPE": "True",
+     "ASCEND_RT_VISIBLE_DEVICES": "0"
+    },
+    "node_commands": [
+     {
+      "node_rank": 0,
+      "host": "pd0",
+      "processes": [
+       {
+        "id": "p",
+        "host": "pd0",
+        "devices": [
+         0
+        ],
+        "dp_start": 0,
+        "local_dp": 1,
+        "http_port": 8100,
+        "kv_port": 36000,
+        "lookup_id": "47",
+        "role": "prefill",
+        "argv": [
+         "bash",
+         "-c",
+         "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=0\nexec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --data-parallel-size 1 \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"PIECEWISE\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_port\":36000,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36000},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":true,\"use_layerwise\":true,\"layerwise_prefetch_layers\":3,\"lookup_rpc_port\":\"47\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"p0\"}' \\\n  --port 8100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 32768 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'"
+        ],
+        "env": {
+         "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+         "VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS": "3000",
+         "VLLM_USE_V2_MODEL_RUNNER": "1",
+         "IP_ADDRESS": "$HOST_PD0",
+         "HCCL_IF_IP": "$HOST_PD0",
+         "NETWORK_CARD_NAME": "$IFACE_NAME",
+         "GLOO_SOCKET_IFNAME": "$IFACE_NAME",
+         "HCCL_SOCKET_IFNAME": "$IFACE_NAME",
+         "MMC_LOCAL_CONFIG_PATH": "${MEMCACHE_CONFIG_DIR}/mmc-local.conf",
+         "PYTHONHASHSEED": "0",
+         "TP_SOCKET_IFNAME": "$IFACE_NAME",
+         "HCCL_BUFFSIZE": "1024",
+         "HCCL_EXEC_TIMEOUT": "204",
+         "HCCL_CONNECT_TIMEOUT": "120",
+         "VLLM_HOST_IP": "$HOST_PD0",
+         "VLLM_KV_CACHE_LAYOUT": "HND",
+         "ACL_OP_INIT_MODE": "1",
+         "ASCEND_ENABLE_USE_FABRIC_MEM": "1",
+         "VLLM_SERVER_DEV_MODE": "1",
+         "VLLM_USE_FASTOKENS": "1",
+         "VLLM_ENGINE_READY_TIMEOUT_S": "36000",
+         "VLLM_USE_RUST_FRONTEND": "0",
+         "VLLM_USE_MODELSCOPE": "True",
+         "ASCEND_RT_VISIBLE_DEVICES": "0"
+        },
+        "serve_argv": [
+         "vllm",
+         "serve",
+         "Eco-Tech/Qwen3.6-35B-A3B-w4a8c8",
+         "--trust-remote-code",
+         "--distributed-executor-backend",
+         "mp",
+         "--data-parallel-size",
+         "1",
+         "--quantization",
+         "ascend",
+         "--kv-cache-dtype",
+         "int8",
+         "--max-num-seqs",
+         "128",
+         "--gpu-memory-utilization",
+         "0.90",
+         "--no-disable-hybrid-kv-cache-manager",
+         "--compilation-config",
+         "{\"cudagraph_mode\":\"PIECEWISE\"}",
+         "--kv-transfer-config",
+         "{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_port\":36000,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36000},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":true,\"use_layerwise\":true,\"layerwise_prefetch_layers\":3,\"lookup_rpc_port\":\"47\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"p0\"}",
+         "--port",
+         "8100",
+         "--tensor-parallel-size",
+         "1",
+         "--pipeline-parallel-size",
+         "1",
+         "--speculative-config",
+         "{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}",
+         "--host",
+         "$HOST_PD0",
+         "--seed",
+         "1024",
+         "--max-model-len",
+         "262144",
+         "--served-model-name",
+         "qwen3.6-35b",
+         "--enable-chunked-prefill",
+         "--max-num-batched-tokens",
+         "32768",
+         "--additional-config",
+         "{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}"
+        ],
+        "preflight_command": "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=0",
+        "launch_command": "exec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --data-parallel-size 1 \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"PIECEWISE\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_port\":36000,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36000},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":true,\"use_layerwise\":true,\"layerwise_prefetch_layers\":3,\"lookup_rpc_port\":\"47\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"p0\"}' \\\n  --port 8100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 32768 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'",
+        "command": "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=0\nexec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --data-parallel-size 1 \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"PIECEWISE\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_port\":36000,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36000},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":true,\"use_layerwise\":true,\"layerwise_prefetch_layers\":3,\"lookup_rpc_port\":\"47\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"p0\"}' \\\n  --port 8100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 32768 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'"
+       }
+      ],
+      "command": "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=0\nexec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --data-parallel-size 1 \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"PIECEWISE\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_port\":36000,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36000},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":true,\"use_layerwise\":true,\"layerwise_prefetch_layers\":3,\"lookup_rpc_port\":\"47\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"p0\"}' \\\n  --port 8100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 32768 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'",
+      "argv": [
+       "bash",
+       "-c",
+       "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=0\nexec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --data-parallel-size 1 \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"PIECEWISE\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_port\":36000,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36000},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":true,\"use_layerwise\":true,\"layerwise_prefetch_layers\":3,\"lookup_rpc_port\":\"47\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"p0\"}' \\\n  --port 8100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 32768 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'"
+      ],
+      "env": {
+       "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+       "VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS": "3000",
+       "VLLM_USE_V2_MODEL_RUNNER": "1",
+       "IP_ADDRESS": "$HOST_PD0",
+       "HCCL_IF_IP": "$HOST_PD0",
+       "NETWORK_CARD_NAME": "$IFACE_NAME",
+       "GLOO_SOCKET_IFNAME": "$IFACE_NAME",
+       "HCCL_SOCKET_IFNAME": "$IFACE_NAME",
+       "MMC_LOCAL_CONFIG_PATH": "${MEMCACHE_CONFIG_DIR}/mmc-local.conf",
+       "PYTHONHASHSEED": "0",
+       "TP_SOCKET_IFNAME": "$IFACE_NAME",
+       "HCCL_BUFFSIZE": "1024",
+       "HCCL_EXEC_TIMEOUT": "204",
+       "HCCL_CONNECT_TIMEOUT": "120",
+       "VLLM_HOST_IP": "$HOST_PD0",
+       "VLLM_KV_CACHE_LAYOUT": "HND",
+       "ACL_OP_INIT_MODE": "1",
+       "ASCEND_ENABLE_USE_FABRIC_MEM": "1",
+       "VLLM_SERVER_DEV_MODE": "1",
+       "VLLM_USE_FASTOKENS": "1",
+       "VLLM_ENGINE_READY_TIMEOUT_S": "36000",
+       "VLLM_USE_RUST_FRONTEND": "0",
+       "VLLM_USE_MODELSCOPE": "True",
+       "ASCEND_RT_VISIBLE_DEVICES": "0"
+      }
+     }
+    ]
+   },
+   "decode": {
+    "nodes": 1,
+    "parallelism": "dep",
+    "tp": 1,
+    "pp": 1,
+    "pcp": 1,
+    "dcp": 1,
+    "dpSize": 2,
+    "dpLocal": 2,
+    "poolGpus": 2,
+    "currentNode": 0,
+    "startRank": 0,
+    "internalDp": true,
+    "node_rank": 0,
+    "host": "pd0",
+    "processes": [
+     {
+      "id": "d",
+      "host": "pd0",
+      "devices": [
+       4,
+       5
+      ],
+      "dp_start": 0,
+      "local_dp": 2,
+      "http_port": 8200,
+      "kv_port": 36400,
+      "lookup_id": "51",
+      "role": "decode",
+      "argv": [
+       "bash",
+       "-c",
+       "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=4,5\nexec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_port\":36400,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36400},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":false,\"use_layerwise\":false,\"lookup_rpc_port\":\"51\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"d0\"}' \\\n  --port 8200 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 2 \\\n  --data-parallel-size-local 2 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 512 \\\n  --data-parallel-rpc-port 13345 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'"
+      ],
+      "env": {
+       "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+       "VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS": "3000",
+       "VLLM_USE_V2_MODEL_RUNNER": "1",
+       "IP_ADDRESS": "$HOST_PD0",
+       "HCCL_IF_IP": "$HOST_PD0",
+       "NETWORK_CARD_NAME": "$IFACE_NAME",
+       "GLOO_SOCKET_IFNAME": "$IFACE_NAME",
+       "HCCL_SOCKET_IFNAME": "$IFACE_NAME",
+       "MMC_LOCAL_CONFIG_PATH": "${MEMCACHE_CONFIG_DIR}/mmc-local.conf",
+       "PYTHONHASHSEED": "0",
+       "TP_SOCKET_IFNAME": "$IFACE_NAME",
+       "HCCL_BUFFSIZE": "1024",
+       "HCCL_EXEC_TIMEOUT": "204",
+       "HCCL_CONNECT_TIMEOUT": "120",
+       "VLLM_HOST_IP": "$HOST_PD0",
+       "VLLM_KV_CACHE_LAYOUT": "HND",
+       "ACL_OP_INIT_MODE": "1",
+       "ASCEND_ENABLE_USE_FABRIC_MEM": "1",
+       "VLLM_SERVER_DEV_MODE": "1",
+       "VLLM_USE_FASTOKENS": "1",
+       "VLLM_ENGINE_READY_TIMEOUT_S": "36000",
+       "VLLM_USE_RUST_FRONTEND": "0",
+       "VLLM_USE_MODELSCOPE": "True",
+       "ASCEND_RT_VISIBLE_DEVICES": "4,5"
+      },
+      "serve_argv": [
+       "vllm",
+       "serve",
+       "Eco-Tech/Qwen3.6-35B-A3B-w4a8c8",
+       "--trust-remote-code",
+       "--distributed-executor-backend",
+       "mp",
+       "--quantization",
+       "ascend",
+       "--kv-cache-dtype",
+       "int8",
+       "--max-num-seqs",
+       "128",
+       "--gpu-memory-utilization",
+       "0.90",
+       "--no-disable-hybrid-kv-cache-manager",
+       "--compilation-config",
+       "{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}",
+       "--kv-transfer-config",
+       "{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_port\":36400,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36400},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":false,\"use_layerwise\":false,\"lookup_rpc_port\":\"51\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"d0\"}",
+       "--port",
+       "8200",
+       "--tensor-parallel-size",
+       "1",
+       "--pipeline-parallel-size",
+       "1",
+       "--data-parallel-size",
+       "2",
+       "--data-parallel-size-local",
+       "2",
+       "--speculative-config",
+       "{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}",
+       "--host",
+       "$HOST_PD0",
+       "--seed",
+       "1024",
+       "--max-model-len",
+       "262144",
+       "--served-model-name",
+       "qwen3.6-35b",
+       "--enable-chunked-prefill",
+       "--max-num-batched-tokens",
+       "512",
+       "--data-parallel-rpc-port",
+       "13345",
+       "--additional-config",
+       "{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}"
+      ],
+      "preflight_command": "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=4,5",
+      "launch_command": "exec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_port\":36400,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36400},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":false,\"use_layerwise\":false,\"lookup_rpc_port\":\"51\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"d0\"}' \\\n  --port 8200 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 2 \\\n  --data-parallel-size-local 2 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 512 \\\n  --data-parallel-rpc-port 13345 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'",
+      "command": "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=4,5\nexec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_port\":36400,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36400},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":false,\"use_layerwise\":false,\"lookup_rpc_port\":\"51\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"d0\"}' \\\n  --port 8200 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 2 \\\n  --data-parallel-size-local 2 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 512 \\\n  --data-parallel-rpc-port 13345 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'"
+     }
+    ],
+    "command": "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=4,5\nexec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_port\":36400,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36400},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":false,\"use_layerwise\":false,\"lookup_rpc_port\":\"51\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"d0\"}' \\\n  --port 8200 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 2 \\\n  --data-parallel-size-local 2 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 512 \\\n  --data-parallel-rpc-port 13345 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'",
+    "argv": [
+     "bash",
+     "-c",
+     "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=4,5\nexec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_port\":36400,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36400},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":false,\"use_layerwise\":false,\"lookup_rpc_port\":\"51\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"d0\"}' \\\n  --port 8200 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 2 \\\n  --data-parallel-size-local 2 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 512 \\\n  --data-parallel-rpc-port 13345 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'"
+    ],
+    "env": {
+     "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+     "VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS": "3000",
+     "VLLM_USE_V2_MODEL_RUNNER": "1",
+     "IP_ADDRESS": "$HOST_PD0",
+     "HCCL_IF_IP": "$HOST_PD0",
+     "NETWORK_CARD_NAME": "$IFACE_NAME",
+     "GLOO_SOCKET_IFNAME": "$IFACE_NAME",
+     "HCCL_SOCKET_IFNAME": "$IFACE_NAME",
+     "MMC_LOCAL_CONFIG_PATH": "${MEMCACHE_CONFIG_DIR}/mmc-local.conf",
+     "PYTHONHASHSEED": "0",
+     "TP_SOCKET_IFNAME": "$IFACE_NAME",
+     "HCCL_BUFFSIZE": "1024",
+     "HCCL_EXEC_TIMEOUT": "204",
+     "HCCL_CONNECT_TIMEOUT": "120",
+     "VLLM_HOST_IP": "$HOST_PD0",
+     "VLLM_KV_CACHE_LAYOUT": "HND",
+     "ACL_OP_INIT_MODE": "1",
+     "ASCEND_ENABLE_USE_FABRIC_MEM": "1",
+     "VLLM_SERVER_DEV_MODE": "1",
+     "VLLM_USE_FASTOKENS": "1",
+     "VLLM_ENGINE_READY_TIMEOUT_S": "36000",
+     "VLLM_USE_RUST_FRONTEND": "0",
+     "VLLM_USE_MODELSCOPE": "True",
+     "ASCEND_RT_VISIBLE_DEVICES": "4,5"
+    },
+    "node_commands": [
+     {
+      "node_rank": 0,
+      "host": "pd0",
+      "processes": [
+       {
+        "id": "d",
+        "host": "pd0",
+        "devices": [
+         4,
+         5
+        ],
+        "dp_start": 0,
+        "local_dp": 2,
+        "http_port": 8200,
+        "kv_port": 36400,
+        "lookup_id": "51",
+        "role": "decode",
+        "argv": [
+         "bash",
+         "-c",
+         "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=4,5\nexec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_port\":36400,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36400},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":false,\"use_layerwise\":false,\"lookup_rpc_port\":\"51\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"d0\"}' \\\n  --port 8200 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 2 \\\n  --data-parallel-size-local 2 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 512 \\\n  --data-parallel-rpc-port 13345 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'"
+        ],
+        "env": {
+         "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+         "VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS": "3000",
+         "VLLM_USE_V2_MODEL_RUNNER": "1",
+         "IP_ADDRESS": "$HOST_PD0",
+         "HCCL_IF_IP": "$HOST_PD0",
+         "NETWORK_CARD_NAME": "$IFACE_NAME",
+         "GLOO_SOCKET_IFNAME": "$IFACE_NAME",
+         "HCCL_SOCKET_IFNAME": "$IFACE_NAME",
+         "MMC_LOCAL_CONFIG_PATH": "${MEMCACHE_CONFIG_DIR}/mmc-local.conf",
+         "PYTHONHASHSEED": "0",
+         "TP_SOCKET_IFNAME": "$IFACE_NAME",
+         "HCCL_BUFFSIZE": "1024",
+         "HCCL_EXEC_TIMEOUT": "204",
+         "HCCL_CONNECT_TIMEOUT": "120",
+         "VLLM_HOST_IP": "$HOST_PD0",
+         "VLLM_KV_CACHE_LAYOUT": "HND",
+         "ACL_OP_INIT_MODE": "1",
+         "ASCEND_ENABLE_USE_FABRIC_MEM": "1",
+         "VLLM_SERVER_DEV_MODE": "1",
+         "VLLM_USE_FASTOKENS": "1",
+         "VLLM_ENGINE_READY_TIMEOUT_S": "36000",
+         "VLLM_USE_RUST_FRONTEND": "0",
+         "VLLM_USE_MODELSCOPE": "True",
+         "ASCEND_RT_VISIBLE_DEVICES": "4,5"
+        },
+        "serve_argv": [
+         "vllm",
+         "serve",
+         "Eco-Tech/Qwen3.6-35B-A3B-w4a8c8",
+         "--trust-remote-code",
+         "--distributed-executor-backend",
+         "mp",
+         "--quantization",
+         "ascend",
+         "--kv-cache-dtype",
+         "int8",
+         "--max-num-seqs",
+         "128",
+         "--gpu-memory-utilization",
+         "0.90",
+         "--no-disable-hybrid-kv-cache-manager",
+         "--compilation-config",
+         "{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}",
+         "--kv-transfer-config",
+         "{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_port\":36400,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36400},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":false,\"use_layerwise\":false,\"lookup_rpc_port\":\"51\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"d0\"}",
+         "--port",
+         "8200",
+         "--tensor-parallel-size",
+         "1",
+         "--pipeline-parallel-size",
+         "1",
+         "--data-parallel-size",
+         "2",
+         "--data-parallel-size-local",
+         "2",
+         "--speculative-config",
+         "{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}",
+         "--host",
+         "$HOST_PD0",
+         "--seed",
+         "1024",
+         "--max-model-len",
+         "262144",
+         "--served-model-name",
+         "qwen3.6-35b",
+         "--enable-chunked-prefill",
+         "--max-num-batched-tokens",
+         "512",
+         "--data-parallel-rpc-port",
+         "13345",
+         "--additional-config",
+         "{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}"
+        ],
+        "preflight_command": "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=4,5",
+        "launch_command": "exec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_port\":36400,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36400},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":false,\"use_layerwise\":false,\"lookup_rpc_port\":\"51\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"d0\"}' \\\n  --port 8200 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 2 \\\n  --data-parallel-size-local 2 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 512 \\\n  --data-parallel-rpc-port 13345 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'",
+        "command": "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=4,5\nexec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_port\":36400,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36400},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":false,\"use_layerwise\":false,\"lookup_rpc_port\":\"51\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"d0\"}' \\\n  --port 8200 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 2 \\\n  --data-parallel-size-local 2 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 512 \\\n  --data-parallel-rpc-port 13345 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'"
+       }
+      ],
+      "command": "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=4,5\nexec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_port\":36400,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36400},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":false,\"use_layerwise\":false,\"lookup_rpc_port\":\"51\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"d0\"}' \\\n  --port 8200 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 2 \\\n  --data-parallel-size-local 2 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 512 \\\n  --data-parallel-rpc-port 13345 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'",
+      "argv": [
+       "bash",
+       "-c",
+       "set -eu\nunset http_proxy https_proxy ftp_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY all_proxy\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\n    for kind in (\"dram\", \"hbm\"):\n        capacity = \"ock.mmc.local_service.\" + kind + \".size\"\n        entries = [line for line in lines if re.match(r\"\\s*\" + re.escape(capacity) + r\"(?=[\\s:=]|$)\", line, re.IGNORECASE)]\n        zero = r\"\\s*\" + re.escape(capacity) + r\"\\s*=\\s*0+(?:\\.0+)?(?:B|KB|MB|GB|TB)?\\s*\"\n        if (kind == \"dram\" or entries) and (len(entries) != 1 or not re.fullmatch(zero, entries[0])):\n            sys.exit(f\"{path}: a client-only LocalService requires zero {capacity}\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\npython3 - \"${MEMCACHE_CONFIG_DIR}\"/mmc-standalone.conf <<'PY'\nimport re, sys\nfrom pathlib import Path\ndef check_memory_config(path, lines):\n    key = \"ock.mmc.local_service.storage.enabled\"\n    setting = re.compile(r\"\\s*\" + re.escape(key) + r\"(?=[\\s:=]|$)\", re.IGNORECASE)\n    safe = re.compile(r\"\\s*\" + re.escape(key) + r\"\\s*=\\s*false\\s*\")\n    entries = [line for line in lines if setting.match(line)]\n    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):\n        sys.exit(f\"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)\")\nfor filename in dict.fromkeys(sys.argv[1:]):\n    path = Path(filename)\n    with path.open() as config:\n        check_memory_config(path, list(config))\nPY\nexport MMC_LOCAL_CONFIG_PATH=\"${MEMCACHE_CONFIG_DIR}\"/mmc-local.conf\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport IP_ADDRESS=\"${HOST_PD0}\"\nexport HCCL_IF_IP=\"${HOST_PD0}\"\nexport NETWORK_CARD_NAME=\"${IFACE_NAME}\"\nexport GLOO_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport PYTHONHASHSEED=0\nexport TP_SOCKET_IFNAME=\"${IFACE_NAME}\"\nexport HCCL_BUFFSIZE=1024\nexport HCCL_EXEC_TIMEOUT=204\nexport HCCL_CONNECT_TIMEOUT=120\nexport VLLM_HOST_IP=\"${HOST_PD0}\"\nexport VLLM_KV_CACHE_LAYOUT=HND\nexport ACL_OP_INIT_MODE=1\nexport ASCEND_ENABLE_USE_FABRIC_MEM=1\nexport VLLM_SERVER_DEV_MODE=1\nexport VLLM_USE_FASTOKENS=1\nexport VLLM_ENGINE_READY_TIMEOUT_S=36000\nexport VLLM_USE_RUST_FRONTEND=0\nexport VLLM_USE_MODELSCOPE=True\nexport ASCEND_RT_VISIBLE_DEVICES=4,5\nexec vllm serve Eco-Tech/Qwen3.6-35B-A3B-w4a8c8 \\\n  --trust-remote-code \\\n  --distributed-executor-backend mp \\\n  --quantization ascend \\\n  --kv-cache-dtype int8 \\\n  --max-num-seqs 128 \\\n  --gpu-memory-utilization 0.90 \\\n  --no-disable-hybrid-kv-cache-manager \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_port\":36400,\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_buffer_device\":\"npu\",\"kv_connector_extra_config\":{\"use_ascend_direct\":true,\"prefill\":{\"dp_size\":1,\"tp_size\":1},\"decode\":{\"dp_size\":2,\"tp_size\":1}},\"kv_port\":36400},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"memcache\",\"enable_lookup\":false,\"use_layerwise\":false,\"lookup_rpc_port\":\"51\"}}]},\"kv_load_failure_policy\":\"fail\",\"engine_id\":\"d0\"}' \\\n  --port 8200 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 2 \\\n  --data-parallel-size-local 2 \\\n  --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}' \\\n  --host \"${HOST_PD0}\" \\\n  --seed 1024 \\\n  --max-model-len 262144 \\\n  --served-model-name qwen3.6-35b \\\n  --enable-chunked-prefill \\\n  --max-num-batched-tokens 512 \\\n  --data-parallel-rpc-port 13345 \\\n  --additional-config '{\"enable_cpu_binding\":true,\"enable_fused_mc2\":0,\"enable_flashcomm1\":false,\"multistream_overlap_shared_expert\":true,\"ascend_compilation_config\":{\"enable_npugraph_ex\":true,\"enable_static_kernel\":false,\"enable_super_kernel\":false}}'"
+      ],
+      "env": {
+       "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+       "VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS": "3000",
+       "VLLM_USE_V2_MODEL_RUNNER": "1",
+       "IP_ADDRESS": "$HOST_PD0",
+       "HCCL_IF_IP": "$HOST_PD0",
+       "NETWORK_CARD_NAME": "$IFACE_NAME",
+       "GLOO_SOCKET_IFNAME": "$IFACE_NAME",
+       "HCCL_SOCKET_IFNAME": "$IFACE_NAME",
+       "MMC_LOCAL_CONFIG_PATH": "${MEMCACHE_CONFIG_DIR}/mmc-local.conf",
+       "PYTHONHASHSEED": "0",
+       "TP_SOCKET_IFNAME": "$IFACE_NAME",
+       "HCCL_BUFFSIZE": "1024",
+       "HCCL_EXEC_TIMEOUT": "204",
+       "HCCL_CONNECT_TIMEOUT": "120",
+       "VLLM_HOST_IP": "$HOST_PD0",
+       "VLLM_KV_CACHE_LAYOUT": "HND",
+       "ACL_OP_INIT_MODE": "1",
+       "ASCEND_ENABLE_USE_FABRIC_MEM": "1",
+       "VLLM_SERVER_DEV_MODE": "1",
+       "VLLM_USE_FASTOKENS": "1",
+       "VLLM_ENGINE_READY_TIMEOUT_S": "36000",
+       "VLLM_USE_RUST_FRONTEND": "0",
+       "VLLM_USE_MODELSCOPE": "True",
+       "ASCEND_RT_VISIBLE_DEVICES": "4,5"
+      }
+     }
+    ]
+   },
+   "router": {
+    "host": "pd0",
+    "bind": "$HOST_PD0",
+    "label": "Ascend Router",
+    "port": 9000,
+    "argv": [
+     "python",
+     "/vllm-workspace/vllm-ascend/examples/disaggregated_prefill_v1/load_balance_proxy_server_example.py",
+     "--host",
+     "$HOST_PD0",
+     "--port",
+     "9000",
+     "--prefiller-hosts",
+     "$HOST_PD0",
+     "--prefiller-ports",
+     "8100",
+     "--decoder-hosts",
+     "$HOST_PD0",
+     "--decoder-ports",
+     "8200"
+    ],
+    "command": "python /vllm-workspace/vllm-ascend/examples/disaggregated_prefill_v1/load_balance_proxy_server_example.py --host \"${HOST_PD0}\" --port 9000 --prefiller-hosts \"${HOST_PD0}\" --prefiller-ports 8100 --decoder-hosts \"${HOST_PD0}\" --decoder-ports 8200"
+   }
+  }
+ }
+}
