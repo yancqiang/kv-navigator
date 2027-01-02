@@ -13,10 +13,10 @@ class CatalogTest(unittest.TestCase):
     def test_catalog_covers_all_recipes_and_ids_are_path_ids(self):
         doc = catalog.load()
         self.assertIsNotNone(doc, "recipes/catalog.yaml 缺失")
-        self.assertEqual(doc.get("recipe_count"), 105)
+        self.assertEqual(doc.get("recipe_count"), 202)
         ids = {r.recipe_id for r in kb.load_recipes()}
         self.assertEqual(set(catalog.recipe_index(doc)), ids, "catalog 与知识库 recipe_id 不一致")
-        self.assertEqual(len(ids), 105)
+        self.assertEqual(len(ids), 202)
 
     def test_w8a8_and_w8a8c8_are_never_merged(self):
         doc = catalog.load()
@@ -70,7 +70,7 @@ class MatchTest(unittest.TestCase):
         out = match.evaluate(doc, family="GLM", model="GLM5.3", base="w8a8c8",
                              series="A2", backend="mooncake")
         ids = {x["recipe_id"] for x in out["candidates"]}
-        self.assertIn("GLM5.3/ascend_a2_w8a8c8_memcache", ids)
+        self.assertIn("GLM5.3/ascend_a2_w8a8c8_memcache_dram", ids)
 
     def test_direct_usable_only_when_nodes_and_deploy_match(self):
         doc = catalog.load()
