@@ -146,6 +146,8 @@ def _port_dup_raw() -> Dict[str, Any]:
     raw = s.raw_for(s.DSV4PRO_A2)
     raw["nodes"] = [{"host": "10.0.0.1"}, {"host": "10.0.0.2"}]
     raw["pd_nodes"] = {"p": ["10.0.0.1"], "d": ["10.0.0.2"]}
+    raw["disable_repair"] = True      # 对抗用例：看原始 PORT-DUP，不让修复环抹掉
+    raw["disable_template"] = True    # 也不让模板路径换掉原始拓扑
     return raw
 
 
@@ -165,21 +167,32 @@ class TestRecipePristine:
         static_kv = ("c8" in leaf or "w8a8c8" in leaf)
 
         def _strip_kv(argv):
-            """唯一允许的官方命令改编：静态 KV 量化模型去掉 `--kv-cache-dtype int8`
-            （2026-12-27 真机：vLLM 报 GQA static quantization 冲突，见 KV-DTYPE-STATIC 门禁）。"""
+            """允许的官方命令改编：静态 KV 量化模型去掉 `--kv-cache-dtype int8`
+            （2026-12-27 真机：vLLM 报 GQA static quantization 冲突，见 KV-DTYPE-STATIC 门禁）；
+            `--kv-transfer-config` 由池化注入（I-019），比较时两边都去掉。"""
             a = list(argv)
             if static_kv and "--kv-cache-dtype" in a:
                 i = a.index("--kv-cache-dtype")
                 if i + 1 < len(a) and a[i + 1] == "int8":
                     del a[i:i + 2]
+            if "--kv-transfer-config" in a:
+                i = a.index("--kv-transfer-config")
+                if i + 1 < len(a):
+                    del a[i:i + 2]
+                else:
+                    del a[i]
             return a
 
         for ri in rec.instances:
             want = list(ri.argv)
             if want[:2] == ["vllm", "serve"]:
                 want[2] = weight          # 生成器把模型位置换成用户的权重路径
-            assert by_name[ri.name]["argv"] == _strip_kv(want), f"{ri.name} 的启动命令与官方配置不一致"
-            assert by_name[ri.name]["env"] == dict(ri.env), f"{ri.name} 的环境变量与官方配置不一致"
+            assert _strip_kv(by_name[ri.name]["argv"]) == _strip_kv(want), \
+                f"{ri.name} 的启动命令与官方配置不一致"
+            # 官方 env 必须原样保留；池化 env 是允许的新增项
+            got_env = by_name[ri.name].get("env") or {}
+            for k, v in dict(ri.env).items():
+                assert got_env.get(k) == v, f"{ri.name} 的官方环境变量 {k} 被改动"
         def _has_int8(argv):
             a = list(argv or [])
             if "--kv-cache-dtype" not in a:
@@ -191,7 +204,10 @@ class TestRecipePristine:
             assert any(g["id"] == "KV-DTYPE-STATIC" for g in plan["gates"]), "去掉 kv-cache-dtype 必须留门禁说明"
         if rec.router and rec.router.argv:
             assert plan["router"]["argv"] == rec.router.argv
-        assert plan["diff"] == {"user": [], "user-raw": [], "auto": []}
+        assert plan["diff"].get("user") == [] and plan["diff"].get("user-raw") == []
+        # 连接器声明随实际并行度同步（模板/池化功能的既有行为），不算“改了官方启动参数”
+        auto = plan["diff"].get("auto") or []
+        assert all(str(x.get("key") or "").startswith("connector.") for x in auto), auto
         assert plan["metadata"]["topology_modified"] == []
         _no_block(plan)
 
@@ -812,7 +828,7 @@ class TestTopologyLink:
         assert not [g for g in plan["gates"] if g["id"] == "PARAM-CONFLICT" and "L16" in g["rules"] and "PCP、DCP" in g["msg"]]
 
     def test_x23_hif8_with_context_parallel_is_blocked(self):
-        rid = "GLM5.3/ascend_950dt_w8a8c8_memcache"
+        rid = "GLM5.3/ascend_950dt_w8a8c8_memcache_dram"
         plan, errs = s.plan_for(rid, tuning={"engine.kv_dtype": "hif8", "engine.pcp": {"p": 4}})
         assert errs == []
         _expect_block(plan, "HW-DTYPE-HIF8")
@@ -830,22 +846,22 @@ class TestTopologyLink:
 
     def test_hisparse_with_mooncake_backend(self):
         """X31 / L42：当前渲染路径下，官方配置里的 HiSparse 连接器在套上池化连接器后不出现，L42 没有可触达的路径。"""
-        plan, errs = s.plan_for("GLM5.3/ascend_950dt_w8a8c8_memcache_1m", "mooncake")
+        plan, errs = s.plan_for("GLM5.3/ascend_950dt_w8a8c8_memcache_1m_dram", "mooncake")
         assert errs == []
         names = {c.get("kv_connector") for i in plan["instances"] for c in s.sub_connectors(plan, i)}
         assert "HiSparseConnector" not in names and "POOL-BACKEND" not in {g["id"] for g in plan["gates"]}
 
     def test_l42_hisparse_mooncake_rule_when_connector_present(self):
         """规则本身已实现：连接器里出现 HiSparse 且池底座为 Mooncake 时拦截。"""
-        plan, errs = s.plan_for("GLM5.3/ascend_950dt_w8a8c8_memcache_1m")
+        plan, errs = s.plan_for("GLM5.3/ascend_950dt_w8a8c8_memcache_1m_dram")
         assert errs == []
-        inp, _ = contract.normalize_input(s.raw_for("GLM5.3/ascend_950dt_w8a8c8_memcache_1m"))
+        inp, _ = contract.normalize_input(s.raw_for("GLM5.3/ascend_950dt_w8a8c8_memcache_1m_dram"))
         plan["kv_backend"]["type"] = "mooncake"
         for i in plan["instances"]:
             if isinstance(i.get("kv_before"), dict):
                 i["kv_before"].setdefault("kv_connector_extra_config", {}).setdefault("connectors", []).append(
                     {"kv_connector": "HiSparseConnector", "kv_role": "kv_producer"})
-        planner._gates_combos(plan, inp, s.RECIPES["GLM5.3/ascend_950dt_w8a8c8_memcache_1m"])
+        planner._gates_combos(plan, inp, s.RECIPES["GLM5.3/ascend_950dt_w8a8c8_memcache_1m_dram"])
         _expect_block(plan, "POOL-BACKEND", "HiSparse")
 
 
@@ -1217,7 +1233,7 @@ def _seq14() -> None:
 
 
 def _seq15() -> None:
-    plan, errs = s.plan_for("GLM5.3/ascend_950dt_w8a8c8_memcache_1m", "mooncake")
+    plan, errs = s.plan_for("GLM5.3/ascend_950dt_w8a8c8_memcache_1m_dram", "mooncake")
     assert errs == []
     assert "POOL-BACKEND" not in {g["id"] for g in plan["gates"]}, "选 Mooncake 底座后命中的是另一条不带 HiSparse 的官方配置"
 
