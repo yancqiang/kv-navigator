@@ -221,8 +221,12 @@ def audit(preset: Dict[str, Any], name: str = "", expected_gen: Optional[str] = 
         findings.append(Finding("W", "NO-HARDWARE", "%s 的 preset 没有 hardware 字段，代次只能靠镜像/目录名推断" % name))
 
     declared = preset.get("preset")
-    # point 副本目录是 `<preset>__<point>`，自报的仍是裸 preset 名
+    # point 副本目录是 `<preset>__<point>` 或 `<preset>_dram/_ssd`，自报的仍是裸 preset 名
     base_name = name.split("__", 1)[0] if name else name
+    for suffix in ("_dram", "_ssd"):
+        if base_name.endswith(suffix):
+            base_name = base_name[: -len(suffix)]
+            break
     if isinstance(declared, str) and declared and base_name and declared != base_name:
         findings.append(Finding("W", "PRESET-NAME-MISMATCH",
                                 "preset 自报 %s，目录/文件名是 %s" % (declared, name)))
