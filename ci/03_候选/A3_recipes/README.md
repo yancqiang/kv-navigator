@@ -27,35 +27,41 @@
 
 | 模型 | 基线 recipe | 台数 | `_mooncake`（三级） | `_memcache`（二级） |
 |---|---|---|---|---|
-| DeepSeek-V4-Flash | `ascend_a3_mixed` | 1 | `ascend_a3_mixed_mooncake` | `ascend_a3_mixed_memcache` |
-| DeepSeek-V4-Flash | `ascend_a3_w8a8_pd` | 2 | `ascend_a3_w8a8_pd_mooncake` | `ascend_a3_w8a8_pd_memcache` |
-| DeepSeek-V4-Pro | `ascend_910c` | 2 | `ascend_910c_mooncake` | `ascend_910c_memcache` |
-| DeepSeek-V4.1-Flash | `ascend_a3_memcache_dp16` | 2 | `ascend_a3_memcache_dp16_mooncake` | `ascend_a3_memcache_dp16_memcache` |
-| DeepSeek-V4.1-Flash | `ascend_a3_memcache_pool` | 2 | `ascend_a3_memcache_pool_mooncake` | `ascend_a3_memcache_pool_memcache` |
-| DeepSeek-V4.1-Flash | `ascend_a3_w4a8_colocated` | 1 | `ascend_a3_w4a8_colocated_mooncake` | `ascend_a3_w4a8_colocated_memcache` |
-| DeepSeek-V4.1-Flash | `ascend_a3_w4a8_pd` | 2 | `ascend_a3_w4a8_pd_mooncake` | `ascend_a3_w4a8_pd_memcache` |
-| DeepSeek-V4.1-Flash | `ascend_a3_w4a8_pd__dp16` | 2 | `ascend_a3_w4a8_pd__dp16_mooncake` | `ascend_a3_w4a8_pd__dp16_memcache` |
-| GLM-5.3-Flash | `ascend_910c_core_python` | 1 | `ascend_910c_core_python_mooncake` | `ascend_910c_core_python_memcache` |
-| GLM-5.3-Flash | `ascend_a3_w8a8_memcache_pd` | 2 | `ascend_a3_w8a8_memcache_pd_mooncake` | `ascend_a3_w8a8_memcache_pd_memcache` |
-| GLM-5.3-Flash | `ascend_a3_w8a8_pd` | 2 | `ascend_a3_w8a8_pd_mooncake` | `ascend_a3_w8a8_pd_memcache` |
-| GLM-5.3-Flash | `ascend_a3_w8a8_single` | 1 | `ascend_a3_w8a8_single_mooncake` | `ascend_a3_w8a8_single_memcache` |
-| GLM5.3 | `ascend_910c_core_python` | 1 | `ascend_910c_core_python_mooncake` | `ascend_910c_core_python_memcache` |
-| GLM5.3 | `ascend_a3_w8a8c8_colocated` | 2 | `ascend_a3_w8a8c8_colocated_mooncake` | `ascend_a3_w8a8c8_colocated_memcache` |
-| GLM5.3 | `ascend_a3_w8a8c8_memcache` | 4 | `ascend_a3_w8a8c8_memcache_mooncake` | `ascend_a3_w8a8c8_memcache_memcache` |
-| GLM5.3 | `ascend_a3_w8a8c8_pd` | 4 | `ascend_a3_w8a8c8_pd_mooncake` | `ascend_a3_w8a8c8_pd_memcache` |
-| GLM5.3 | `ascend_a3_w8a8c8_pd__input_4k` | 4 | `ascend_a3_w8a8c8_pd__input_4k_mooncake` | `ascend_a3_w8a8c8_pd__input_4k_memcache` |
-| GLM5.3 | `ascend_a3_w8a8c8_pd__long_context` | 4 | `ascend_a3_w8a8c8_pd__long_context_mooncake` | `ascend_a3_w8a8c8_pd__long_context_memcache` |
-| GLM5.3 | `ascend_a3_w8a8c8_single` | 1 | `ascend_a3_w8a8c8_single_mooncake` | `ascend_a3_w8a8c8_single_memcache` |
-| Kimi-K3.1-Pro | `ascend_a3_w4a8_8p8d` | 16 | `ascend_a3_w4a8_8p8d_mooncake` | `ascend_a3_w4a8_8p8d_memcache` |
-| Kimi-K3.1-Pro | `ascend_a3_w4a8_8p8d__basic` | 12 | `ascend_a3_w4a8_8p8d__basic_mooncake` | `ascend_a3_w4a8_8p8d__basic_memcache` |
-| Kimi-K3.1-Pro | `ascend_a3_w4a8_memcache` | 12 | `ascend_a3_w4a8_memcache_mooncake` | `ascend_a3_w4a8_memcache_memcache` |
-| Qwen3.8-27B | `ascend_910c_python` | 1 | `ascend_910c_python_mooncake` | `ascend_910c_python_memcache` |
-| Qwen3.8-27B | `ascend_a3_3p1d` | 4 | `ascend_a3_3p1d_mooncake` | `ascend_a3_3p1d_memcache` |
-| Qwen3.8-27B | `ascend_a3_w8a8c8` | 1 | `ascend_a3_w8a8c8_mooncake` | `ascend_a3_w8a8c8_memcache` |
-| Qwen3.8-Flash-Next | `a3_single_node` | 1 | `a3_single_node_mooncake` | `a3_single_node_memcache` |
-| Qwen3.8-Flash-Next | `ascend_910c_pd` | 2 | `ascend_910c_pd_mooncake` | `ascend_910c_pd_memcache` |
-| Qwen4-35B-A3B | `a3_single_node` | 1 | `a3_single_node_mooncake` | `a3_single_node_memcache` |
-| Qwen4-35B-A3B | `ascend_910c_pd` | 2 | `ascend_910c_pd_mooncake` | `ascend_910c_pd_memcache` |
+| MiniMax-M2.7 | `ascend_a3_w8a8_single` | 1 | — | `ascend_a3_w8a8_single_memcache` |
+| MiniMax-M2.7 | `ascend_pd` | 2 | `ascend_pd_mooncake` | `ascend_pd_memcache` |
+| MiniMax-M3 | `ascend_bf16_dual_node` | 2 | `ascend_bf16_dual_node_mooncake` | `ascend_bf16_dual_node_memcache` |
+| MiniMax-M3 | `ascend_w8a8_128k` | 1 | `ascend_w8a8_128k_mooncake` | `ascend_w8a8_128k_memcache` |
+| MiniMax-M3 | `ascend_w8a8_1m` | 1 | `ascend_w8a8_1m_mooncake` | `ascend_w8a8_1m_memcache` |
+| MiniMax-M3 | `ascend_w8a8_1m_pd` | 3 | `ascend_w8a8_1m_pd_mooncake` | `ascend_w8a8_1m_pd_memcache` |
+| MiniMax-M3 | `ascend_w8a8_dual_node` | 2 | `ascend_w8a8_dual_node_mooncake` | `ascend_w8a8_dual_node_memcache` |
+| MiniMax-M3 | `ascend_w8a8_pd` | 3 | `ascend_w8a8_pd_mooncake` | `ascend_w8a8_pd_memcache` |
+| MiniMax-M3 | `ascend_w8a8_pd_pool_dram` | 3 | `ascend_w8a8_pd_pool_dram_mooncake` | `ascend_w8a8_pd_pool_dram_memcache` |
+| MiniMax-M3.1-Flash | `ascend_a3_w4a8_1m_pd` | 3 | `ascend_a3_w4a8_1m_pd_mooncake` | `ascend_a3_w4a8_1m_pd_memcache` |
+| MiniMax-M3.1-Flash | `ascend_a3_w4a8_agg` | 1 | `ascend_a3_w4a8_agg_mooncake` | `ascend_a3_w4a8_agg_memcache` |
+| MiniMax-M3.1-Flash | `ascend_a3_w4a8_c8_pd` | 3 | `ascend_a3_w4a8_c8_pd_mooncake` | `ascend_a3_w4a8_c8_pd_memcache` |
+| MiniMax-M3.1-Flash | `ascend_a3_w4a8_c8_pd__128k` | 3 | `ascend_a3_w4a8_c8_pd__128k_mooncake` | `ascend_a3_w4a8_c8_pd__128k_memcache` |
+| MiniMax-M3.1-Flash | `ascend_a3_w4a8_c8_pd__4k` | 3 | `ascend_a3_w4a8_c8_pd__4k_mooncake` | `ascend_a3_w4a8_c8_pd__4k_memcache` |
+| MiniMax-M3.1-Flash | `ascend_a3_w4a8_c8_pd_pool_dram` | 3 | `ascend_a3_w4a8_c8_pd_pool_dram_mooncake` | `ascend_a3_w4a8_c8_pd_pool_dram_memcache` |
+| MiniMax-M3.1-Flash | `ascend_a3_w4a8_c8_pd_pool_dram__128k` | 3 | `ascend_a3_w4a8_c8_pd_pool_dram__128k_mooncake` | `ascend_a3_w4a8_c8_pd_pool_dram__128k_memcache` |
+| MiniMax-M3.1-Flash | `ascend_a3_w4a8_c8_pd_pool_dram__4k` | 3 | `ascend_a3_w4a8_c8_pd_pool_dram__4k_mooncake` | `ascend_a3_w4a8_c8_pd_pool_dram__4k_memcache` |
+| Qwen3-235B-A22B-Instruct-2507 | `ascend_a3_w8a8_pd` | 3 | `ascend_a3_w8a8_pd_mooncake` | `ascend_a3_w8a8_pd_memcache` |
+| Qwen3-235B-A22B-Instruct-2507 | `ascend_a3_w8a8_single` | 1 | `ascend_a3_w8a8_single_mooncake` | `ascend_a3_w8a8_single_memcache` |
+| Qwen3-30B-A3B | `ascend_a3_w8a8_tp4` | 1 | `ascend_a3_w8a8_tp4_mooncake` | `ascend_a3_w8a8_tp4_memcache` |
+| Qwen3.5-397B-A17B | `ascend_a3_memcache_pd_dram` | 2 | `ascend_a3_memcache_pd_dram__ci_mooncake` | `ascend_a3_memcache_pd_dram__ci_memcache` |
+| Qwen3.5-397B-A17B | `ascend_a3_w4a8_mtp_pd` | 2 | `ascend_a3_w4a8_mtp_pd_mooncake` | `ascend_a3_w4a8_mtp_pd_memcache` |
+| Qwen3.5-397B-A17B | `ascend_a3_w4a8c8_memcache_pd_dram` | 2 | `ascend_a3_w4a8c8_memcache_pd_dram__ci_mooncake` | `ascend_a3_w4a8c8_memcache_pd_dram__ci_memcache` |
+| Qwen3.5-397B-A17B | `ascend_a3_w4a8c8_pd` | 2 | `ascend_a3_w4a8c8_pd_mooncake` | `ascend_a3_w4a8c8_pd_memcache` |
+| Qwen3.6-27B | `ascend_910c_low_latency` | 1 | `ascend_910c_low_latency_mooncake` | `ascend_910c_low_latency_memcache` |
+| Qwen3.6-27B | `ascend_910c_python` | 1 | `ascend_910c_python_mooncake` | `ascend_910c_python_memcache` |
+| Qwen3.6-27B | `ascend_910c_tp2dp8` | 1 | `ascend_910c_tp2dp8_mooncake` | `ascend_910c_tp2dp8_memcache` |
+| Qwen3.6-27B | `ascend_910c_tp8dp2` | 1 | `ascend_910c_tp8dp2_mooncake` | `ascend_910c_tp8dp2_memcache` |
+| Qwen3.6-35B-A3B | `ascend_a3_w4a8c8_memcache_pd` | 2 | `ascend_a3_w4a8c8_memcache_pd__ci_mooncake` | `ascend_a3_w4a8c8_memcache_pd__ci_memcache` |
+| Qwen3.6-35B-A3B | `ascend_a3_w4a8c8_memcache_pd__two_decode` | 2 | `ascend_a3_w4a8c8_memcache_pd__two_decode__ci_mooncake` | `ascend_a3_w4a8c8_memcache_pd__two_decode__ci_memcache` |
+| Qwen3.6-35B-A3B | `ascend_a3_w4a8c8_pd` | 2 | `ascend_a3_w4a8c8_pd_mooncake` | `ascend_a3_w4a8c8_pd_memcache` |
+| Qwen3.6-35B-A3B | `ascend_a3_w4a8c8_pd__two_decode` | 2 | `ascend_a3_w4a8c8_pd__two_decode_mooncake` | `ascend_a3_w4a8c8_pd__two_decode_memcache` |
+| Qwen3.6-35B-A3B | `ascend_a3_w4a8c8_pool_dram` | 2 | `ascend_a3_w4a8c8_pool_dram_mooncake` | `ascend_a3_w4a8c8_pool_dram_memcache` |
+| Qwen3.6-35B-A3B | `ascend_a3_w4a8c8_tp1` | 1 | `ascend_a3_w4a8c8_tp1_mooncake` | `ascend_a3_w4a8c8_tp1_memcache` |
+| Qwen3.6-35B-A3B | `ascend_a3_w8a8_tp2` | 1 | `ascend_a3_w8a8_tp2_mooncake` | `ascend_a3_w8a8_tp2_memcache` |
 
 ## 跑之前（每个配方都一样）
 
