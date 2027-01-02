@@ -52,7 +52,7 @@ def _copy_tree_pred(src, names) -> list[str]:
 def stage_data(root: Path) -> dict:
     """把只读数据铺进 root/_data：recipes（仅 preset.json）、版本矩阵、规则、池化策略。"""
     data = root / "_data"
-    counts = {"recipes": 0, "matrix": 0, "rules": 0, "catalog": 0}
+    counts = {"recipes": 0, "matrix": 0, "rules": 0, "catalog": 0, "templates": 0}
     recipes_src = REPO_ROOT / "recipes" if (REPO_ROOT / "recipes").is_dir() else DELIVERY / "知识库" / "recipes"
     noise = ("官方recipes", "基于官方recipes_加KVpool", "_tools", "_sources")
     presets = sorted(recipes_src.glob("*/*/preset.json")) + sorted(recipes_src.glob("*/*/*/preset.json"))
@@ -82,6 +82,10 @@ def stage_data(root: Path) -> dict:
                                 ignore=_copy_tree_pred, dirs_exist_ok=True)
                 counts["rules"] += len(list((data_src / sub).glob("*.yaml")))
     shutil.copy2(REPO_ROOT / "kv_navigator" / "data" / "pool_policy.json", data / "pool_policy.json")
+    templates_src = REPO_ROOT / "templates"
+    if templates_src.is_dir():
+        shutil.copytree(templates_src, data / "templates", ignore=_copy_tree_pred, dirs_exist_ok=True)
+        counts["templates"] = len(list(templates_src.glob("*.yaml")))
     return counts
 
 
