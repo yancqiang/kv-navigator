@@ -1,0 +1,73 @@
+source <(sed 's/\r$//' "$(dirname "$0")/00_env.sh")
+# ===== KV 池（MemCache standalone）：本机参数，可用同名环境变量覆盖 =====
+: "${POOL_CFG_DIR:=/mnt/share_space/kvpool/ascend_a3_four_nodes_pd_memcache}"
+: "${MEMCACHE_INSTALL_PATH:?请先 export MEMCACHE_INSTALL_PATH=<pip show memcache_hybrid 的 Location>}"
+test -d "$POOL_CFG_DIR" || { echo "缺少池配置目录：$POOL_CFG_DIR" >&2; exit 1; }
+test -r "$POOL_CFG_DIR/mmc-local.conf" || { echo "缺少 $POOL_CFG_DIR/mmc-local.conf（先跑 steps/01_pool-config.sh）" >&2; exit 1; }
+# =====================================================
+docker run -d --name "${OWNER}-${CASE_ID}-p0" --label owner="${OWNER}" --label case="${CASE_ID}" --label role=p0 --log-opt max-size=100m --log-opt max-file=1 --ulimit memlock=-1 -v /mnt/weight:/mnt/weight:ro -v /mnt/weight2:/mnt/weight2:ro --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \
+  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \
+  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /etc/hccn.conf:/etc/hccn.conf:ro \
+  --net=host --shm-size=512g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=3600 \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=1 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_IF_IP=$PREFILL_NODE_1 \
+  -e TP_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_BUFFSIZE=256 \
+  -e ASCEND_AGGREGATE_ENABLE=1 \
+  -e ASCEND_TRANSPORT_PRINT=1 \
+  -e ACL_OP_INIT_MODE=1 \
+  -e ASCEND_A3_ENABLE=1 \
+  -e VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=480 \
+  -e VLLM_ASCEND_ENABLE_FLASHCOMM1=1 \
+  -e VLLM_ASCEND_ENABLE_FUSED_MC2=1 \
+  -e LD_LIBRARY_PATH=$ASCEND_LIBRARY_PATH \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  -v "$POOL_CFG_DIR":"$POOL_CFG_DIR" \
+  -e MMC_LOCAL_CONFIG_PATH="$POOL_CFG_DIR/mmc-local.conf" \
+  -e PYTHONHASHSEED="0" \
+  -e VLLM_USE_MODELSCOPE="False" \
+  quay.io/ascend/vllm-ascend:v0.23.0-a3 \
+  vllm serve "${MODEL_PATH}" \
+  --host 0.0.0.0 \
+  --seed 1024 \
+  --served-model-name glm-5 \
+  --trust-remote-code \
+  --quantization ascend \
+  --hf-overrides '{"use_index_cache":true,"index_topk_freq":4}' \
+  --kv-transfer-config '{"kv_connector":"MultiConnector","kv_role":"kv_producer","kv_port":"30000","kv_connector_extra_config":{"connectors":[{"kv_connector":"MooncakeConnectorV1","kv_role":"kv_producer","kv_port":"30000","kv_connector_extra_config":{"prefill":{"dp_size":2,"tp_size":16},"decode":{"dp_size":8,"tp_size":4},"use_ascend_direct":true}},{"kv_connector":"AscendStoreConnector","kv_role":"kv_producer","kv_connector_extra_config":{"backend":"memcache","lookup_rpc_port":"0","use_layerwise":false}}]}}' \
+  --tensor-parallel-size 16 \
+  --data-parallel-size 2 \
+  --data-parallel-size-local 1 \
+  --data-parallel-address $PREFILL_NODE_1 \
+  --data-parallel-rank 0 \
+  --data-parallel-external-lb \
+  --enable-expert-parallel \
+  --port 6700 \
+  --data-parallel-rpc-port 10521 \
+  --speculative-config '{"num_speculative_tokens":1,"method":"deepseek_mtp","enforce_eager":true}' \
+  --max-model-len 131072 \
+  --additional-config '{"enable_dsa_cp":true}' \
+  --max-num-batched-tokens 4096 \
+  --max-num-seqs 64 \
+  --enable-chunked-prefill \
+  --gpu-memory-utilization 0.95 \
+  --enforce-eager \
+  --enable-auto-tool-choice \
+  --tool-call-parser glm47 \
+  --reasoning-parser glm45
