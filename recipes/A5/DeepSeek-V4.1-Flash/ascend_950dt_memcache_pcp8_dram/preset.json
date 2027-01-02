@@ -13,7 +13,7 @@
  "image": {
   "vllm": "quay.io/ascend/vllm-ascend:v0.34.0rc1-a5"
  },
- "default_point": "ssd",
+ "default_point": "dram",
  "points": {
   "dram": {
    "label": "DRAM",
