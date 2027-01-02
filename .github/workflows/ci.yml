@@ -34,3 +34,7 @@ jobs:
         env:
           PYTHONUTF8: "1"
         run: python tools/e2e_regression.py
+      - name: Bundle snapshot (envcheck/deploy/acceptance)
+        env:
+          PYTHONUTF8: "1"
+        run: python ci/02_工具/bundle_snapshot.py
