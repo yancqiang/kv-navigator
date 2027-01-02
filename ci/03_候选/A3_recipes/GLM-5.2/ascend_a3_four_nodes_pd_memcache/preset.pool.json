@@ -1,0 +1,77 @@
+{
+  "recipe": "GLM-5.2/ascend_a3_four_nodes_pd_memcache",
+  "derived_from": "GLM-5.2/ascend_a3_four_nodes_pd",
+  "pool": "memcache",
+  "tier": "L2 (HBM->DRAM)",
+  "per_server": {
+    "dram_bytes": 687194767360,
+    "dram_gib": 640,
+    "ssd_bytes": 858993459200,
+    "ssd_gib": 800,
+    "ssd_enabled": false
+  },
+  "servers": [
+    "P0",
+    "P1",
+    "D0",
+    "D1"
+  ],
+  "server_count": 4,
+  "total": {
+    "dram_bytes": 2748779069440,
+    "ssd_bytes": 0
+  },
+  "where": {
+    "master_or_meta": "P0"
+  },
+  "steps": {
+    "config": "01_pool-config.sh",
+    "master_or_meta": "02_pool-meta-on-P0.sh",
+    "check": "07_pool-check.sh"
+  },
+  "ports": {
+    "meta": 5000,
+    "config_store": 6000,
+    "metrics": 8008
+  },
+  "client_config": {
+    "file": "mmc-local.conf",
+    "dram_per_die": "0GB"
+  },
+  "standalone": {
+    "file": "mmc-local-standalone.conf",
+    "dram_per_die_gb": 40,
+    "dies": 16,
+    "per_server_bytes": 687194767360,
+    "storage_enabled": false
+  },
+  "connector": {
+    "P": {
+      "kv_connector": "AscendStoreConnector",
+      "kv_role": "kv_producer",
+      "kv_connector_extra_config": {
+        "backend": "memcache",
+        "lookup_rpc_port": "0",
+        "use_layerwise": false
+      }
+    },
+    "D": {
+      "kv_connector": "AscendStoreConnector",
+      "kv_role": "kv_consumer",
+      "kv_connector_extra_config": {
+        "backend": "memcache",
+        "lookup_rpc_port": "1",
+        "use_layerwise": false
+      }
+    },
+    "mixed": {
+      "kv_connector": "AscendStoreConnector",
+      "kv_role": "kv_both",
+      "kv_connector_extra_config": {
+        "backend": "memcache",
+        "lookup_rpc_port": "0",
+        "use_layerwise": false
+      }
+    }
+  }
+}
