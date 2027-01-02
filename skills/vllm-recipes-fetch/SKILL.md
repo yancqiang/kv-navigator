@@ -32,9 +32,11 @@ KV Navigator 的 recipes 代次流水线。**所有命令在仓库根执行**（
   （清单取 `.md` 目录与页面 payload 的并集，防目录漏项）。
 - **第二排按钮 = point**（如 `135K with PCP16 Prefill` / `135K with eager PCP16 Prefill (4K inputs)` /
   `1M with DCP16 Prefill and DCP8 Decode`）：数据在**同一个** `preset.json` 的 `points` 里，不用单独发请求，
-  但**每个 point 是一份独立 recipe**——`fetch` 落盘时拆成 `<preset>`（default point）和
-  `<preset>__<point>`（其余 point，只改 `default_point`）。`fetch` 每行打印 `points=...`，
-  `check --verbose` 列出每个 recipe 的 point；老树用 `python tools/recipes_sync.py split` 补齐。
+  但**每个 point 是一份独立 recipe**。落盘命名：
+  - 池化 recipe 的基准名带层级：`_dram`（默认）/ `_ssd`（三级），如 `ascend_a3_w8a8c8_memcache_dram`；
+  - 非池化基准不加后缀，其它 point 用 `__<point>`（如 `ascend_a3_w8a8c8_pd__long_context`），
+    `ssd` 这个 point 用 `_ssd`（与 `_dram` 并列，如 `ascend_950dt_w8a8c8_memcache_ssd`）。
+  `fetch` 每行打印 `points=...`，`check --verbose` 列出每个 recipe 的 point；老树用 `split` 补齐。
 - `preset=baseline` 是页面伪选项（`presets/baseline.json` 返回 404），不是 recipe，按"全部"处理。
 - URL 里的 `hardware / variant / strategy / nodes / pd_router / pd_connector / kv_offload` 是**筛选条件**，
   最终只落到某个 preset id；不要按 URL 组合建目录，也不要按 URL 判断"少抓了"。
@@ -54,11 +56,13 @@ python tools/recipes_sync.py fetch --dry-run --url "<recipes.vllm.ai 链接>"
 python tools/recipes_sync.py fetch --model deepseek-ai/DeepSeek-V4.1-Flash
 python tools/recipes_sync.py fetch --url "https://recipes.vllm.ai/deepseek-ai/DeepSeek-V4.1-Flash?...&preset=ascend_a3_memcache_pool"
 
-# 3) 老树补 point 副本（新抓的已自动拆；幂等）
+# 3) 补 point 副本 + 启动脚本（离线、幂等）
 python tools/recipes_sync.py split
+python tools/recipes_sync.py scripts
 
-# 4) 重建三级目录（catalog.yaml 是生成物，不要手改）
-python tools/build_recipe_catalog.py
+# 4) 重建清单与三级目录（catalog.yaml / index.yaml 都是生成物，不要手改）
+python tools/recipes_sync.py index
+python tools/build_recipe_catalog.py --no-copy
 
 # 5) 校验必须 PASS（E=0）
 python tools/recipes_sync.py check
@@ -83,13 +87,15 @@ python -m kv_navigator.selfcheck
 | `PRESET-BROKEN` | E | preset.json 读不了 | 重抓该条 |
 | `GEN-UNKNOWN` | W | 无 hardware/镜像/名字信号 | 人工确认代次后再落盘 |
 | `MODEL-DIR-ALIAS` | W | 同一模型有多个目录（如 `GLM5.3` 与 `GLM-5.3`） | 合并目录后再抓 |
-| `MISSING-POINT` | E | 多 point 的 preset 少了 `<preset>__<point>` 副本 | `python tools/recipes_sync.py split` |
+| `MISSING-POINT` | E | 多 point 的 preset 少了 `<preset>__<point>` 或 `_ssd` 副本 | `python tools/recipes_sync.py split` |
+| `MISSING-SCRIPTS` | E | recipe 目录只有 preset.json、没有启动脚本 | `python tools/recipes_sync.py scripts` |
+| `INDEX-STALE` | W | `recipes/index.yaml` 与磁盘条数不一致 | `python tools/recipes_sync.py index` |
 | `POINT-MISMATCH` | E | point 副本的 `default_point` 与目录名不符 | 重跑 `split`（会保留已有目录，需先删错的那份） |
-| `POINT-ORPHAN` | E | 只有 `<preset>__<point>`，缺裸 preset | 补裸 preset 或删掉副本 |
+| `POINT-ORPHAN` | E | 只有 point 副本，缺基准目录 | 补基准或删掉副本 |
 | `NO-HARDWARE` | W | preset 没 `hardware` 字段 | 仅记录；代次靠镜像/目录名推断 |
 | `KV-FP8-DTYPE` | I | A2/A3 带 `--kv-cache-dtype fp8` | 官方配方如此，不拦 |
 
-## 新增条数会动基线条数（当前 105 = 88 preset + 17 point 副本）
+## 新增条数会动基线条数（当前 118 = 101 preset + 17 point 副本）
 
 `fetch` 新增 recipe 后会打印待同步清单，逐项改完再跑测试：
 `01_知识库补齐/三库一表/kb/recipe_var_map.yaml`（`preset_count` / `recipe_count`）、`01_知识库补齐/三库一表/validate.py`、
