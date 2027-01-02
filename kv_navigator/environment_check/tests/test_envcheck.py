@@ -289,7 +289,8 @@ class FromPlanTest(unittest.TestCase):
         self.assertEqual(spec.image, "quay.io/ascend/vllm-ascend:v0.34.0rc1")
         self.assertEqual(spec.nic, "eth0")
         n0, n1 = spec.nodes
-        self.assertEqual((n0.name, n0.role, n0.host, n0.npus), ("N0", "prefill", "192.0.2.11", 8))
+        self.assertEqual((n0.name, n0.role, n0.host, n0.npus, n0.physical_cards),
+                         ("N0", "prefill", "192.0.2.11", 16, 8))
         self.assertEqual((n1.name, n1.role), ("N1", "decode"))
         # 每台 640GiB = per_node_dram_gib；P 与 D 相同
         self.assertEqual([managed_memory_mb_for(item, spec) for item in spec.nodes], [640 * 1024, 640 * 1024])
@@ -519,7 +520,7 @@ class RenderTest(unittest.TestCase):
         host = (self.bundle / "00_host_precheck.sh").read_text(encoding="utf-8")
         self.assertIn("IMAGE='quay.io/ascend/vllm-ascend:v0.34.0rc1'", host)
         self.assertIn("PORTS=(50099 9003 19000 19001 19002 2379 2380 16600 8000 8001 8002 8003 8004 8005 8006 8007)", host)
-        self.assertIn("'N0|prefill|kv_navigator_glm53_a3_4n_N0|192.0.2.11|8|655360|quay.io/ascend/vllm-ascend:v0.34.0rc1'", host)
+        self.assertIn("'N0|prefill|kv_navigator_glm53_a3_4n_N0|192.0.2.11|16|655360|quay.io/ascend/vllm-ascend:v0.34.0rc1'", host)
         self.assertIn("HOST_PRECHECK_OK", host)
         self.assertIn("HOST_PRECHECK_FAIL", host)
         self.assertIn('DATA_DIR="${KV_NAVIGATOR_DATA_DIR:-/data2}"', host)  # 默认值位置不能带引号
@@ -598,7 +599,7 @@ class RenderTest(unittest.TestCase):
                       + "".join(f"| {i}     910B3 | OK | 100 |\n" for i in range(8))
                       + "| Process id | Process name |\n| 0 | 123 | python |\n")
         import os
-        for sample, expected in ((old_format, "8"), (new_format, "8")):
+        for sample, expected in ((old_format, "16"), (new_format, "8")):
             # Git Bash 会把以 / 开头的参数当作路径转换，改用 eval + 环境变量传入
             proc = subprocess.run([bash, "-c", 'eval "$PIPE"'], capture_output=True, text=True,
                                   env={**os.environ, "NPU_INFO": sample, "PIPE": pipeline})
@@ -682,7 +683,7 @@ vllm serve model \\
 
 NPU_INFO_A3 = (
     "+---+---+---+---+\n| NPU | Name | Health | Power(W) |\n| Chip | Bus-Id | AICore(%) | HBM |\n+---+---+---+---+\n"
-    + "".join(f"| {index} | 910_93B1 | OK | 100 |\n| {index} | 0000:1B:00.0 | 0 | 0 |\n" for index in range(8))
+    + "".join(f"| {index} | 910_93B1 | OK | 100 |\n| {index} | 0000:1B:00.0 | 0 | 0 |\n" for index in range(16))
 )
 
 
@@ -740,7 +741,7 @@ class ExtraChecksFunctionTest(unittest.TestCase):
     def test_npu_smi_parsing(self):
         process = "+---+---+---+---+\n| NPU | Process id | Process name | Memory |\n| 2 | 12345 | python | 1024 |\n| 3 | 12346 | vllm | 512 |\n"
         info = self.ec.classify_npu_smi(NPU_INFO_A3 + process)
-        self.assertEqual(info, {"count": 8, "models": ["910_93B1"], "hardware": "A3"})
+        self.assertEqual(info, {"count": 16, "models": ["910_93B1"], "hardware": "A3"})
         self.assertEqual(self.ec.npu_processes(NPU_INFO_A3 + process), ["12345 python", "12346 vllm"])
         a2 = self.ec.classify_npu_smi("| NPU | Name | Health |\n| 0 | 910B4 | OK |\n| 0 | 0000:C1:00.0 | 0 |\n")
         self.assertEqual((a2["count"], a2["hardware"]), (1, "A2"))
