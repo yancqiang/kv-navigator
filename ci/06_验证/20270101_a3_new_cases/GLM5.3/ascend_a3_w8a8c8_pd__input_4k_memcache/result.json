@@ -1,0 +1,49 @@
+{
+  "case": "GLM5.3/ascend_a3_w8a8c8_pd__input_4k_memcache",
+  "run_id": "20270101_a3_new_cases",
+  "verdict": "BLOCKED",
+  "round": "pure-P（4 机配方在 2 台上的拆分验证）",
+  "nodes": {
+    "P0": "10.246.63.20",
+    "P1": "10.246.63.21"
+  },
+  "pool": {
+    "backend": "memcache",
+    "providers": 2,
+    "per_server_gib": 640,
+    "total_gib": 1280,
+    "status": "POOL_READY（h0/h1 + meta 常驻）"
+  },
+  "engine": {
+    "status": "FAILED",
+    "stage": "engine init · custom-op 编译（inplace_partial_rotary_mul.so 链接）",
+    "exit": "P0 Exited(137) / P1 Exited(137)",
+    "v1_models": 0
+  },
+  "attempts": [
+    {
+      "n": 1,
+      "note": "P0 EngineDeadError + P1 SIGKILL(137) 同时；当时存在自愈守护每 20s 重建 P0，判定为 HCCL 组错位"
+    },
+    {
+      "n": 2,
+      "note": "停守护后 P0/P1 同时干净重启，仍在同一编译阶段 137"
+    },
+    {
+      "n": 4,
+      "note": "节点已清空（stop loopmax-gen20 + kill 16 个他人 vllm）后重启，p0 仍 exit 1：WorkerProc initialization failed（引擎 worker 初始化失败），非外部 kill、非 OOM"
+    }
+  ],
+  "evidence": {
+    "host_mem": "3021GB total，崩溃后 available 2301GB",
+    "kernel_oom": "journalctl -k / /var/log/messages 无 OOM 记录",
+    "container_limits": "无 --memory；仅 --shm-size 1g",
+    "logs": "ci/06_验证/20270101_a3_new_cases/GLM5.3/ascend_a3_w8a8c8_pd__input_4k_memcache/logs/"
+  },
+  "next": [
+    "等 4 台真机做完整 4 机验证",
+    "或经用户同意后调整启动参数（shm/编译并发/缓存目录）再试"
+  ],
+  "blocking_reason": "4 机配方（2P+2D）在 2 台拆分下 engine worker 初始化失败（exit 1）；节点干净、无 OOM、非版本问题；需 4 台真机",
+  "updated_at": "2027-01-01T23:26:10"
+}

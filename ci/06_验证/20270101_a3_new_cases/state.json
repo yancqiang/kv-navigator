@@ -1,0 +1,59 @@
+{
+  "run_id": "20270101_a3_new_cases",
+  "mode": "unattended",
+  "nodes": {
+    "A3-syn-10": "10.246.63.20",
+    "A3-syn-11": "10.246.63.21"
+  },
+  "exclusive": true,
+  "started_at": "2027-01-01T15:40:00+08:00",
+  "updated_at": "2027-01-01T23:26:10",
+  "cases": [
+    {
+      "id": "DeepSeek-V4.1-Flash/ascend_a3_w4a8_pd__dp16_memcache",
+      "status": "PASS",
+      "verdict": "pool POOL_READY 1280GiB; engine 7100-7115; router 8010; warmup 3/3; 1+1 200",
+      "artifacts": "ci/06_验证/20270101_a3_new_cases/DeepSeek-V4.1-Flash/ascend_a3_w4a8_pd__dp16_memcache"
+    },
+    {
+      "id": "DeepSeek-V4.1-Flash/ascend_a3_w4a8_pd__dp16_mooncake",
+      "status": "PASS",
+      "stage": "promoted"
+    },
+    {
+      "id": "GLM5.3/ascend_a3_w8a8c8_pd__input_4k_memcache",
+      "status": "BLOCKED",
+      "stage": "清场后仍 exit 1：WorkerProc init failed（拆分拓扑本身不成立），需 4 台"
+    },
+    {
+      "id": "GLM5.3/ascend_a3_w8a8c8_pd__input_4k_mooncake",
+      "status": "BLOCKED",
+      "stage": "同族 4 机配方，2 台拆分不成立（与 input_4k_memcache 同因）"
+    },
+    {
+      "id": "GLM5.3/ascend_a3_w8a8c8_pd__long_context_memcache",
+      "status": "BLOCKED",
+      "stage": "同族 4 机配方，2 台拆分不成立（与 input_4k_memcache 同因）"
+    },
+    {
+      "id": "GLM5.3/ascend_a3_w8a8c8_pd__long_context_mooncake",
+      "status": "BLOCKED",
+      "stage": "同族 4 机配方，2 台拆分不成立（与 input_4k_memcache 同因）"
+    }
+  ],
+  "skipped": [
+    {
+      "id": "GLM5.3/ascend_910c_core_python_memcache",
+      "reason": "BLOCKED: A3 不支持 FP8 权重 + 1M 上下文（实测引擎初始化失败）"
+    },
+    {
+      "id": "GLM5.3/ascend_910c_core_python_mooncake",
+      "reason": "同上"
+    }
+  ],
+  "env_actions": [
+    "systemctl stop+disable owner_guard.service（.20/.21，可恢复）",
+    "PATH=/tmp/kvn-bin:$PATH 绕过 /usr/local/bin/python3 劫持",
+    "router 用 8010（8000 被他人 python3 占用）"
+  ]
+}

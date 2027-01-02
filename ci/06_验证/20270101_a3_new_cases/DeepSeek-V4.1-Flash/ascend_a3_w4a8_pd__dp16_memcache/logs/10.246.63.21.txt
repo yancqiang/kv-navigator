@@ -1,0 +1,11 @@
+rc=0 artifact=D:\2021年\数据挖掘\2026小巧灵\artifacts\query_1798792872.json
+y00864426-ascend-a3-w4a8-pd--dp16-memcache-d0|Up 26 minutes
+y00864426-ascend-a3-w4a8-pd--dp16-memcache-h1|Up 27 minutes
+--- ports ---
+:7100 :7101 :7102 :7103 :7104 :7105 :7106 :7107 :7108 :7109 :7110 :7111 :7112 :7113 :7114 :7115 
+--- logs ---
+### y00864426-ascend-a3-w4a8-pd--dp16-memcache-d0
+INFO:     10.246.63.20:38868 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(Worker_DP0_EP0 pid=1797) INFO 01-01 08:41:00 [pull_worker.py:1420] KV cache transfer for requests ['chatcmpl-236060ee-aade-4197-867d-f47c337bc22e-b0836505'] took 0.80 ms (54 ranges, 6398592 bytes). local_ip 10.246.63.21 local_device_id 0 remote_session_id 10.246.63.20:15775
+INFO:     10.246.63.20:38868 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(Worker_DP0_EP0 pid=1797) INFO 01-01 08:41:01 [pull_worker.py:1420] KV cache transfer for requests ['chatcmpl-11c75b13-572d-43a4-bdf2-d15a5a36873c-bfb4fd1e'] took 0.78 ms (54 ranges, 6398592 bytes). local_ip 10.246.63.21 local_device_id 0 remote_session_id 10.246.63.20:15775

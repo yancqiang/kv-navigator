@@ -1,0 +1,56 @@
+{
+  "case": "DeepSeek-V4-Flash/ascend_910b_w8a8_0731_mooncake",
+  "run_id": "20270102_a2_ds4flash",
+  "gen": "A2",
+  "verdict": "PASS",
+  "round": "单机（1 机，A2 910B4）",
+  "nodes": {
+    "single": "80.48.37.150"
+  },
+  "env_overrides": {
+    "NODE_IPS": "80.48.37.150",
+    "IFACE_NAME": "enp189s0f0",
+    "MODEL_PATH": "/mnt/weight2/DeepSeek-V4-Flash-0731-w8a8",
+    "OWNER": "kvn",
+    "IMAGE": "quay.io/ascend/vllm-ascend:v0.32.0rc1（配方自带，节点已存在）"
+  },
+  "runtime_env": {
+    "MOONCAKE_LIB_DIR": "镜像内 site-packages/mooncake（步骤运行时自动解析）",
+    "ASCEND_TOOLKIT_LIB": "/usr/local/Ascend/ascend-toolkit/latest/lib64",
+    "IMG_LD": "镜像自带 LD_LIBRARY_PATH（含 driver/cann）"
+  },
+  "pool": {
+    "backend": "mooncake",
+    "master": "kvn-ascend-910b-w8a8-0731-mooncake-m0（metrics 9003）",
+    "holder": "kvn-ascend-910b-w8a8-0731-mooncake-h0（50052）",
+    "dram_bytes": 343597383680,
+    "dram_gib": 320,
+    "ssd_bytes": 858993459200,
+    "status": "POOL_READY"
+  },
+  "engine": {
+    "v1_models": 200,
+    "load": "77/77 shard，torch.compile 51s/worker，graph capture 33s",
+    "status": "UP"
+  },
+  "acceptance": {
+    "pool_ready": true,
+    "v1_models_200": true,
+    "warmup": "3/3（200）",
+    "one_plus_one": "200，content='2'，reasoning=null（非 reasoning 输出）"
+  },
+  "attempts": [
+    {"n": 1, "note": "holder 起不来：mooncake_client 缺 ascend_transport.so（容器未设 LD_LIBRARY_PATH）"},
+    {"n": 2, "note": "补 LD_LIBRARY_PATH 后转为缺 libascend_hal.so（覆盖了镜像自带路径）→ 改为前置 + 保留镜像 LD_LIBRARY_PATH"},
+    {"n": 3, "note": "仍 Failed to install Ascend transport：缺 /dev/devmm_svm、HCCL_SOCKET_IFNAME=eth0（A2 无 eth0）"},
+    {"n": 4, "note": "仍 Failed to install Ascend transport → 定位到 FabricMem（A2 910B4 不支持），关掉后 holder 起来"},
+    {"n": 5, "note": "完整跑通：POOL_READY 320 GiB + /v1/models 200 + warmup 3/3 + 1+1=200('2')"}
+  ],
+  "generator_fixes": [
+    "holder 补 LD_LIBRARY_PATH（mooncake 目录运行时由镜像解析 + ASCEND_TOOLKIT_LIB + 镜像自带 LD_LIBRARY_PATH），并做成可覆盖变量",
+    "holder/standalone 补 --device /dev/devmm_svm",
+    "HCCL_SOCKET_IFNAME 默认从 eth0 改为 ${IFACE_NAME}",
+    "FabricMem 改为按代次：A2 关闭（CURRENT_GEN 判断），A3/A5 保持开启；A3 生成物格式已回归验证"
+  ],
+  "updated_at": "2027-01-02T10:05:00+08:00"
+}

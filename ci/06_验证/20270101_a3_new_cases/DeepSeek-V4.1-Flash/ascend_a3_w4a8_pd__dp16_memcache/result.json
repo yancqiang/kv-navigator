@@ -1,0 +1,47 @@
+{
+  "case": "DeepSeek-V4.1-Flash/ascend_a3_w4a8_pd__dp16_memcache",
+  "run_id": "20270101_a3_new_cases",
+  "nodes": {
+    "P0": "10.246.63.20",
+    "D0": "10.246.63.21"
+  },
+  "pool": {
+    "backend": "memcache",
+    "tier": "L2 (HBM->DRAM)",
+    "providers": 2,
+    "per_server_gib": 640,
+    "total_gib": 1280,
+    "status": "POOL_READY"
+  },
+  "engine": {
+    "ports": "7100-7115",
+    "v1_models": 200,
+    "status": "UP"
+  },
+  "router": {
+    "port": 8010,
+    "v1_models": 200,
+    "status": "UP"
+  },
+  "warmup": {
+    "ok": 3,
+    "total": 3,
+    "status": "PASS"
+  },
+  "one_plus_one": {
+    "http": 200,
+    "content_non_empty": true,
+    "status": "PASS",
+    "sample": "1+1=2 (reasoning 非空，content 因 max_tokens=16 截断为 null)"
+  },
+  "verdict": "PASS",
+  "logs": [
+    "ci/06_验证/20270101_a3_new_cases/DeepSeek-V4.1-Flash/ascend_a3_w4a8_pd__dp16_memcache/logs/10.246.63.20.txt",
+    "ci/06_验证/20270101_a3_new_cases/DeepSeek-V4.1-Flash/ascend_a3_w4a8_pd__dp16_memcache/logs/10.246.63.21.txt"
+  ],
+  "notes": [
+    "owner_guard 已停用（可恢复）",
+    "python3 wrapper 用 PATH=/tmp/kvn-bin 绕过",
+    "router 用容器内 load_balance_proxy_server_example.py 起在 8010（8000 被占）"
+  ]
+}

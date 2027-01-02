@@ -1,0 +1,7 @@
+rc=0 artifact=D:\2021年\数据挖掘\2026小巧灵\artifacts\query_1798794025.json
+y00864426-moon-router|Up About a minute
+y00864426-ascend-a3-w4a8-pd--dp16-mooncake-p0|Up 14 minutes
+y00864426-ascend-a3-w4a8-pd--dp16-mooncake-h0|Up 18 minutes
+y00864426-ascend-a3-w4a8-pd--dp16-mooncake-m0|Up 18 minutes
+--- ports ---
+:7100 :7101 :7102 :7103 :7104 :7105 :7106 :7107 :7108 :7109 :7110 :7111 :7112 :7113 :7114 :7115 

@@ -1,0 +1,4 @@
+case,nodes,pool,engine,router,warmup,1+1,verdict
+DeepSeek-V4.1-Flash/ascend_a3_w4a8_pd__dp16_memcache,2,POOL_READY 1280GiB,200,200,3/3,200,PASS
+DeepSeek-V4.1-Flash/ascend_a3_w4a8_pd__dp16_mooncake,2,POOL_READY 1280GiB,200,200,3/3,200,PASS
+GLM5.3/ascend_a3_w8a8c8_pd__input_4k_memcache,2,POOL_READY 1280GiB,FAILED,-,-,-,BLOCKED

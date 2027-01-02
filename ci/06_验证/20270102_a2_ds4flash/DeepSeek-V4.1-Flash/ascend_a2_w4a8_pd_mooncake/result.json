@@ -1,0 +1,38 @@
+{
+  "case": "DeepSeek-V4.1-Flash/ascend_a2_w4a8_pd_mooncake",
+  "run_id": "20270102_a2_ds4flash",
+  "gen": "A2",
+  "verdict": "BLOCKED",
+  "round": "2 机 PD（P0=80.48.37.163，D0=80.48.37.162）",
+  "pool": {
+    "status": "POOL_READY",
+    "dram_bytes": 687194767360,
+    "dram_gib": 640,
+    "ssd_bytes": 1717986918400,
+    "master": "80.48.37.163:50099",
+    "holders": ["80.48.37.163", "80.48.37.162"]
+  },
+  "engine": {
+    "D0": "UP（/v1/models 200）",
+    "P0": "FAILED：加载到 72% 时 HBM 用到 61686/65536（94%），无法继续",
+    "p0_util": 0.97
+  },
+  "acceptance": {
+    "pool_ready": true,
+    "p_engine_200": false,
+    "d_engine_200": true,
+    "warmup": "N/A",
+    "one_plus_one": "N/A"
+  },
+  "findings": [
+    "F11 池配置目录 POOL_CFG_DIR 是本机路径，多机需在每台各跑一次 01_pool-config，否则引擎报“缺少池配置目录”",
+    "F12 mooncake holder 与引擎同机时 holder 占 ~48 GiB/卡 HBM，导致引擎 0.97 利用率起不来（12.78/60.96 GiB free）",
+    "F13 DS4.1-Flash w4a8 在 8×64 GiB 的 A2 上装不下：72% 分片时 HBM 已 94%，模型+KV 超出单机 HBM 容量"
+  ],
+  "next": [
+    "换 16 卡 A2 或改用 w8a8 变体（需用户定）",
+    "holder 与引擎分机部署（holder 放到无引擎节点），避免 HBM 争抢",
+    "生成器：01_pool-config 增加 sync 步骤；holder 与引擎同机的利用率需给建议值"
+  ],
+  "updated_at": "2027-01-02T13:30:00+08:00"
+}

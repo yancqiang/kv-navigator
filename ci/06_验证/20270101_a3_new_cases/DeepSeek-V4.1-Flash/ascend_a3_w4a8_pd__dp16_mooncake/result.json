@@ -1,0 +1,43 @@
+{
+  "case": "DeepSeek-V4.1-Flash/ascend_a3_w4a8_pd__dp16_mooncake",
+  "run_id": "20270101_a3_new_cases",
+  "nodes": {
+    "P0": "10.246.63.20",
+    "D0": "10.246.63.21"
+  },
+  "pool": {
+    "backend": "mooncake",
+    "tier": "L2 (HBM->DRAM)",
+    "master": "10.246.63.20:50088",
+    "holders": 2,
+    "per_server_gib": 640,
+    "total_gib": 1280,
+    "status": "POOL_READY"
+  },
+  "engine": {
+    "ports": "7100-7115",
+    "p0_v1_models": 200,
+    "d0_v1_models": 403,
+    "status": "UP"
+  },
+  "router": {
+    "port": 8011,
+    "v1_models": 200,
+    "status": "UP"
+  },
+  "warmup": {
+    "ok": 3,
+    "total": 3,
+    "status": "PASS"
+  },
+  "one_plus_one": {
+    "http": 200,
+    "reasoning_non_empty": true,
+    "status": "PASS"
+  },
+  "verdict": "PASS",
+  "notes": [
+    "router 用 8011（8000/8010 已被占用）",
+    "D0 直连 /v1/models 返回 403 属正常（仅接受 router 转发）"
+  ]
+}

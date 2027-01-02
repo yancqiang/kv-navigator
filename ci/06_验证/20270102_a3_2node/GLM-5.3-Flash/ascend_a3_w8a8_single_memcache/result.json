@@ -1,0 +1,12 @@
+{
+  "case": "GLM-5.3-Flash/ascend_a3_w8a8_single_memcache",
+  "verdict": "NOT_RUN",
+  "reason": "同 single_mooncake 的显存结论，未单独跑",
+  "started": null,
+  "finished": null,
+  "steps": [],
+  "warmup": null,
+  "one_plus_one": null,
+  "models": null,
+  "run_id": "20270102_a3_2node"
+}

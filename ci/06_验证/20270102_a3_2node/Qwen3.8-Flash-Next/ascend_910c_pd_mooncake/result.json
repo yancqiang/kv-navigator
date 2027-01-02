@@ -1,0 +1,12 @@
+{
+  "case": "Qwen3.8-Flash-Next/ascend_910c_pd_mooncake",
+  "verdict": "BLOCKED",
+  "reason": "同模型单机用例已证模型侧不支持：ngram_embedding 走 get_accelerator_view_from_cpu_tensor(UVA)，NPU 未实现（ValueError）。PD 用例同镜像同模型，未单独跑（推断同因）",
+  "started": null,
+  "finished": "2027-01-02 00:44:05",
+  "steps": [],
+  "warmup": null,
+  "one_plus_one": null,
+  "models": null,
+  "run_id": "20270102_a3_2node"
+}

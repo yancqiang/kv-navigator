@@ -1,0 +1,11 @@
+rc=0 artifact=D:\2021年\数据挖掘\2026小巧灵\artifacts\query_1798792871.json
+y00864426-dp16-router|Up About a minute
+y00864426-ascend-a3-w4a8-pd--dp16-memcache-p0|Up 26 minutes
+y00864426-ascend-a3-w4a8-pd--dp16-memcache-h0|Up 28 minutes
+y00864426-ascend-a3-w4a8-pd--dp16-memcache-m0|Up 28 minutes
+--- ports ---
+:7100 :7101 :7102 :7103 :7104 :7105 :7106 :7107 :7108 :7109 :7110 :7111 :7112 :7113 :7114 :7115 
+--- logs ---
+### y00864426-dp16-router
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.

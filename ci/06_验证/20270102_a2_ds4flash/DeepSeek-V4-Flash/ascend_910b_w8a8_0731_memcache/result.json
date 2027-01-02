@@ -1,0 +1,61 @@
+{
+  "case": "DeepSeek-V4-Flash/ascend_910b_w8a8_0731_memcache",
+  "run_id": "20270102_a2_ds4flash",
+  "gen": "A2",
+  "verdict": "FAIL",
+  "round": "单机（1 机，A2 910B4）",
+  "nodes": {
+    "single": "80.48.37.150"
+  },
+  "env_overrides": {
+    "NODE_IPS": "80.48.37.150",
+    "IFACE_NAME": "enp189s0f0",
+    "MODEL_PATH": "/mnt/weight2/DeepSeek-V4-Flash-0731-w8a8",
+    "OWNER": "kvn",
+    "IMAGE": "quay.io/ascend/vllm-ascend:v0.32.0rc1（配方自带，节点已存在）"
+  },
+  "pool": {
+    "backend": "memcache",
+    "expect_gib": 320,
+    "meta": "UP（5000/6000 端口 OK）",
+    "standalone": "Exited(1)：Failed to init bm of local service, error code -1",
+    "root_cause": "宿主 vm.nr_hugepages=0，MemFabric smem bm 申请失败；MemTotal 1.5TB、/dev/shm 755GB 均充足",
+    "status": "FAILED"
+  },
+  "engine": {
+    "v1_models": 200,
+    "load": "77/77 shard 加载完成，torch.compile + npugraph 编译完成",
+    "first_request": "warmup 1/2/3 全部 HTTP 500",
+    "root_cause": "EngineDeadError：worker 在 kv_connector.post_forward（AscendStoreConnector）崩溃；池无 DRAM 服务，首笔 KV 写入即失败",
+    "status": "UP 但不可用"
+  },
+  "acceptance": {
+    "pool_ready": false,
+    "v1_models_200": true,
+    "warmup": "0/3",
+    "one_plus_one": "未执行（引擎已崩）"
+  },
+  "attempts": [
+    {
+      "n": 1,
+      "note": "MODEL_PATH=/mnt/weight/DeepSeek-V4-Flash-0731-w8a8（符号链接）→ 容器内目标不可达 → vLLM 把本地路径当 HF repo id，OSError 退出"
+    },
+    {
+      "n": 2,
+      "note": "改 MODEL_PATH=/mnt/weight2/...（配方默认）+ 宿主 ln -s /mnt/share/weight /mnt/weight2 → 加载成功、/v1/models 200；但池 standalone 已死，首请求崩"
+    }
+  ],
+  "findings": [
+    "F1 权重路径是符号链接：/mnt/weight/<model> -> /mnt/share/weight/<model>，容器只挂 /mnt/weight，目标不可达（生成物/站点约定不一致）",
+    "F2 配方挂载 /mnt/weight2 但节点无此目录，docker 会静默建成空目录",
+    "F3 04_pool-check.sh 文案写死 640 GiB，A2 实际 320 GiB",
+    "F4 04_pool-check.sh docker exec 用 <short>-pool-meta/chk，实际容器名 ${OWNER}-${CASE_ID}-m0，audit 核对恒失败",
+    "F5 04_pool-check.sh 只验 meta 端口不验 DRAM 容量，standalone 已死仍输出 POOL_OK"
+  ],
+  "next": [
+    "环境侧：宿主开大页（vm.nr_hugepages）后重跑；共享节点需用户授权",
+    "生成器侧：F3/F4/F5 回写 gen_a3_recipes.py（check 步骤文案/容器名/DRAM 断言）",
+    "生成器侧：F1/F2 需要站点路径约定（MODEL_PATH 默认值 + 挂载列表）通用化"
+  ],
+  "updated_at": "2027-01-02T01:05:00+08:00"
+}

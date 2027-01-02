@@ -1,0 +1,12 @@
+{
+  "case": "Qwen3.8-Flash-Next/a3_single_node_memcache",
+  "verdict": "BLOCKED",
+  "reason": "模型侧 NPU 不支持：vllm/models/qwen4_exp/common/ngram_embedding.py:659 get_accelerator_view_from_cpu_tensor -> ValueError: not supported in npu（池 3 步全部 POOL_READY，失败点在模型构造，与池无关）",
+  "started": null,
+  "finished": "2027-01-02 00:44:05",
+  "steps": [],
+  "warmup": null,
+  "one_plus_one": null,
+  "models": null,
+  "run_id": "20270102_a3_2node"
+}
