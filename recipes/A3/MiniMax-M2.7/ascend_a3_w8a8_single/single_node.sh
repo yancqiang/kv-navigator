@@ -1,0 +1,40 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \
+  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \
+  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --net=host --shm-size=16g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e HCCL_BUFFSIZE=1024 \
+  -e OMP_NUM_THREADS=1 \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e MODELSCOPE_CACHE=/root/.cache/modelscope \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.30.0-a3-openeuler \
+  env --chdir=/root/.cache/modelscope/models vllm serve vllm-ascend/MiniMax-M2.7-w8a8-QuaRot \
+  --trust-remote-code \
+  --quantization ascend \
+  --max-model-len 40690 \
+  --max-num-seqs 48 \
+  --max-num-batched-tokens 16384 \
+  --gpu-memory-utilization 0.85 \
+  --async-scheduling \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --additional-config '{"enable_cpu_binding":true,"enable_fused_mc2":1,"enable_flashcomm1":true,"weight_nz_mode":1}' \
+  --speculative-config '{"method":"eagle3","model":"Eco-Tech/MiniMax-M2.7-eagle-model-short","num_speculative_tokens":3,"enforce_eager":true}' \
+  --served-model-name MiniMax-M2.7 \
+  --tensor-parallel-size 4 \
+  --data-parallel-size 4 \
+  --data-parallel-size-local 4 \
+  --enable-expert-parallel \
+  --host 127.0.0.1 \
+  --tool-call-parser minimax_m2 \
+  --enable-auto-tool-choice \
+  --reasoning-parser minimax_m2_append_think
