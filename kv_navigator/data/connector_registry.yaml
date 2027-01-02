@@ -1,0 +1,44 @@
+# 连接器 × 引擎版本注册表（经验 + 规则证据）
+# 来源：recipes 语料的 --kv-transfer-config 统计 + 互斥与依赖规则 MX34–MX36
+# 用途：生成后审计 R33（S1-02）：连接器名必须是该镜像版本已注册的
+schema: kv-connector-registry/1
+notes:
+  - "语料统计只覆盖出现过的连接器；未出现的版本不拦，只提示"
+  - "MultiConnector 是包装器，子连接器逐个检查"
+versions:
+  v0.23.0:
+    - MooncakeConnectorV1
+    - MooncakeHybridConnector
+  v0.30.0:
+    - MooncakeConnectorV1
+    - MooncakeConnectorV2
+    - PreemptOffloadConnector
+  v0.30.0rc1:
+    - MooncakeConnectorV1
+  v0.32.0:
+    - MooncakeConnectorV2
+  v0.32.0rc1:
+    - AscendStoreConnector
+    - MooncakeConnectorV1
+    - MooncakeConnectorV2
+    - MooncakeHybridConnector
+    - MultiConnector
+  v0.34.0:
+    - AscendStoreConnector
+    - MooncakeConnectorV2
+    - MultiConnector
+    - PreemptOffloadConnector
+  v0.34.0rc1:
+    - AscendStoreConnector
+    - HiSparseConnector
+    - MooncakeConnectorV1
+    - MooncakeConnectorV2
+    - MooncakeHybridConnector
+    - MultiConnector
+    - PreemptOffloadConnector
+  v0.35.0:
+    - MooncakeConnectorV2
+  v0.35.0rc1:
+    - AscendStoreConnector
+    - MooncakeConnectorV2
+    - MultiConnector
