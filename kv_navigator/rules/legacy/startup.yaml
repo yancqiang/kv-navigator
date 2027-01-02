@@ -1,0 +1,1728 @@
+schema: kv-legacy-rules/1
+source: 启动关键规则.yaml
+entries:
+- id: C01
+  source: startup
+  name: 拓扑乘积 = 总卡数
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: serve
+  category: version
+  priority: P0
+  status: active
+  owner: rule:I-TOPO-01
+  repair: ''
+  relation: P 侧 TP*DP*PP*PCP == total_cards；D 侧 TP*DP*PP*DCP == total_cards
+  evidence: 全部版本 / 全部硬件 / 通用后端
+- id: C03
+  source: startup
+  name: 主精度与索引精度同档
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: version
+  priority: P0
+  status: active
+  owner: test:topo_audit:T09
+  repair: ''
+  relation: kv_cache_dtype_tier == indexer_kv_dtype_tier
+  evidence: 全部版本 / 全部硬件 / 通用后端
+- id: C04
+  source: startup
+  name: 精度与卡型匹配
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: quant
+  priority: P0
+  status: active
+  owner: gate:HW-DTYPE
+  repair: ''
+  relation: 'kv dtype ∈ {A2: [bfloat16, int8], A3/A5: [bfloat16, int8, fp8], 950DT:
+    [bfloat16, int8, fp8, HiF8, MXFP8]}'
+  evidence: A2/A3/A5/950DT
+- id: C08
+  source: startup
+  name: PP 与 PCP 互斥
+  kind: 2 参数组合非法
+  level: 起不来
+  target: N
+  layer: serve
+  category: version
+  priority: P0
+  status: superseded
+  owner: superseded
+  repair: ''
+  relation: not (PP > 1 and PCP > 1)
+  evidence: 全部版本 / 全部硬件 / 通用后端
+- id: C09
+  source: startup
+  name: 图捕获与立即执行互斥
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: version
+  priority: P0
+  status: active
+  owner: rule:A-C09
+  repair: ''
+  relation: not (compilation_config.cudagraph_mode set and enforce_eager == true)
+  evidence: 全部版本 / 全部硬件 / 通用后端
+- id: C22
+  source: startup
+  name: 指定卡型上禁用的状态缓存精度
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: model
+  priority: P0
+  status: skipped
+  owner: skip:Atlas 300I Duo / 200I Pro 不在 A2/A3/A5 平台模型内，无硬件证据
+  repair: ''
+  relation: hardware ∈ {Atlas 300I Duo, Atlas 200I Pro} → mamba_ssm_cache_dtype ==
+    float16
+  evidence: Atlas 300I Duo / 200I Pro
+- id: C27
+  source: startup
+  name: master 端口两处一致
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: router
+  category: network
+  priority: P0
+  status: active
+  owner: test:script_audit:R37
+  repair: ''
+  relation: mooncake_master --port == master_server_address 的端口
+  evidence: Mooncake
+- id: C33
+  source: startup
+  name: 池 DRAM 上限不低于任一成员贡献
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: test:script_audit:R41
+  repair: ''
+  relation: max.dram.size >= max(dram.size of all LocalService)
+  evidence: MemCache
+- id: C34
+  source: startup
+  name: LocalService 规模不小于实际成员数
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: active
+  owner: test:script_audit:R42
+  repair: ''
+  relation: world_size >= LocalService 总数（建议留 20% 余量）
+  evidence: MemCache
+- id: MX05
+  source: startup
+  name: host 大页不得配 hccs:device；host 内存须 roce:host
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: generation
+  priority: P0
+  status: active
+  owner: rule:A-MX05
+  repair: ''
+  relation: host 大页不得配 hccs:device；host 内存须 roce:host
+  evidence: Mooncake / A3
+- id: MX06
+  source: startup
+  name: A2 910B3 禁止设置 ASCEND_ENABLE_USE_FABRIC_MEM=1（A2 无灵衢，走 RoCE）
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: generation
+  priority: P0
+  status: active
+  owner: rule:A-MX06
+  repair: ''
+  relation: A2 910B3 禁止设置 ASCEND_ENABLE_USE_FABRIC_MEM=1（A2 无灵衢，走 RoCE）
+  evidence: Mooncake / A2
+- id: MX07
+  source: startup
+  name: layerwise 要求 PIECEWISE 图模式，与 D 侧 FULL_DECODE_ONLY 冲突；保持 use_layerwise=false
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: active
+  owner: test:startup_audit:S17
+  repair: ''
+  relation: layerwise 要求 PIECEWISE 图模式，与 D 侧 FULL_DECODE_ONLY 冲突；保持 use_layerwise=false
+  evidence: Mooncake / v0.32.0rc1+
+- id: MX08
+  source: startup
+  name: D 侧 save_decode_cache 不支持 layerwise 传输路径（除非同时 consumer_is_to_put）；D 落盘需 use_layerwise=false
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: active
+  owner: test:topo_audit:T12
+  repair: ''
+  relation: D 侧 save_decode_cache 不支持 layerwise 传输路径（除非同时 consumer_is_to_put）；D 落盘需
+    use_layerwise=false
+  evidence: Mooncake / v0.32.0rc1
+- id: MX09
+  source: startup
+  name: v0.34.0rc1 禁止该键（已由 save_decode_cache 取代）
+  kind: 1 参数不存在或已被替换
+  level: 起不来
+  target: A
+  layer: pool
+  category: version
+  priority: P0
+  status: active
+  owner: test:script_audit:R34
+  repair: ''
+  relation: v0.34.0rc1 禁止该键（已由 save_decode_cache 取代）
+  evidence: Mooncake / v0.34.0rc1
+- id: MX10
+  source: startup
+  name: v0.34.0rc1 禁止该键（已由 enable_lookup 取代）
+  kind: 1 参数不存在或已被替换
+  level: 起不来
+  target: A
+  layer: pool
+  category: version
+  priority: P0
+  status: active
+  owner: test:script_audit:R34
+  repair: ''
+  relation: v0.34.0rc1 禁止该键（已由 enable_lookup 取代）
+  evidence: Mooncake / v0.34.0rc1
+- id: MX11
+  source: startup
+  name: HiSparse 不支持 TurboQuant
+  kind: 2 参数组合非法
+  level: 起不来
+  target: N
+  layer: serve
+  category: resource
+  priority: P0
+  status: superseded
+  owner: superseded
+  repair: ''
+  relation: HiSparse 不支持 TurboQuant
+  evidence: v0.34.0rc1
+- id: MX12
+  source: startup
+  name: HiSparse 显式拒绝 DCP>1；HiSparse Pull 还要求 D PCP=1 且 P DCP=1
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: linkage
+  priority: P0
+  status: active
+  owner: test:topo_audit:T04
+  repair: ''
+  relation: HiSparse 显式拒绝 DCP>1；HiSparse Pull 还要求 D PCP=1 且 P DCP=1
+  evidence: v0.34.0rc1
+- id: MX13
+  source: startup
+  name: HiSparse 与 Mooncake 池禁止叠加；改 backend=memcache 并配 protocol=host_tcp
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: test:startup_audit:S16
+  repair: ''
+  relation: HiSparse 与 Mooncake 池禁止叠加；改 backend=memcache 并配 protocol=host_tcp
+  evidence: Mooncake / v0.34.0rc1
+- id: MX14
+  source: startup
+  name: SFA consumer 的 kv_load_failure_policy 必须为 fail（不支持恢复到本地 prefill）
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:SFA KV offload 属池配置，plan 无 SFA 事实
+  repair: ''
+  relation: SFA consumer 的 kv_load_failure_policy 必须为 fail（不支持恢复到本地 prefill）
+  evidence: Mooncake / v0.34.0rc1
+- id: MX15
+  source: startup
+  name: SFA KV offload 未适配 DSpark 远端 prompt 协议
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:SFA 与 DSpark 协议适配无配置事实
+  repair: ''
+  relation: SFA KV offload 未适配 DSpark 远端 prompt 协议
+  evidence: Mooncake / v0.34.0rc1
+- id: MX16
+  source: startup
+  name: SFA KV offload 要求 LIM + Copy-SFA
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:SFA 需要 LIM + Copy-SFA，无配置事实
+  repair: ''
+  relation: SFA KV offload 要求 LIM + Copy-SFA
+  evidence: Mooncake / v0.34.0rc1
+- id: MX17
+  source: startup
+  name: KVPP 不能与 DCP 同开
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: linkage
+  priority: P0
+  status: active
+  owner: test:startup_audit:S11
+  repair: ''
+  relation: KVPP 不能与 DCP 同开
+  evidence: Mooncake / v0.34.0rc1
+- id: MX18
+  source: startup
+  name: layerwise DCP 不支持 prefix_match_unit
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: linkage
+  priority: P0
+  status: active
+  owner: test:topo_audit:T05
+  repair: ''
+  relation: layerwise DCP 不支持 prefix_match_unit
+  evidence: Mooncake / v0.34.0rc1
+- id: MX19
+  source: startup
+  name: block-key layerwise 支持 PCP 或 DCP 之一，不可同时
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: linkage
+  priority: P0
+  status: active
+  owner: test:topo_audit:T03
+  repair: ''
+  relation: block-key layerwise 支持 PCP 或 DCP 之一，不可同时
+  evidence: Mooncake / v0.34.0rc1
+- id: MX20
+  source: startup
+  name: layerwise DCP 不支持滑窗与循环状态缓存组
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: linkage
+  priority: P0
+  status: skipped
+  owner: skip:需要滑窗/循环状态缓存组的模型事实，model_facts 未提供
+  repair: ''
+  relation: layerwise DCP 不支持滑窗与循环状态缓存组
+  evidence: Mooncake / v0.34.0rc1
+- id: MX21
+  source: startup
+  name: sparse KV offload 不支持 C8/TQ4/HIF8 packed main cache
+  kind: 2 参数组合非法
+  level: 起不来
+  target: N
+  layer: serve
+  category: resource
+  priority: P0
+  status: superseded
+  owner: superseded
+  repair: ''
+  relation: sparse KV offload 不支持 C8/TQ4/HIF8 packed main cache
+  evidence: v0.34.0rc1
+- id: MX22
+  source: startup
+  name: TQ4 与 enable_sparse_sfa_c8 互斥（TurboQuant 校验）
+  kind: 2 参数组合非法
+  level: 起不来
+  target: N
+  layer: serve
+  category: resource
+  priority: P0
+  status: superseded
+  owner: superseded
+  repair: ''
+  relation: TQ4 与 enable_sparse_sfa_c8 互斥（TurboQuant 校验）
+  evidence: v0.34.0rc1
+- id: MX23
+  source: startup
+  name: TQ4 与 xLite graph 互斥（TurboQuant 校验）
+  kind: 2 参数组合非法
+  level: 起不来
+  target: N
+  layer: serve
+  category: resource
+  priority: P0
+  status: superseded
+  owner: superseded
+  repair: ''
+  relation: TQ4 与 xLite graph 互斥（TurboQuant 校验）
+  evidence: v0.34.0rc1
+- id: MX24
+  source: startup
+  name: MTP 与异构导出互斥（层集不匹配）
+  kind: 2 参数组合非法
+  level: 起不来
+  target: N
+  layer: serve
+  category: linkage
+  priority: P0
+  status: superseded
+  owner: superseded
+  repair: ''
+  relation: MTP 与异构导出互斥（层集不匹配）
+  evidence: v0.34.0rc1
+- id: MX25
+  source: startup
+  name: 异构导出要求 PCP=DCP=1（同格式 C8/TQ4 可 CP）；导出源仅 C8/BF16
+  kind: 2 参数组合非法
+  level: 起不来
+  target: N
+  layer: serve
+  category: linkage
+  priority: P0
+  status: superseded
+  owner: superseded
+  repair: ''
+  relation: 异构导出要求 PCP=DCP=1（同格式 C8/TQ4 可 CP）；导出源仅 C8/BF16
+  evidence: v0.34.0rc1
+- id: MX26
+  source: startup
+  name: 旧 layerwise 对 TQ4 直接拒绝；按层传输改用 V2 push
+  kind: 2 参数组合非法
+  level: 起不来
+  target: N
+  layer: pool
+  category: resource
+  priority: P0
+  status: superseded
+  owner: superseded
+  repair: ''
+  relation: 旧 layerwise 对 TQ4 直接拒绝；按层传输改用 V2 push
+  evidence: Mooncake / v0.34.0rc1
+- id: MX30
+  source: startup
+  name: MMC_LOCAL_CONFIG_PATH 内 protocol 键不得重复出现（HiSparse 路径按 reject_duplicates 校验；普通路径取首个）
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:MMC protocol 键重复按 HiSparse reject_duplicates 校验、普通路径取首个，离线无法区分
+  repair: ''
+  relation: MMC_LOCAL_CONFIG_PATH 内 protocol 键不得重复出现（HiSparse 路径按 reject_duplicates
+    校验；普通路径取首个）
+  evidence: MemCache / v0.34.0rc1
+- id: MX32
+  source: startup
+  name: host-memory client 不能作 vLLM put 目标
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:host-memory client 类型未内化
+  repair: ''
+  relation: host-memory client 不能作 vLLM put 目标
+  evidence: Mooncake
+- id: MX33
+  source: startup
+  name: 禁止按 GB 设置；单位 TB，保持默认 32，不超过 128
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:容量单位 TB 属于池配置
+  repair: ''
+  relation: 禁止按 GB 设置；单位 TB，保持默认 32，不超过 128
+  evidence: Mooncake / A3
+- id: MX34
+  source: startup
+  name: v0.23.0 未注册 MooncakeConnectorV2；该版本用 MooncakeConnectorV1 / MooncakeHybridConnector
+  kind: 1 参数不存在或已被替换
+  level: 起不来
+  target: A
+  layer: pool
+  category: version
+  priority: P0
+  status: active
+  owner: test:topo_audit:T13
+  repair: ''
+  relation: v0.23.0 未注册 MooncakeConnectorV2；该版本用 MooncakeConnectorV1 / MooncakeHybridConnector
+  evidence: Mooncake / v0.23.0
+- id: MX35
+  source: startup
+  name: HiSparseConnector 仅 v0.34.0rc1 注册（条件注册）
+  kind: 1 参数不存在或已被替换
+  level: 起不来
+  target: A
+  layer: serve
+  category: version
+  priority: P0
+  status: active
+  owner: test:script_audit:R33
+  repair: ''
+  relation: HiSparseConnector 仅 v0.34.0rc1 注册（条件注册）
+  evidence: v0.34.0rc1
+- id: MX36
+  source: startup
+  name: v0.23.0 未注册 PreemptOffloadConnector
+  kind: 1 参数不存在或已被替换
+  level: 起不来
+  target: A
+  layer: serve
+  category: version
+  priority: P0
+  status: active
+  owner: test:script_audit:R33
+  repair: ''
+  relation: v0.23.0 未注册 PreemptOffloadConnector
+  evidence: v0.23.0
+- id: MX37
+  source: startup
+  name: enable_lookup 仅 v0.34.0rc1 读取；旧版本用 consumer_is_to_load
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: version
+  priority: P0
+  status: active
+  owner: test:script_audit:R34
+  repair: ''
+  relation: enable_lookup 仅 v0.34.0rc1 读取；旧版本用 consumer_is_to_load
+  evidence: Mooncake / v0.34.0rc1
+- id: MX38
+  source: startup
+  name: 三键仅 v0.34.0rc1 存在
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: resource
+  priority: P0
+  status: active
+  owner: test:script_audit:R34
+  repair: ''
+  relation: 三键仅 v0.34.0rc1 存在
+  evidence: v0.34.0rc1
+- id: MX39
+  source: startup
+  name: 五键 v0.30.0 起才存在
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: resource
+  priority: P0
+  status: active
+  owner: test:script_audit:R34
+  repair: ''
+  relation: 五键 v0.30.0 起才存在
+  evidence: v0.23.0
+- id: PD01
+  source: startup
+  name: 同机或同 dp_rank 时 P/D 的 lookup_rpc_port 必须不同（IPC 路径 = lookup_rpc_port_{port}_dp_rank{dp}）
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: router
+  category: network
+  priority: P0
+  status: skipped
+  owner: skip:语料 lookup_rpc_port 统一为 0（自动分配），无逐 rank 值可核
+  repair: ''
+  relation: 同机或同 dp_rank 时 P/D 的 lookup_rpc_port 必须不同（IPC 路径 = lookup_rpc_port_{port}_dp_rank{dp}）
+  evidence: Mooncake
+- id: PD02
+  source: startup
+  name: 同一引擎所有 worker 的 engine_id 必须一致；P 组与 D 组取不同值
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: active
+  owner: test:topo_audit:T16
+  repair: ''
+  relation: 同一引擎所有 worker 的 engine_id 必须一致；P 组与 D 组取不同值
+  evidence: Mooncake
+- id: PD03
+  source: startup
+  name: 两侧都写完整的 prefill 与 decode 拓扑声明，且逐项相等
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: pool
+  category: linkage
+  priority: P0
+  status: active
+  owner: test:topo_audit:T01
+  repair: ''
+  relation: 两侧都写完整的 prefill 与 decode 拓扑声明，且逐项相等
+  evidence: Mooncake
+- id: PD04
+  source: startup
+  name: decoder 条目数 = D 节点数 × 每节点 DP 引擎数；每节点端口 8000 … 8000+DP-1；prefiller 每节点 1 条
+    (:8000)
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: router
+  category: version
+  priority: P0
+  status: active
+  owner: gate:ROUTER-PORTS
+  repair: ''
+  relation: decoder 条目数 = D 节点数 × 每节点 DP 引擎数；每节点端口 8000 … 8000+DP-1；prefiller 每节点
+    1 条 (:8000)
+  evidence: 全部版本 / 全部硬件 / 通用后端
+- id: PD05
+  source: startup
+  name: P、D 两侧 max.dram.size 必须相同
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:plan 无 P/D 两份 max.dram.size 副本
+  repair: ''
+  relation: P、D 两侧 max.dram.size 必须相同
+  evidence: MemCache
+- id: PD11
+  source: startup
+  name: 同一引擎各 rank 的 block_size、num_blocks、cp_kv_cache_interleave_size 必须一致；PP/PCP/TP
+    rank 完整且不重复
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: pool
+  category: linkage
+  priority: P0
+  status: active
+  owner: test:topo_audit:T02
+  repair: ''
+  relation: 同一引擎各 rank 的 block_size、num_blocks、cp_kv_cache_interleave_size 必须一致；PP/PCP/TP
+    rank 完整且不重复
+  evidence: Mooncake / v0.34.0rc1
+- id: PD13
+  source: startup
+  name: Layerwise HiSparse Push 要求两端 TP 相等、PP=PCP=DCP=1
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: serve
+  category: linkage
+  priority: P0
+  status: active
+  owner: test:topo_audit:T19
+  repair: ''
+  relation: Layerwise HiSparse Push 要求两端 TP 相等、PP=PCP=DCP=1
+  evidence: v0.34.0rc1
+- id: RQ01
+  source: startup
+  name: 必须设置 MOONCAKE_CONFIG_PATH（指向 mooncake.json）
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: active
+  owner: test:startup_audit:S39
+  repair: ''
+  relation: 必须设置 MOONCAKE_CONFIG_PATH（指向 mooncake.json）
+  evidence: Mooncake
+- id: RQ02
+  source: startup
+  name: 必须设置 MMC_LOCAL_CONFIG_PATH（指向 mmc-local.conf）
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: active
+  owner: test:startup_audit:S40
+  repair: ''
+  relation: 必须设置 MMC_LOCAL_CONFIG_PATH（指向 mmc-local.conf）
+  evidence: MemCache
+- id: RQ03
+  source: startup
+  name: 无池（nopool）也必须起 mooncake_master：P2P 握手是协议要求
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: skipped
+  owner: skip:nopool 也起 master 属部署时序
+  repair: ''
+  relation: 无池（nopool）也必须起 mooncake_master：P2P 握手是协议要求
+  evidence: Mooncake
+- id: RQ04
+  source: startup
+  name: MC_STORE_CLUSTER_ID 必须等于 master --cluster_id
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: test:startup_audit:S44
+  repair: ''
+  relation: MC_STORE_CLUSTER_ID 必须等于 master --cluster_id
+  evidence: Mooncake
+- id: RQ05
+  source: startup
+  name: fabric_memory.max_capacity 与 comm_resource_config.protocol_desc 必须合并在同一行 JSON；禁止两次
+    export
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: router
+  category: generation
+  priority: P0
+  status: skipped
+  owner: skip:FabricMem JSON 合并属于脚本 export 形态
+  repair: ''
+  relation: fabric_memory.max_capacity 与 comm_resource_config.protocol_desc 必须合并在同一行
+    JSON；禁止两次 export
+  evidence: Mooncake / A3
+- id: RQ06
+  source: startup
+  name: P/D 与 store client 都必须开 FabricMem；容器需挂载 hccn.conf
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: generation
+  priority: P0
+  status: skipped
+  owner: skip:FabricMem 开关 / hccn.conf 挂载属于环境
+  repair: ''
+  relation: P/D 与 store client 都必须开 FabricMem；容器需挂载 hccn.conf
+  evidence: Mooncake / A3
+- id: RQ07
+  source: startup
+  name: 段大小 / 设备数必须是 1GiB 的整数倍
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:段大小 1GiB 对齐属于池配置
+  repair: ''
+  relation: 段大小 / 设备数必须是 1GiB 的整数倍
+  evidence: Mooncake / A3
+- id: RQ08
+  source: startup
+  name: 必须配置非空绝对路径；已装 Mooncake 须支持 setup() 的 SSD offload
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: skipped
+  owner: skip:SSD offload 路径已由生成后脚本审计 R44 覆盖
+  repair: ''
+  relation: 必须配置非空绝对路径；已装 Mooncake 须支持 setup() 的 SSD offload
+  evidence: Mooncake
+- id: RQ10
+  source: startup
+  name: 必须显式设置、1GiB 对齐；默认 1.25GiB 过小，11K prompt 建议 8GiB
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:容量显式设置属建议值，离线判定易误报
+  repair: ''
+  relation: 必须显式设置、1GiB 对齐；默认 1.25GiB 过小，11K prompt 建议 8GiB
+  evidence: Mooncake
+- id: RQ13
+  source: startup
+  name: 容量由 holder 贡献；vLLM 不贡献；holder 必须先于同设备的 vLLM
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: skipped
+  owner: skip:holder 先于同设备 vLLM 属部署时序
+  repair: ''
+  relation: 容量由 holder 贡献；vLLM 不贡献；holder 必须先于同设备的 vLLM
+  evidence: Mooncake
+- id: RQ15
+  source: startup
+  name: 跨节点 P/D 必须同 RoCE fabric；store client 用 ASCEND_RT_VISIBLE_DEVICES 避开 vLLM
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: generation
+  priority: P0
+  status: skipped
+  owner: skip:跨节点 RoCE fabric 属于环境
+  repair: ''
+  relation: 跨节点 P/D 必须同 RoCE fabric；store client 用 ASCEND_RT_VISIBLE_DEVICES 避开 vLLM
+  evidence: Mooncake / A2
+- id: RQ19
+  source: startup
+  name: HiSparse 与池共置须全部满足；backend=memcache 时 protocol=host_tcp
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: skipped
+  owner: skip:HiSparse 与池共置的开关未内化
+  repair: ''
+  relation: HiSparse 与池共置须全部满足；backend=memcache 时 protocol=host_tcp
+  evidence: MemCache / v0.34.0rc1
+- id: RQ20
+  source: startup
+  name: shared pool 仅 MemCache 支持，且要求同步读、PP=PCP=DCP=1
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: skipped
+  owner: skip:shared pool 开关未内化
+  repair: ''
+  relation: shared pool 仅 MemCache 支持，且要求同步读、PP=PCP=DCP=1
+  evidence: MemCache / v0.34.0rc1
+- id: RQ22
+  source: startup
+  name: SFA KV offload 只支持 MooncakeConnectorV2
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:SFA 只支持 MooncakeConnectorV2，plan 无 SFA 事实
+  repair: ''
+  relation: SFA KV offload 只支持 MooncakeConnectorV2
+  evidence: Mooncake / v0.34.0rc1
+- id: RQ23
+  source: startup
+  name: put_step = tp_size // num_kv_heads（MLA 取 tp_size），必须不小于 DCP
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: model
+  priority: P0
+  status: active
+  owner: test:topo_audit:T07
+  repair: ''
+  relation: put_step = tp_size // num_kv_heads（MLA 取 tp_size），必须不小于 DCP
+  evidence: Mooncake / v0.34.0rc1
+- id: RQ24
+  source: startup
+  name: PP 层分片必须连续非空、数量等于 pp_size 且覆盖每一层
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: linkage
+  priority: P0
+  status: active
+  owner: test:topo_audit:T06
+  repair: ''
+  relation: PP 层分片必须连续非空、数量等于 pp_size 且覆盖每一层
+  evidence: Mooncake
+- id: RQ25
+  source: startup
+  name: MemCache 依赖库版本下限
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: version
+  priority: P0
+  status: skipped
+  owner: skip:依赖库版本下限，plan 无库版本
+  repair: ''
+  relation: MemCache 依赖库版本下限
+  evidence: MemCache
+- id: RQ26
+  source: startup
+  name: Mooncake 依赖版本下限
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: version
+  priority: P0
+  status: skipped
+  owner: skip:依赖库版本下限，plan 无库版本
+  repair: ''
+  relation: Mooncake 依赖版本下限
+  evidence: Mooncake
+- id: RQ28
+  source: startup
+  name: RDMA MR 需要 2MB 大页
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:RDMA MR 2MB 大页属于环境
+  repair: ''
+  relation: RDMA MR 需要 2MB 大页
+  evidence: MemCache
+- id: RQ29
+  source: startup
+  name: A2 DRAM 池化不配大页会 init 失败
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: skipped
+  owner: skip:A2 DRAM 池化大页属运行期
+  repair: ''
+  relation: A2 DRAM 池化不配大页会 init 失败
+  evidence: MemCache / A2
+- id: RQ31
+  source: startup
+  name: 默认 127.0.0.1:7000 跨节点不可达，必须写本节点 IP
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: network
+  priority: P0
+  status: active
+  owner: test:topo_audit:T18
+  repair: ''
+  relation: 默认 127.0.0.1:7000 跨节点不可达，必须写本节点 IP
+  evidence: MemCache
+- id: RQ32
+  source: startup
+  name: 空 mediaType 被旧 MetaService 拒绝；或临时 dram.size=1GB
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:空 mediaType 属于池配置
+  repair: ''
+  relation: 空 mediaType 被旧 MetaService 拒绝；或临时 dram.size=1GB
+  evidence: MemCache
+- id: RQ33
+  source: startup
+  name: 必须保留 60000-60199
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:端口段保留属于环境
+  repair: ''
+  relation: 必须保留 60000-60199
+  evidence: MemCache / A3
+- id: S1-01
+  source: startup
+  name: 命令行里出现该 vLLM 版本不认识的 --参数，进程在参数解析阶段就退出
+  kind: 1 参数不存在或已被替换
+  level: 起不来
+  target: A
+  layer: serve
+  category: version
+  priority: P0
+  status: active
+  owner: gate:PARAM-ABSENT
+  repair: ''
+  relation: all(flag in ALLOWED_FLAGS[engine_version] for flag in vars_start_with(inst.argv,
+    '--'))
+  evidence: 全部版本 / 全部硬件 / 通用后端
+- id: S1-02
+  source: startup
+  name: --kv-transfer-config 的 kv_connector（含 MultiConnector 子项）必须是该镜像版本已注册的连接器名
+  kind: 1 参数不存在或已被替换
+  level: 起不来
+  target: A
+  layer: serve
+  category: version
+  priority: P0
+  status: active
+  owner: test:script_audit:R33
+  repair: ''
+  relation: kv(inst).kv_connector in REGISTERED_CONNECTORS[engine_version] and all(c.kv_connector
+    in REGISTERED_CONNECTORS[engine_version] for c in kv(inst).connector[*])
+  evidence: 全部版本 / 全部硬件 / 通用后端
+- id: S2-01
+  source: startup
+  name: 三种 DP 负载均衡模式只能选一种：--data-parallel-multi-port-external-lb、--data-parallel-external-lb（或
+    --data-parallel-rank）、--data-parallel-hybrid-lb（或 --data-parallel-start-r
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: router
+  category: version
+  priority: P0
+  status: active
+  owner: test:startup_audit:S03
+  repair: ''
+  relation: count_true(['--data-parallel-multi-port-external-lb' in inst.argv, ('--data-parallel-external-lb'
+    in inst.argv or flag(inst,'--data-parallel-rank') is not None), ('--data-parallel-hybrid-lb'
+    in inst.argv or flag(inst,'--data-parallel-start-rank') is not None)]) <= 1
+  evidence: 全部版本 / 全部硬件 / 通用后端
+- id: S2-02
+  source: startup
+  name: --headless 的节点不能再指定 --api-server-count 大于 0；headless 下 api-server-count 必须为
+    0 或 1
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: version
+  priority: P0
+  status: active
+  owner: test:startup_audit:S04
+  repair: ''
+  relation: ('--headless' not in inst.argv) or (flag(inst,'--api-server-count') in
+    (None, 0, 1))
+  evidence: 全部版本 / 全部硬件 / 通用后端
+- id: S2-03
+  source: startup
+  name: 外部 LB 模式（写了 --data-parallel-rank）只支持 MoE 模型；非 MoE 模型应去掉全部 --data-parallel-*
+    参数、按独立实例启动
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: model
+  priority: P0
+  status: active
+  owner: rule:A-S2-03
+  repair: ''
+  relation: (flag(inst,'--data-parallel-rank') is None) or model.is_moe
+  evidence: 模型为 MoE；仅当使用 --data-parallel-rank 或 --data-parallel-external-lb
+- id: S2-04
+  source: startup
+  name: --data-parallel-size 必须大于 1 才能使用外部 LB 模式
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: resource
+  priority: P0
+  status: active
+  owner: rule:A-S2-04
+  repair: ''
+  relation: (not flag(inst,'--data-parallel-external-lb')) or flag(inst,'--data-parallel-size')
+    > 1
+  evidence: 使用 --data-parallel-external-lb / --data-parallel-rank
+- id: S2-05
+  source: startup
+  name: 多端口模式（--data-parallel-multi-port-external-lb）的全部约束：dp_size > 1；dp_local >=
+    2；dp_local <= dp_size；dp_size 能被 dp_local 整除；--api-server-count 只能不写或 1；不能再写 --data-p
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: router
+  category: network
+  priority: P0
+  status: active
+  owner: test:startup_audit:S05
+  repair: ''
+  relation: dp=flag('--data-parallel-size'); dl=flag('--data-parallel-size-local');
+    dp>1 and dl>=2 and dl<=dp and dp%dl==0 and flag('--api-server-count') in (None,1)
+    and flag('--data-parallel-rank') is None and '--data-parallel-external-lb' not
+    in argv and '--data-parallel-hybrid-lb' not in argv
+  evidence: 使用 --data-parallel-multi-port-external-lb
+- id: S2-06
+  source: startup
+  name: 多端口模式下，--data-parallel-supervisor-port 不能落在子进程端口段 [--port, --port + dp_local
+    - 1] 内
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: router
+  category: network
+  priority: P0
+  status: active
+  owner: test:startup_audit:S06
+  repair: ''
+  relation: not (port <= supervisor_port <= port + dp_local - 1)
+  evidence: 使用 --data-parallel-multi-port-external-lb
+- id: S2-07
+  source: startup
+  name: 非 MLA 模型做 PD 时，P 侧 TP 必须能被 D 侧 TP 整除，且 P 侧 TP 不小于 D 侧 TP
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: model
+  priority: P0
+  status: active
+  owner: rule:A-S2-07
+  repair: ''
+  relation: kv.prefill.tp_size % kv.decode.tp_size == 0 and kv.prefill.tp_size >=
+    kv.decode.tp_size
+  evidence: 非 MLA 模型；PD 分离部署；连接器配置里写了 prefill/decode 的 tp_size
+- id: S2-08
+  source: startup
+  name: KVPP（additional_config.kvpp 相关开关）的约束：不能与 DCP 同开；MultiConnector 下 connectors
+    非空；不支持列表外的连接器；D 节点必须关闭；只支持 eager 或 PIECEWISE；只支持非混合 MLA 模型
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: model
+  priority: P0
+  status: active
+  owner: test:startup_audit:S11
+  repair: ''
+  relation: not (kvpp_enable and dcp>1) and (not kvpp_enable or role!='decode') and
+    (not kvpp_enable or is_mla)
+  evidence: 使用 KVPP 时
+- id: S2-09
+  source: startup
+  name: 量化 all-reduce 用 mxfp8 时必须是 Atlas A5，且 TP 只能是 2/4/8（TP=1 表示旁路）
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: model
+  priority: P0
+  status: active
+  owner: test:plan_audit:R35
+  repair: ''
+  relation: quant_dtype!='mxfp8' or (hw=='A5' and tp in (1,2,4,8))
+  evidence: --additional-config quantized_all_reduce_config.quant_dtype=mxfp8
+- id: S2-10
+  source: startup
+  name: mc2_comm_alg=hierarchy 的约束：硬件必须支持层级通信；专家数不超过 512；不能与 enable_fused_mc2 同用
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: router
+  category: generation
+  priority: P0
+  status: active
+  owner: test:plan_audit:R40
+  repair: ''
+  relation: mc2_comm_alg!='hierarchy' or (hw_supports_hierarchy and num_experts<=512
+    and enable_fused_mc2==0)
+  evidence: --additional-config mc2_comm_alg=hierarchy
+- id: S2-11
+  source: startup
+  name: --kv-cache-dtype hif8 只能用于 950PR / 950DT；且不支持上下文并行（PCP、DCP 都必须为 1）
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: linkage
+  priority: P0
+  status: active
+  owner: test:startup_audit:S12
+  repair: ''
+  relation: kv_cache_dtype!='hif8' or (hw in ('950PR','950DT') and pcp==1 and dcp==1)
+  evidence: --kv-cache-dtype hif8
+- id: S2-12
+  source: startup
+  name: TurboQuant（TQ4）KV 精度只能在 A2 / A3 上用；要求模型为 DeepSeek V4、kv_lora_rank=512、qk_rope_head_dim=64；A2/A3
+    上还要求 attention_config.indexer_kv_dtype='int8'
+  kind: 2 参数组合非法
+  level: 起不来
+  target: N
+  layer: serve
+  category: model
+  priority: P0
+  status: superseded
+  owner: superseded
+  repair: ''
+  relation: kv_cache_dtype!=TQ4 or (hw in ('A2','A3') and model=='DeepSeek V4' and
+    kv_lora_rank==512 and qk_rope_head_dim==64 and indexer_kv_dtype=='int8')
+  evidence: --kv-cache-dtype 为 TurboQuant 对应取值
+- id: S2-13
+  source: startup
+  name: GQA 模型 + MooncakeConnectorV2（非 layerwise）+ C8（int8）KV 量化三者不能同时成立：P 侧仍按 bf16
+    保存而 D 侧按 int8 分配，裸传输会把 bf16 字节当成 int8
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: pool
+  category: model
+  priority: P0
+  status: active
+  owner: test:startup_audit:S13
+  repair: ''
+  relation: not (is_gqa and connector=='MooncakeConnectorV2' and not use_layerwise
+    and kv_cache_dtype in C8)
+  evidence: GQA 模型；MooncakeConnectorV2 未开 use_layerwise
+- id: S2-14
+  source: startup
+  name: --data-parallel-rank 的取值范围是 [0, --data-parallel-size)
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: resource
+  priority: P0
+  status: active
+  owner: test:startup_audit:S07
+  repair: ''
+  relation: 0 <= flag('--data-parallel-rank') < flag('--data-parallel-size')
+  evidence: 写了 --data-parallel-rank 或 --data-parallel-size > 1
+- id: S2-15
+  source: startup
+  name: --data-parallel-size-local 不能大于 --data-parallel-size
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: version
+  priority: P0
+  status: active
+  owner: test:startup_audit:S08
+  repair: ''
+  relation: flag('--data-parallel-size-local') <= flag('--data-parallel-size')
+  evidence: 全部版本 / 全部硬件 / 通用后端
+- id: S2-16
+  source: startup
+  name: --nnodes 大于 1 时的约束：--data-parallel-backend 必须是 mp；总 world size（dp × tp × pp
+    × pcp）必须能被 nnodes 整除；--node-rank 在 [0, nnodes) 内
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: linkage
+  priority: P0
+  status: active
+  owner: test:startup_audit:S09
+  repair: ''
+  relation: nnodes==1 or (dp_backend=='mp' and (dp*tp*pp*pcp)%nnodes==0 and 0<=node_rank<nnodes)
+  evidence: 多节点单引擎（--nnodes > 1）
+- id: S2-17
+  source: startup
+  name: 稀疏 KV 卸载（--additional-config sparse_kv_offload_config）的约束：不支持 950PR / 950DT；不能与
+    PreemptOffloadConnector 同用；不支持压缩；只支持稀疏注意力模型；不支持上下文并行与流水并行
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: model
+  priority: P0
+  status: active
+  owner: test:startup_audit:S14
+  repair: ''
+  relation: not sparse_kv_offload or (hw not in ('950PR','950DT') and 'PreemptOffloadConnector'
+    not in connectors and is_sparse_model and pcp==1 and dcp==1 and pp==1)
+  evidence: --additional-config 开启 sparse_kv_offload_config
+- id: S2-18
+  source: startup
+  name: C8_MXFP KV 精度要求 --block-size 是算子 kernel_size 的整数倍
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: quant
+  priority: P0
+  status: skipped
+  owner: skip:C8_MXFP 的算子 kernel_size 未内化，无法判定 --block-size 是否整数倍
+  repair: ''
+  relation: kv_cache_dtype!='C8_MXFP' or block_size % kernel_size == 0
+  evidence: --kv-cache-dtype 为 C8_MXFP 且用户显式指定了 --block-size
+- id: S2-19
+  source: startup
+  name: 自定义 --max-cudagraph-capture-size 必须等于 --compilation-config cudagraph_capture_sizes
+    里的最大值
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: resource
+  priority: P0
+  status: active
+  owner: test:startup_audit:S10
+  repair: ''
+  relation: max_cudagraph_capture_size == max(cudagraph_capture_sizes)
+  evidence: 同时指定了两者
+- id: S2-20
+  source: startup
+  name: --data-parallel-hybrid-lb 与 --data-parallel-external-lb 不能同时打开
+  kind: 2 参数组合非法
+  level: 起不来
+  target: A
+  layer: serve
+  category: version
+  priority: P0
+  status: active
+  owner: test:startup_audit:S03
+  repair: ''
+  relation: not ('--data-parallel-hybrid-lb' in argv and '--data-parallel-external-lb'
+    in argv)
+  evidence: 全部版本 / 全部硬件 / 通用后端
+- id: S3-01
+  source: startup
+  name: 常规（内部 LB）多机 DP：一个 DP 组的 dp_size 必须等于每节点 dp_local × 该组的节点数；等价于 nnodes 能被 (dp_size
+    / dp_local) 整除
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: router
+  category: network
+  priority: P0
+  status: active
+  owner: test:startup_audit:S41
+  repair: ''
+  relation: dp_size == dp_local * nnodes_of_group  （单节点时 dp_size == dp_local）
+  evidence: 未使用外部 LB / 多端口 / headless 的 DP 部署
+- id: S3-02
+  source: startup
+  name: 外部 LB 模式下每个进程的 --data-parallel-size-local 必须是 1（或不写）
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: serve
+  category: resource
+  priority: P0
+  status: active
+  owner: test:startup_audit:S21
+  repair: ''
+  relation: flag('--data-parallel-rank') is None or flag('--data-parallel-size-local')
+    in (None, 1)
+  evidence: 写了 --data-parallel-rank
+- id: S3-03
+  source: startup
+  name: 外部 LB 模式下，一个 DP 组里每个 dp_rank 恰好对应一个进程：全部进程的 dp-rank 集合必须等于 {0, …, dp_size-1}，且所有进程的
+    --data-parallel-size 相同
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: serve
+  category: linkage
+  priority: P0
+  status: active
+  owner: test:startup_audit:S22
+  repair: ''
+  relation: sorted(flag('--data-parallel-rank') for p in group) == list(range(dp_size))
+    and len({flag('--data-parallel-size') for p in group}) == 1
+  evidence: 外部 LB 模式（--data-parallel-rank）
+- id: S3-04
+  source: startup
+  name: 外部 LB 模式 D 侧跨多台时，每台上的进程应填：dp-rank = 该台在 D 组里的序号 × 每台进程数 + 本台内序号；--data-parallel-size
+    填全局总数；--port 填基础端口 + 本台内序号；不写 --nnodes / --node-rank
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: router
+  category: network
+  priority: P0
+  status: active
+  owner: gate:DP-RANK
+  repair: ''
+  relation: dp_rank == node_index_in_group * procs_per_node + local_index; port ==
+    base_port + local_index
+  evidence: 外部 LB 模式且 D 侧多于 1 台
+- id: S3-05
+  source: startup
+  name: 外部 LB 模式下，同一台主机上的 DP 进程 HTTP 端口（--port）必须互不相同；不同主机可以重复
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: router
+  category: network
+  priority: P0
+  status: active
+  owner: gate:PORT-DUP
+  repair: ''
+  relation: len({(inst.host, flag(inst,'--port')) for inst in instances_with_http_port})
+    == len(instances_with_http_port)
+  evidence: 外部 LB 模式（一进程一 DP rank）
+- id: S3-06
+  source: startup
+  name: P/D 两侧 --kv-transfer-config 里声明的拓扑必须等于本侧实际并行度：P 侧 prefill.tp_size == P 的 TP、prefill.dp_size
+    == P 的 DP；D 侧 decode.tp_size == D 的 TP、decode.dp_size == D 的 DP
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: serve
+  category: network
+  priority: P0
+  status: active
+  owner: test:startup_audit:S29
+  repair: ''
+  relation: 'if role==''prefill'': kv.prefill.tp_size==tp and kv.prefill.dp_size==dp;
+    if role==''decode'': kv.decode.tp_size==tp and kv.decode.dp_size==dp'
+  evidence: PD 分离部署；连接器配置里写了 prefill / decode 段
+- id: S3-07
+  source: startup
+  name: 一个引擎由多个进程组成时（外部 LB 的 D 组、多机 P），--kv-transfer-config 里的 engine_id 必须显式写出且全组相同；不写时
+    vLLM 会给每个进程随机生成一个，全组必然不一致
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: pool
+  category: network
+  priority: P0
+  status: active
+  owner: test:startup_audit:S23
+  repair: ''
+  relation: all(flag_kv(inst,'engine_id') is not None for inst in group) and len({kv(inst).engine_id
+    for inst in group}) == 1
+  evidence: 一个引擎对应多个进程；Mooncake 系连接器
+- id: S3-08
+  source: startup
+  name: 外部 LB 的 D 组跨多台时，组内所有进程的 --data-parallel-address 指向同一台（官方 recipe 取 D 组首台），--data-parallel-rpc-port
+    全组相同；VLLM_HOST_IP 填各进程所在主机
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: router
+  category: network
+  priority: P0
+  status: active
+  owner: test:startup_audit:S24
+  repair: ''
+  relation: len({flag('--data-parallel-address') for inst in decode_group}) == 1 and
+    len({flag('--data-parallel-rpc-port') for inst in decode_group}) == 1 and env(inst,'VLLM_HOST_IP')
+    == inst.host
+  evidence: 外部 LB 模式且 D 组多于 1 台
+- id: S3-09
+  source: startup
+  name: 多节点单引擎（多机 TP / PCP）：各节点 --nnodes、--master-addr、--master-port 必须相同，--node-rank
+    取 0 到 nnodes-1 各不相同；node-rank 为 0 的节点不带 --headless（可写 --api-server-count 1），其余节点必须
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: router
+  category: pool
+  priority: P0
+  status: active
+  owner: test:startup_audit:S25
+  repair: ''
+  relation: len({(flag('--nnodes'), flag('--master-addr'), flag('--master-port'))
+    for inst in engine}) == 1 and sorted(flag('--node-rank') for inst in engine) ==
+    list(range(nnodes)) and (('--headless' in inst.argv) == (flag('--node-rank') !=
+    0) for inst in engine)
+  evidence: 多节点单引擎（--nnodes > 1）
+- id: S3-10
+  source: startup
+  name: headless 节点的 --data-parallel-size-local 必须大于 0；headless 不能与 --data-parallel-hybrid-lb
+    同用
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: serve
+  category: resource
+  priority: P0
+  status: active
+  owner: test:startup_audit:S26
+  repair: ''
+  relation: ('--headless' not in argv) or (flag('--data-parallel-size-local') > 0
+    and '--data-parallel-hybrid-lb' not in argv)
+  evidence: --headless
+- id: S3-11
+  source: startup
+  name: 多端口模式下每台的 --data-parallel-start-rank = 该台序号 × dp_local，且 start_rank + dp_local
+    不超过 dp_size
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: router
+  category: network
+  priority: P0
+  status: active
+  owner: test:startup_audit:S27
+  repair: ''
+  relation: start_rank == node_index * dp_local and start_rank + dp_local <= dp_size
+  evidence: 多端口模式且多于 1 台
+- id: S3-12
+  source: startup
+  name: 每个进程可见的设备数必须等于它本进程的 TP × PP × PCP × dp_local；即 ASCEND_RT_VISIBLE_DEVICES 的个数
+    == tp × pp × pcp × dp_local
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: env
+  category: version
+  priority: P0
+  status: active
+  owner: test:startup_audit:S28
+  repair: ''
+  relation: len(split(env('ASCEND_RT_VISIBLE_DEVICES'), ',')) == tp * pp * pcp * dp_local
+  evidence: 全部版本 / 全部硬件 / 通用后端
+- id: S3-13
+  source: startup
+  name: router 的 --prefiller-hosts 与 --prefiller-ports 个数必须相等，--decoder-hosts 与 --decoder-ports
+    个数必须相等
+  kind: 3 内部不一致
+  level: 起不来
+  target: A
+  layer: router
+  category: network
+  priority: P0
+  status: active
+  owner: gate:ROUTER-PORTS
+  repair: ''
+  relation: len(prefiller_hosts) == len(prefiller_ports) and len(decoder_hosts) ==
+    len(decoder_ports)
+  evidence: 使用 vllm-ascend 自带 router 脚本
+- id: S3-14
+  source: startup
+  name: router 的 decoder 条目集合必须等于全部 D 进程的 HTTP 端口集合，prefiller 条目集合必须等于全部 P 进程的 HTTP
+    端口集合；多端口模式下每个 D 进程展开为 --port 到 --port + dp_local - 1
+  kind: 3 内部不一致
+  level: 能起但行为不对
+  target: A
+  layer: router
+  category: network
+  priority: P1
+  status: active
+  owner: gate:ROUTER-PORTS
+  repair: ''
+  relation: '{(h,p) for h,p in decoder_entries} == {(d.host, d.http_port) for d in
+    decode_ranks} and {(h,p) for h,p in prefiller_entries} == {(p.host, p.http_port)
+    for p in prefill_ranks}'
+  evidence: PD 分离部署 且使用 router
+- id: S3-15
+  source: startup
+  name: P 到 D 的 MooncakeConnectorV2 开启 use_layerwise 时，router 必须用 layerwise 版脚本（load_balance_proxy_layerwise_server_example.py）；未开启时用普通版
+  kind: 3 内部不一致
+  level: 能起但行为不对
+  target: A
+  layer: router
+  category: network
+  priority: P1
+  status: active
+  owner: test:startup_audit:S30
+  repair: ''
+  relation: (any(c.kv_connector=='MooncakeConnectorV2' and c.use_layerwise for c in
+    kv.connector[*]) == router_script.endswith('load_balance_proxy_layerwise_server_example.py'))
+  evidence: PD 分离部署 且使用 vllm-ascend 自带 router
+- id: S4-01
+  source: startup
+  name: ASCEND_RT_VISIBLE_DEVICES 必须写成逗号分隔的列表（如 0,1,2,…），不能写 0-7 这种范围写法
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: env
+  category: generation
+  priority: P0
+  status: active
+  owner: test:startup_audit:S37
+  repair: ''
+  relation: re.fullmatch(r'\d+(,\d+)*', env('ASCEND_RT_VISIBLE_DEVICES'))
+  evidence: 全部硬件；按进程指定可见设备时
+- id: S4-02
+  source: startup
+  name: ASCEND_TRANSFER_TIMEOUT 的单位是毫秒；写成 600 会被钳到 1 秒，D 侧接收立刻超时并主动退出；两侧都应写 600000
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: env
+  category: resource
+  priority: P0
+  status: active
+  owner: test:startup_audit:S38
+  repair: ''
+  relation: env('ASCEND_TRANSFER_TIMEOUT') >= 600000
+  evidence: PD 分离（文档条目未注明后端）
+- id: S4-03
+  source: startup
+  name: 同一台主机上同时跑多个 vLLM 进程（P 与 D 同机、一机多 D 进程）时，各进程必须使用互不重叠的 HCCL 端口段，否则报 16666 already
+    bound 或 hcclCommInitRootConfig error code 7
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: router
+  category: generation
+  priority: P0
+  status: active
+  owner: test:startup_audit:S43
+  repair: ''
+  relation: port_ranges(all procs on same host) pairwise disjoint
+  evidence: 同机多进程；全部硬件
+- id: S4-04
+  source: startup
+  name: 启动前节点 HBM 必须已释放；有残留进程或别人的容器占着 HBM 时，P 启动报 OOM（Free memory less than ...）
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: serve
+  category: generation
+  priority: P0
+  status: skipped
+  owner: skip:HBM 是否已释放需真机 npu-smi，离线不可判定
+  repair: ''
+  relation: 'npu-smi info: HBM per chip ≈ idle baseline before launch'
+  evidence: 全部硬件
+- id: S4-05
+  source: startup
+  name: MemCache 池化必须在每台相关主机上具备：memcache_hybrid 与 memfabric 本地库、MetaService（5000 端口）、config
+    store（6000 端口）；缺任一项 MemCache 起不来
+  kind: 4 环境前提不满足
+  level: 起不来
+  target: A
+  layer: router
+  category: generation
+  priority: P0
+  status: skipped
+  owner: skip:MemCache 库与 5000/6000 端口属运行期网络依赖
+  repair: ''
+  relation: lib memcache_hybrid present and lib memfabric present and tcp:P_IP:5000
+    reachable and tcp:P_IP:6000 reachable
+  evidence: 后端 = MemCache；全部硬件
+- id: S5-01
+  source: startup
+  name: 设置了 kv_connector 就必须同时设置 kv_role，否则启动时直接报错
+  kind: 5 配置文件格式错误
+  level: 起不来
+  target: A
+  layer: serve
+  category: version
+  priority: P0
+  status: active
+  owner: test:startup_audit:S32
+  repair: ''
+  relation: kv(inst).kv_connector is None or kv(inst).kv_role is not None
+  evidence: 全部版本 / 全部硬件 / 通用后端
+- id: S5-02
+  source: startup
+  name: kv_role 只能取 kv_producer、kv_consumer、kv_both 之一
+  kind: 5 配置文件格式错误
+  level: 起不来
+  target: A
+  layer: serve
+  category: version
+  priority: P0
+  status: active
+  owner: test:startup_audit:S33
+  repair: ''
+  relation: kv(inst).kv_role in ('kv_producer','kv_consumer','kv_both')
+  evidence: 全部版本 / 全部硬件 / 通用后端
+- id: S5-03
+  source: startup
+  name: MultiConnector 的子连接器必须放在 kv_connector_extra_config.connectors 列表里，每一项自带 kv_connector、kv_role
+    和自己的 kv_connector_extra_config；连接器私有字段不能写在顶层的 kv_connector_extra_co
+  kind: 5 配置文件格式错误
+  level: 起不来
+  target: A
+  layer: serve
+  category: network
+  priority: P0
+  status: active
+  owner: test:startup_audit:S34
+  repair: ''
+  relation: kv(inst).kv_connector=='MultiConnector' implies isinstance(kv(inst).kv_connector_extra_config.connectors,
+    list) and all('kv_connector' in c and 'kv_role' in c for c in connectors)
+  evidence: 使用 MultiConnector
+- id: S5-04
+  source: startup
+  name: 'AscendStoreConnector 不写 backend 时默认是 mooncake；MemCache 池化必须显式写 "backend":
+    "memcache"'
+  kind: 5 配置文件格式错误
+  level: 起不来
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: test:startup_audit:S35
+  repair: ''
+  relation: all(c.kv_connector!='AscendStoreConnector' or 'backend' in c.kv_connector_extra_config
+    for c in connectors)
+  evidence: 使用 AscendStoreConnector
+- id: S5-05
+  source: startup
+  name: prefill / decode 拓扑段里的 tp_size、dp_size 等必须是整数，不能写成字符串
+  kind: 5 配置文件格式错误
+  level: 起不来
+  target: A
+  layer: serve
+  category: network
+  priority: P0
+  status: active
+  owner: test:startup_audit:S36
+  repair: ''
+  relation: isinstance(kv.prefill.tp_size, int) and isinstance(kv.decode.tp_size,
+    int)
+  evidence: 连接器配置里写了 prefill / decode 段
+- id: S5-06
+  source: startup
+  name: --additional-config 里的布尔字段只能填 true / false，不能填 0/1 或字符串
+  kind: 5 配置文件格式错误
+  level: 起不来
+  target: A
+  layer: serve
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:--additional-config 布尔字段清单未内化，无法确定校验范围
+  repair: ''
+  relation: type(additional_config[f]) is bool for f in BOOL_FIELDS
+  evidence: 使用 --additional-config

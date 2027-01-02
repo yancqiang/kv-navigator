@@ -1,0 +1,4989 @@
+schema: kv-legacy-rules/1
+source: 13_输入参数总表_v2.yaml
+entries:
+- id: INP-001
+  source: param
+  name: 业务网卡名
+  kind: 特定条件下必填（待确认）
+  level: ''
+  target: P
+  layer: env
+  category: network
+  priority: P0
+  status: active
+  owner: input:nic
+  repair: ''
+  relation: 现场网卡接口名；A3 / A5 单网卡环境可留空由工具取默认路由网卡，A2 / RoCE 环境未填时拦截
+  evidence: A2 / RoCE 环境必填；A3 / A5 单网卡可留空，由生成的脚本取默认路由网卡
+- id: INP-002
+  source: param
+  name: 服务器列表（IP 列表）
+  kind: 必填
+  level: ''
+  target: I
+  layer: env
+  category: network
+  priority: P0
+  status: active
+  owner: input:服务器列表（IP 列表）
+  repair: ''
+  relation: 用户输入的 IP 列表，逐台展开为 host；第 i 台的 host = nodes[i].host
+  evidence: ''
+- id: INP-003
+  source: param
+  name: 服务器代次
+  kind: 必填
+  level: ''
+  target: I
+  layer: router
+  category: generation
+  priority: P0
+  status: active
+  owner: input:服务器代次
+  repair: ''
+  relation: 现场物理机型，三选一 A2 / A3 / A5；V5 series_of() 接受 910b / 910c / 950 目录名作别名
+  evidence: ''
+- id: INP-004
+  source: param
+  name: --allowed-local-media-path
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: /（97.3%）；只在多模态模型的 recipe 出现
+  evidence: 模型为多模态（Kimi-K3、Kimi-K3.1-Pro、Qwen3.8-27B）时出现
+- id: INP-005
+  source: param
+  name: --shm-size
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: template:docker
+  repair: ''
+  relation: 命中 recipe 时取该 recipe docker 参数的值；未命中（推导实例）时按系列查默认档位：A2 → 500g（A2 从未出现
+    1g，最小 128g，500g/512g 为主）；A3 / A5 → 1g（多数派）
+  evidence: ''
+- id: INP-006
+  source: param
+  name: CPU_AFFINITY_CONF
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: serve
+  category: network
+  priority: P1
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 按 拓扑签名（部署形态与节点数）查同族 recipe 的基线值（深度画像归类为拓扑派生，但没有可写成公式的逐节点展开规则）
+  evidence: 服务器代次 = A2 时出现
+- id: INP-007
+  source: param
+  name: HCCL_BUFFSIZE
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: env
+  category: network
+  priority: P1
+  status: active
+  owner: param_meta:env.HCCL_BUFFSIZE
+  repair: ''
+  relation: 按 模型系 × 角色 查表：非 GLM 系 P=1024 / D=4096，GLM 系 P=3072 / D=2048（V4 T13，按官方
+    pooling 文档核实）；recipe 里 16 种取值、最高占比 32.3%
+  evidence: ''
+- id: INP-008
+  source: param
+  name: HCCL_BUFFSIZE_EP
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: env
+  category: model
+  priority: P1
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 按 模型 查表（深度画像：完全由模型决定；取值 768×1）；【第1轮更正】取值规则更正：不是单值 768，而是 4096 / 768 /
+    1536 三种，跨两个模型
+  evidence: 服务器代次 = A3 且基线 recipe 开启专家并行
+- id: INP-009
+  source: param
+  name: HCCL_CONNECT_TIMEOUT
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: env
+  category: network
+  priority: P1
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 按 模型 查同族 recipe 的基线值（解释力 82%）
+  evidence: ''
+- id: INP-010
+  source: param
+  name: HCCL_EXEC_TIMEOUT
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: env
+  category: network
+  priority: P1
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 按 拓扑签名（部署形态与节点数） 查同族 recipe 的基线值（解释力 84%）
+  evidence: ''
+- id: INP-011
+  source: param
+  name: HCCL_OP_EXPANSION_MODE
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: env
+  category: network
+  priority: P1
+  status: active
+  owner: param_meta:env.HCCL_OP_EXPANSION_MODE
+  repair: ''
+  relation: 按 server_type 查表：910B / 910C 全部用 AIV，950DT 以 CCU_SCHED 为主（解释力 92%）
+  evidence: ''
+- id: INP-012
+  source: param
+  name: OMP_NUM_THREADS
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: param_meta:env.OMP_NUM_THREADS
+  repair: ''
+  relation: 按 模型 查表：10 占 84.6%，1 出现 41 次（解释力 91%）
+  evidence: ''
+- id: INP-013
+  source: param
+  name: CANN 版本与安装路径
+  kind: 高级·可改
+  level: ''
+  target: I
+  layer: env
+  category: version
+  priority: P1
+  status: active
+  owner: input:CANN 版本与安装路径
+  repair: ''
+  relation: 现场安装的 CANN 版本，客户知道、工具不扫环境时推不出来；默认 /usr/local/Ascend
+  evidence: ''
+- id: INP-014
+  source: param
+  name: 单节点卡数（每台逻辑 NPU 数）
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: linkage
+  priority: P2
+  status: active
+  owner: input:server_type
+  repair: ''
+  relation: 按 server_type 查表：A3 = 16 逻辑 NPU（8 物理卡），A2 / A5 = 8。A2 在 hardware.yaml
+    中卡数为 null（来源文档未给出），V5 contract.py:21 按 8 处理
+  evidence: ''
+- id: INP-015
+  source: param
+  name: D 节点 IP 列表
+  kind: 特定条件下必填（待确认）
+  level: ''
+  target: P
+  layer: serve
+  category: network
+  priority: P0
+  status: active
+  owner: input:pd_nodes
+  repair: ''
+  relation: 从 nodes 中分配给 D 角色的子集；V4 直接让用户填，V5 改成统一 nodes 后由 planner 分配
+  evidence: 部署形态 = PD 分离
+- id: INP-016
+  source: param
+  name: 单台主机内存（GB）
+  kind: 高级·可改
+  level: ''
+  target: P
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: input:memory_per_server_gb
+  repair: ''
+  relation: 未填时按 server_type 取代次标配：contract.py 为 A2=1024、A3=2048、A5=2048；三库一表 hardware.yaml
+    记 A3=3072（3.0T 机型）。两处口径不一致，需要裁决后统一
+  evidence: ''
+- id: INP-017
+  source: param
+  name: P 节点 IP 列表
+  kind: 特定条件下必填（待确认）
+  level: ''
+  target: P
+  layer: serve
+  category: network
+  priority: P0
+  status: active
+  owner: input:pd_nodes
+  repair: ''
+  relation: 从 nodes 中分配给 P 角色的子集；V4 直接让用户填，V5 改成统一 nodes 后由 planner 分配
+  evidence: 部署形态 = PD 分离
+- id: INP-018
+  source: param
+  name: 单盘容量（TB）
+  kind: 高级·特定条件下出现
+  level: ''
+  target: I
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: input:单盘容量（TB）
+  repair: ''
+  relation: 现场单盘容量；默认空
+  evidence: level = 3（三级池）
+- id: INP-019
+  source: param
+  name: SSD 落盘路径（D 侧）
+  kind: 高级·特定条件下出现
+  level: ''
+  target: I
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: input:SSD 落盘路径（D 侧）
+  repair: ''
+  relation: 现场可写的绝对路径；不填时可与 P 侧共用同一目录
+  evidence: level = 3，或 Mooncake 且 enable_ssd_offload = true
+- id: INP-020
+  source: param
+  name: 每台 SSD 盘数
+  kind: 高级·特定条件下出现
+  level: ''
+  target: I
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: input:每台 SSD 盘数
+  repair: ''
+  relation: 现场每台服务器用于 KV 池的 SSD 盘数；默认 0
+  evidence: level = 3（三级池）
+- id: INP-021
+  source: param
+  name: SSD 落盘路径（P 侧）
+  kind: 高级·特定条件下出现
+  level: ''
+  target: I
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: input:SSD 落盘路径（P 侧）
+  repair: ''
+  relation: 现场可写的绝对路径；每节点一个可写目录，容量 ≥ 工作集 × 1.5
+  evidence: level = 3，或 Mooncake 且 enable_ssd_offload = true
+- id: INP-022
+  source: param
+  name: --data-parallel-address
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: network
+  priority: P2
+  status: active
+  owner: planner:hosts
+  repair: ''
+  relation: = 该实例首节点的地址（§3 第 16 条）
+  evidence: ''
+- id: INP-023
+  source: param
+  name: --device
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: input:server_type
+  repair: ''
+  relation: 由 server_type → 每台卡数 → 设备列表：取值只随每台逻辑卡数变（8 卡与 16 卡两套设备列表）
+  evidence: ''
+- id: INP-024
+  source: param
+  name: --entrypoint
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:docker
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-025
+  source: param
+  name: --ipc
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: network
+  priority: P2
+  status: active
+  owner: template:docker
+  repair: ''
+  relation: host（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-026
+  source: param
+  name: --master-addr
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: planner:hosts
+  repair: ''
+  relation: = 该实例首节点的地址（§3 第 16 条）
+  evidence: ''
+- id: INP-027
+  source: param
+  name: --name
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-028
+  source: param
+  name: --net
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:docker
+  repair: ''
+  relation: host（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-029
+  source: param
+  name: --network
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:docker
+  repair: ''
+  relation: host（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-030
+  source: param
+  name: --privileged
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:docker
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-031
+  source: param
+  name: --rm
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:docker
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-032
+  source: param
+  name: --ulimit
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-033
+  source: param
+  name: -d
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-034
+  source: param
+  name: -it
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-035
+  source: param
+  name: -itd
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-036
+  source: param
+  name: -p
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: router
+  category: network
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-037
+  source: param
+  name: -v
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 固定模板（驱动目录、npu-smi、权重缓存目录）+ 权重路径 + 池配置目录；A3 池化时另挂 /etc/hccn.conf（RQ06）
+  evidence: ''
+- id: INP-038
+  source: param
+  name: -w
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-039
+  source: param
+  name: ACL_OP_INIT_MODE
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 1（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-040
+  source: param
+  name: ASCEND_BUFFER_POOL
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 0:0（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-041
+  source: param
+  name: ASCEND_CONNECT_TIMEOUT
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 10000（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-042
+  source: param
+  name: ASCEND_ENABLE_USE_FABRIC_MEM
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: P
+  layer: serve
+  category: generation
+  priority: P2
+  status: active
+  owner: policy:fabric_a5_hold
+  repair: ''
+  relation: A3 写 1；A2 不写；A5 未知。在拿到 A5 的 recipe 或实测之前，不对 A5 注入
+  evidence: ''
+- id: INP-043
+  source: param
+  name: ASCEND_GLOBAL_RESOURCE_CONFIG
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: generation
+  priority: P2
+  status: active
+  owner: input:server_type
+  repair: ''
+  relation: 按 server_type × 是否启用 FabricMem 查表：A3 / A5 且启用时写 fabric_memory.max_capacity
+    与 comm_resource_config.protocol_desc（同一行 JSON，RQ05）；否则只写 protocol_desc。V4 对 UCM
+    路径写 max_capacity=52，V5 pool_policy.json 写 32，两处不同；【第8轮】注明：max_capacity 的单位是 TB；17
+    个 recipe 样本都只写 protocol_desc，没有一条写 max_capacity；写 32 的依据只有池化典配 SOP 和 R5
+  evidence: ''
+- id: INP-044
+  source: param
+  name: ASCEND_LOCAL_COMM_RES
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: version
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 按 硬件系列 × 镜像版本 查表：version 1.3 出现 140 次、1.2 出现 50 次，随镜像版本继承（解释力 91%）
+  evidence: ''
+- id: INP-045
+  source: param
+  name: ASCEND_PROCESS_LOG_PATH
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: generation
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: $ASCEND_PROCESS_LOG_PATH（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-046
+  source: param
+  name: ASCEND_RT_VISIBLE_DEVICES
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: linkage
+  priority: P2
+  status: active
+  owner: param_meta:env.ASCEND_RT_VISIBLE_DEVICES
+  repair: ''
+  relation: = 该实例按拓扑切分得到的卡号列表（18 种取值全部是切分结果）
+  evidence: ''
+- id: INP-047
+  source: param
+  name: ASCEND_TRANSFER_TIMEOUT
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: P、D 均为 10000
+  evidence: ''
+- id: INP-048
+  source: param
+  name: ASCEND_VISIBLE_DEVICES
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: network
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-049
+  source: param
+  name: FLA_STABLE_DEBUG_DESC
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 0（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-050
+  source: param
+  name: GLOO_SOCKET_IFNAME
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: env
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: $IFACE_NAME（87.4% 的出现取该值）；其余取值见参数频率统计.xlsx 取值分布页
+  evidence: ''
+- id: INP-051
+  source: param
+  name: HCCL_ALGO
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: env
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: level0:fullmesh（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-052
+  source: param
+  name: HCCL_DFS_CONFIG
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: env
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: task_exception:off,inconsistent_check:off（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-053
+  source: param
+  name: HCCL_HOST_SOCKET_PORT_RANGE
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: router
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 节点间使用不重叠的端口段（§3 第 11 条）
+  evidence: ''
+- id: INP-054
+  source: param
+  name: HCCL_IF_BASE_PORT
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: router
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 45000（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-055
+  source: param
+  name: HCCL_IF_IP
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: env
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: = 本机 IP，每个节点不同（§3 第 7 条，11 组 60 个引擎）
+  evidence: ''
+- id: INP-056
+  source: param
+  name: HCCL_INTRA_ROCE_ENABLE
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: env
+  category: generation
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 1（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-057
+  source: param
+  name: HCCL_NPU_SOCKET_PORT_RANGE
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: router
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 节点间使用不重叠的端口段（§3 第 12 条）
+  evidence: ''
+- id: INP-058
+  source: param
+  name: HCCL_SOCKET_IFNAME
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: env
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: $IFACE_NAME（87.0% 的出现取该值）；其余取值见参数频率统计.xlsx 取值分布页
+  evidence: ''
+- id: INP-059
+  source: param
+  name: HCCL_TRANSFER_TIMEOUT
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: env
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 600（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-060
+  source: param
+  name: LD_LIBRARY_PATH
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: generation
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 由后端安装目录拼出：memfabric_hybrid 与 memcache_hybrid 的 lib 目录（运行时用 python 定位，找不到时回退
+    /usr/local/*/latest/lib64），见 pool_policy.json backends.memcache.env.LD_LIBRARY_PATH
+  evidence: ''
+- id: INP-061
+  source: param
+  name: LD_PRELOAD
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: /usr/lib/aarch64-linux-gnu/libjemalloc.so.2:$LD_PRELOAD（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-062
+  source: param
+  name: NCCL_SOCKET_IFNAME
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: env
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: $IFACE_NAME（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-063
+  source: param
+  name: NETWORK_CARD_NAME
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: env
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: $IFACE_NAME（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-064
+  source: param
+  name: OMP_PROC_BIND
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 按 模型 查表（深度画像：完全由模型决定；取值 false×161; False×2）
+  evidence: ''
+- id: INP-065
+  source: param
+  name: OPENBLAS_NUM_THREADS
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 1（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-066
+  source: param
+  name: PROMETHEUS_MULTIPROC_DIR
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: /dev/shm/vllm_metrics（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-067
+  source: param
+  name: PYTHONHASHSEED
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: param_meta:env.PYTHONHASHSEED
+  repair: ''
+  relation: 0（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-068
+  source: param
+  name: PYTHONPATH
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: resource
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 按 拓扑签名（部署形态与节点数）查同族 recipe 的基线值（深度画像归类为拓扑派生，但没有可写成公式的逐节点展开规则）
+  evidence: ''
+- id: INP-069
+  source: param
+  name: PYTHONUNBUFFERED
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 1（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-070
+  source: param
+  name: PYTORCH_NPU_ALLOC_CONF
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 按 硬件 查同族 recipe 的基线值（解释力 96%）
+  evidence: ''
+- id: INP-071
+  source: param
+  name: TASK_QUEUE_ENABLE
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: param_meta:env.TASK_QUEUE_ENABLE
+  repair: ''
+  relation: 按 硬件 查同族 recipe 的基线值（解释力 100%）；【第1轮更正】取值规则更正：不是“按硬件（解释力 100%）”；并补充约束：取
+    2 时不能开图捕获
+  evidence: ''
+- id: INP-072
+  source: param
+  name: TP_SOCKET_IFNAME
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: env
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: $IFACE_NAME（84.9% 的出现取该值）；其余取值见参数频率统计.xlsx 取值分布页
+  evidence: ''
+- id: INP-073
+  source: param
+  name: VLLM_HOST_IP
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: env
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: = 本机 IP，每个节点不同（§3 第 6 条，10 组 59 个引擎）
+  evidence: ''
+- id: INP-074
+  source: param
+  name: 集群名
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: planner:formula
+  repair: ''
+  relation: 未填时 = kvn-<代次小写><台数>n，例如 kvn-a3-2n
+  evidence: ''
+- id: INP-075
+  source: param
+  name: 是否容器化部署
+  kind: 不展示·不写入脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: true（交付即容器）
+  evidence: ''
+- id: INP-076
+  source: param
+  name: FabricMem 拦截开关（derive 读取）
+  kind: 不展示·不写入脚本
+  level: ''
+  target: G
+  layer: serve
+  category: generation
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: false（表单从不设置，恒为假）
+  evidence: ''
+- id: INP-077
+  source: param
+  name: 大页策略
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: env
+  category: resource
+  priority: P2
+  status: active
+  owner: input:backend
+  repair: ''
+  relation: 按 backend × server_type 查表：backend=UCM → “1G GRUB”；server_type=A2 → “2M”；其余
+    → “无需预留（HugePages=0 可跑）”
+  evidence: ''
+- id: INP-078
+  source: param
+  name: MemCache 传输协议
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: input:server_type
+  repair: ''
+  relation: 按 server_type 与是否跨节点查表：A2 → device_rdma（2MB 大页）；A3 → 单机 HCCS 用 device_sdma，跨节点用
+    device_rdma；A5 → device_urma 或 device_rdma（不是 device_sdma）。Mooncake 侧另有 memfabric_transfer_protocol，不要混用
+  evidence: ''
+- id: INP-079
+  source: param
+  name: 网络协议类型（RDMA / UB）
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: env
+  category: network
+  priority: P2
+  status: active
+  owner: input:server_type
+  repair: ''
+  relation: 按 server_type 查表：A2 → RDMA，A5 → UB（URMA）；A3 走 HCCS / 灵衢
+  evidence: ''
+- id: INP-080
+  source: param
+  name: no_proxy
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 127.0.0.1,localhost,${HOST_P},${HOST_D}（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-081
+  source: param
+  name: 逐台主机内存（GB）
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: input:nodes
+  repair: ''
+  relation: nodes[i].memory_gb = 用户填的逐台值；未填时 = memory_per_server_gb
+  evidence: ''
+- id: INP-082
+  source: param
+  name: SSD 是否 KV 独占
+  kind: 不展示·不写入脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: input:ssd
+  repair: ''
+  relation: 'true'
+  evidence: ''
+- id: INP-083
+  source: param
+  name: SSD 介质类型
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: input:ssd
+  repair: ''
+  relation: nvme；NFS 只在 UCM posix 存储场景出现
+  evidence: ''
+- id: INP-084
+  source: param
+  name: 外置存储型号
+  kind: 不展示·不写入脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: A800（V4 表单里 M800 / M900 两项是 disabled，唯一可选 A800）
+  evidence: ''
+- id: INP-085
+  source: param
+  name: 工具簿记字段
+  kind: 不展示·不写入脚本
+  level: ''
+  target: G
+  layer: serve
+  category: version
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 全部由工具生成：TOOL_VERSION=5.0.0、PLAN_SCHEMA_VERSION=5.0
+  evidence: ''
+- id: INP-086
+  source: param
+  name: 模型名
+  kind: 必填
+  level: ''
+  target: I
+  layer: serve
+  category: model
+  priority: P0
+  status: active
+  owner: input:模型名
+  repair: ''
+  relation: 知识库模型清单里选一项（recipe 覆盖的模型族）；清单外的模型走“无 recipe 命中”流程
+  evidence: ''
+- id: INP-087
+  source: param
+  name: 模型权重路径
+  kind: 必填
+  level: ''
+  target: I
+  layer: serve
+  category: model
+  priority: P0
+  status: active
+  owner: input:模型权重路径
+  repair: ''
+  relation: 服务器上的绝对路径（/ 开头）；151800 可由模型名带出推荐路径，允许修改
+  evidence: ''
+- id: INP-088
+  source: param
+  name: --quantization
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P1
+  status: active
+  owner: param_meta:engine.weight_quant
+  repair: ''
+  relation: 按 模型 查表（深度画像：完全由模型决定；取值 ascend×261; deepseek_v4_fp8×27）
+  evidence: ''
+- id: INP-089
+  source: param
+  name: --served-model-name
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P1
+  status: active
+  owner: input:model
+  repair: ''
+  relation: 默认由模型名推导（37 种取值，主要随模型变化）；现场经常改成业务约定的名字
+  evidence: ''
+- id: INP-090
+  source: param
+  name: 模型量化（权重精度）
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: generation
+  priority: P2
+  status: active
+  owner: input:model
+  repair: ''
+  relation: 以权重目录 config.json 的实际量化为准；V4 可从权重目录名识别（w4a8 / w8a8 / mxfp8 / mxfp4），识别不出按
+    w8a8；知识库按模型系给默认值，界面可改
+  evidence: ''
+- id: INP-091
+  source: param
+  name: --chat-template
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-092
+  source: param
+  name: --default-chat-template-kwargs
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-093
+  source: param
+  name: --dtype
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: param_meta:engine.dtype
+  repair: ''
+  relation: bfloat16（79.0% 的出现取该值）
+  evidence: ''
+- id: INP-094
+  source: param
+  name: --generation-config
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: param_meta:engine.generation_config
+  repair: ''
+  relation: 按 硬件系列 查表（深度画像：随硬件系列变化；取值 auto×4）
+  evidence: ''
+- id: INP-095
+  source: param
+  name: --hf-overrides
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-096
+  source: param
+  name: --language-model-only
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-097
+  source: param
+  name: --load-format
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-098
+  source: param
+  name: --model-loader-extra-config
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: '{"enable_multithread_load":true,"num_threads":128}（recipe 内只有这一种写法，67.8%）'
+  evidence: ''
+- id: INP-099
+  source: param
+  name: --override-generation-config
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: param_meta:engine.override_generation_config
+  repair: ''
+  relation: '{"max_new_tokens":133120}（100.0% 的出现取该值）'
+  evidence: ''
+- id: INP-100
+  source: param
+  name: --tokenizer
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-101
+  source: param
+  name: VLLM_USE_MODELSCOPE
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: True（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-102
+  source: param
+  name: 模型系
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: input:model
+  repair: ''
+  relation: 由模型名推导（profiles.json / 模型档案的 family 字段）
+  evidence: ''
+- id: INP-103
+  source: param
+  name: 模型名自由输入框
+  kind: 不展示·不写入脚本
+  level: ''
+  target: I
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: input:模型名自由输入框
+  repair: ''
+  relation: 与 model 同一字段，不是独立参数
+  evidence: ''
+- id: INP-104
+  source: param
+  name: 模型大类（界面筛选辅助）
+  kind: 不展示·不写入脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: input:model
+  repair: ''
+  relation: 由 model 反推（模型档案里的 family 字段）
+  evidence: ''
+- id: INP-105
+  source: param
+  name: 量化溯源结构
+  kind: 不展示·不写入脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: input:model
+  repair: ''
+  relation: 由 model、server_type 和界面上的量化选择拼出
+  evidence: ''
+- id: INP-106
+  source: param
+  name: 部署形态（PD 分离 / 合并部署）
+  kind: 必填
+  level: ''
+  target: I
+  layer: serve
+  category: linkage
+  priority: P0
+  status: active
+  owner: input:部署形态（PD 分离 / 合并部署）
+  repair: ''
+  relation: 用户选择：pd（P、D 分离）或 merged（合并部署）。不能只按台数推：同一模型同一硬件下，1 台和 2 台都有合并部署的 recipe，也都有
+    PD 分离的 recipe
+  evidence: ''
+- id: INP-107
+  source: param
+  name: --additional-config
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 整块按 模型 × 硬件系列 的基线 recipe 继承（35 种取值组合，解释力 79%）；以 JSON 编辑框开放
+  evidence: ''
+- id: INP-108
+  source: param
+  name: --async-scheduling
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: param_meta:engine.async_scheduling
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-109
+  source: param
+  name: --attention-config
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: quant
+  priority: P1
+  status: active
+  owner: param_meta:engine.kv_dtype
+  repair: ''
+  relation: 按 硬件系列 × 模型 查表：indexer 精度与硬件绑定，910B / 910C 全部 int8，950DT 全部 fp8；与 --kv-cache-dtype
+    同档（C03）
+  evidence: ''
+- id: INP-110
+  source: param
+  name: --block-size
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: param_meta:engine.block_size
+  repair: ''
+  relation: 按 模型 查表（深度画像：完全由模型决定；取值 128×92; 768×19; 1536×14; 32×5; 1792×3; 512×2;
+    256×1; 1024×1）
+  evidence: ''
+- id: INP-111
+  source: param
+  name: --compilation-config
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 按 硬件 查同族 recipe 的基线值（解释力 90%）
+  evidence: ''
+- id: INP-112
+  source: param
+  name: --cp-kv-cache-interleave-size
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: param_meta:engine.cp_interleave
+  repair: ''
+  relation: 按 模型 查表（深度画像：完全由模型决定；取值 1536×14; 128×5; 768×1）
+  evidence: PCP > 1 或 DCP > 1 时出现
+- id: INP-113
+  source: param
+  name: --data-parallel-size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: P
+  layer: serve
+  category: linkage
+  priority: P2
+  status: active
+  owner: param_meta:engine.dp
+  repair: ''
+  relation: 取值规则改为“查表”：按模型 × 硬件 × 角色取同族 recipe 的并行度；两者与节点数之间的恒等式只作校验，不作为取值来源
+  evidence: ''
+- id: INP-114
+  source: param
+  name: --data-parallel-size-local
+  kind: 高级·可改
+  level: ''
+  target: P
+  layer: serve
+  category: linkage
+  priority: P1
+  status: active
+  owner: param_meta:engine.dp_local
+  repair: ''
+  relation: 取值规则改为“查表”：按模型 × 硬件 × 角色取同族 recipe 的并行度；两者与节点数之间的恒等式只作校验，不作为取值来源
+  evidence: ''
+- id: INP-115
+  source: param
+  name: --decode-context-parallel-size
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: linkage
+  priority: P1
+  status: active
+  owner: param_meta:engine.dcp
+  repair: ''
+  relation: 按 模型 × 硬件系列 查拓扑基线；仅上下文 >128K 且 TPOT 不达标时启用
+  evidence: ''
+- id: INP-116
+  source: param
+  name: --enable-chunked-prefill
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: param_meta:engine.chunked_prefill
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-117
+  source: param
+  name: --enable-eplb
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: param_meta:engine.eplb.enable
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-118
+  source: param
+  name: --enable-prefix-caching
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: param_meta:engine.enable_prefix_caching
+  repair: ''
+  relation: 按 backend × 角色 查表：MemCache 路线下 D 侧关闭（MX44），其余默认开启（丙-2：默认开）；控件做成 P、D 分开的三态开关
+  evidence: ''
+- id: INP-119
+  source: param
+  name: --enforce-eager
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: param_meta:engine.graph_mode
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-120
+  source: param
+  name: --engram-config
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: serve
+  category: linkage
+  priority: P1
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 按 拓扑签名（部署形态与节点数）查同族 recipe 的基线值（深度画像归类为拓扑派生，但没有可写成公式的逐节点展开规则）
+  evidence: 模型支持 Engram 时出现
+- id: INP-121
+  source: param
+  name: --eplb-config
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P1
+  status: active
+  owner: param_meta:engine.eplb.enable
+  repair: ''
+  relation: 子项（num_redundant_experts / window_size / step_interval / use_async / policy）随
+    --enable-eplb 一起出现，按模型查表
+  evidence: --enable-eplb 开启时出现
+- id: INP-122
+  source: param
+  name: --gpu-memory-utilization
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: generation
+  priority: P1
+  status: active
+  owner: param_meta:engine.mem_util
+  repair: ''
+  relation: 初始值按模型 × 硬件 × 角色查同族 recipe；"每轮 +0.02"写作调优步骤，不写作取值公式
+  evidence: ''
+- id: INP-123
+  source: param
+  name: --limit-mm-per-prompt
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P1
+  status: active
+  owner: input:image
+  repair: ''
+  relation: 按 拓扑签名（部署形态与节点数） 查同族 recipe 的基线值（解释力 85%）
+  evidence: 基线 recipe 含该参数时出现
+- id: INP-124
+  source: param
+  name: --max-model-len
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: param_meta:engine.max_len
+  repair: ''
+  relation: 业务入口是场景画像的 max_seq_len（coding 43000 / agent 130000 / chat 8192 / rag 43000）；按
+    模型 × 角色 查同族 recipe 的取值作上限参考；向上对齐 block-size，不得直接填模型声明上限（C20）
+  evidence: ''
+- id: INP-125
+  source: param
+  name: --max-num-batched-tokens
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: param_meta:engine.max_batch_tokens
+  repair: ''
+  relation: 公式只作上限参考；默认值按模型 × 硬件 × 角色取同族 recipe，P 侧与 D 侧必须分开取
+  evidence: ''
+- id: INP-126
+  source: param
+  name: --max-num-seqs
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: linkage
+  priority: P1
+  status: active
+  owner: param_meta:engine.max_seqs
+  repair: ''
+  relation: N_max = ⌊KV 池容量 S ÷ 单序列占用 occ⌋，取 min(0.90~0.95 × N_max, 目标并发)（指导书 甲-2）；occ
+    的算法见 甲-8
+  evidence: ''
+- id: INP-127
+  source: param
+  name: --mm-processor-cache-gb
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: serve
+  category: generation
+  priority: P1
+  status: active
+  owner: param_meta:engine.mm_processor_cache_gb
+  repair: ''
+  relation: 按 拓扑签名（部署形态与节点数） 查同族 recipe 的基线值（解释力 94%）
+  evidence: 模型为多模态时出现
+- id: INP-128
+  source: param
+  name: --pipeline-parallel-size
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: network
+  priority: P1
+  status: active
+  owner: param_meta:engine.pp
+  repair: ''
+  relation: 按 模型 × 硬件系列 查拓扑基线；PP > 1 仅在权重单机放不下时出现，且与 PCP 互斥
+  evidence: ''
+- id: INP-129
+  source: param
+  name: --prefill-context-parallel-size
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: linkage
+  priority: P1
+  status: active
+  owner: param_meta:engine.pcp
+  repair: ''
+  relation: 按 模型 × 硬件系列 查拓扑基线；上下文 ≤32K 时必须为 1（C19）
+  evidence: ''
+- id: INP-130
+  source: param
+  name: --prefix-cache-retention-interval
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: param_meta:engine.prefix_cache_retention_interval
+  repair: ''
+  relation: 按 模型 查表（深度画像：完全由模型决定；取值 None×14）
+  evidence: 模型为 GLM-5.3-Flash 且基线 recipe 含该参数时出现（第 3 轮建议）
+- id: INP-131
+  source: param
+  name: --safetensors-load-strategy
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 按 模型 查表：DeepSeek-V4.1-Flash 用 lazy，GLM 系用 prefetch（解释力 100%）
+  evidence: ''
+- id: INP-132
+  source: param
+  name: --speculative-config
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P1
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 按 模型 查表（深度画像：完全由模型决定；取值 {"method":"deepseek_mtp","num_speculative_tokens":5,"enforce_eager":true}×86;
+    {"num_speculative_tokens":5,"method":"dspa）
+  evidence: ''
+- id: INP-133
+  source: param
+  name: --tensor-parallel-size
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: linkage
+  priority: P1
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: 按 模型 × 硬件系列 × 角色 查拓扑基线；约束：TP ≤ 单机卡数、KV 头数可被 TP 整除、拓扑乘积 = 总卡数
+  evidence: ''
+- id: INP-134
+  source: param
+  name: VLLM_ENGINE_READY_TIMEOUT_S
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 按 模型 查表：权重加载时间随模型变化；V4 的默认是 36000 秒（2026-12-07 真机抽测修正：权重加载超过 600 秒会触发默认超时）
+  evidence: ''
+- id: INP-135
+  source: param
+  name: VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P1
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 按 模型 查同族 recipe 的基线值（解释力 95%）
+  evidence: ''
+- id: INP-136
+  source: param
+  name: VLLM_PP_LAYER_PARTITION
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: serve
+  category: linkage
+  priority: P1
+  status: active
+  owner: param_meta:env.VLLM_PP_LAYER_PARTITION
+  repair: ''
+  relation: 按 拓扑签名（部署形态与节点数）查同族 recipe 的基线值（深度画像归类为拓扑派生，但没有可写成公式的逐节点展开规则）
+  evidence: PP > 1 时出现
+- id: INP-137
+  source: param
+  name: VLLM_RPC_TIMEOUT
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 按 拓扑签名（部署形态与节点数） 查同族 recipe 的基线值（解释力 93%）
+  evidence: ''
+- id: INP-138
+  source: param
+  name: VLLM_SSM_CONV_STATE_LAYOUT
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P1
+  status: active
+  owner: param_meta:env.VLLM_SSM_CONV_STATE_LAYOUT
+  repair: ''
+  relation: 按 模型 查表：Kimi-K3.1-Pro 用 SD，GLM-5.3-Flash 和 Kimi-K3 用 DS（解释力 100%）
+  evidence: ''
+- id: INP-139
+  source: param
+  name: VLLM_USE_RUST_FRONTEND
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: param_meta:env.VLLM_USE_RUST_FRONTEND
+  repair: ''
+  relation: 按 拓扑签名 × 角色 查表：0 出现 385 次、1 出现 5 次，两种取值都真实存在
+  evidence: ''
+- id: INP-140
+  source: param
+  name: 推理引擎
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: P
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: input:engine
+  repair: ''
+  relation: vLLM（V5 V1 范围）；V4 支持 vllm / sglang；151800 枚举为 vLLM / MindIE / SGLang
+  evidence: ''
+- id: INP-141
+  source: param
+  name: 推理镜像
+  kind: 特定条件下必填（待确认）
+  level: ''
+  target: P
+  layer: serve
+  category: version
+  priority: P0
+  status: active
+  owner: input:image
+  repair: ''
+  relation: 现场拉取的镜像（名 + tag 或 ID）。V5 的默认值只认已测锚点：MemCache 用 r361、Mooncake 用 v0.34.0rc1-a3；不推荐、不索取版本
+  evidence: 所选代次没有已测镜像锚点时（A2、A5），必须在主表单填写镜像
+- id: INP-142
+  source: param
+  name: 拓扑覆盖
+  kind: 高级·特定条件下出现
+  level: ''
+  target: I
+  layer: serve
+  category: linkage
+  priority: P1
+  status: active
+  owner: input:拓扑覆盖
+  repair: ''
+  relation: 不填则用推导；填了按用户给的实例列表覆盖
+  evidence: 自动推导的拓扑与现场不符
+- id: INP-143
+  source: param
+  name: --api-server-count
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 1（98.4% 的出现取该值）
+  evidence: ''
+- id: INP-144
+  source: param
+  name: --attention-backend
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: quant
+  priority: P2
+  status: active
+  owner: param_meta:engine.attn_backend
+  repair: ''
+  relation: FLASHMLA_MEGA_ATTN_DSV41（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-145
+  source: param
+  name: --data-parallel-backend
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: linkage
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: mp（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-146
+  source: param
+  name: --data-parallel-external-lb
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: linkage
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-147
+  source: param
+  name: --data-parallel-hybrid-lb
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: linkage
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-148
+  source: param
+  name: --data-parallel-multi-port-external-lb
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: router
+  category: network
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-149
+  source: param
+  name: --data-parallel-rank
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: linkage
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 逐进程启动的进程写“本进程在 DP 组内的序号”：同机多进程 = 节点序号 × 每台进程数 + 本台内序号；每台 1 个进程时就是节点序号。首进程为
+    0，全组合起来等于 {0, …, dp_size−1}
+  evidence: ''
+- id: INP-150
+  source: param
+  name: --data-parallel-rpc-port
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: router
+  category: network
+  priority: P2
+  status: active
+  owner: planner:hosts
+  repair: ''
+  relation: 取同族 recipe 的端口表基线（13 种取值）；统一放进 plan 的端口表，需要时整表平移
+  evidence: ''
+- id: INP-151
+  source: param
+  name: --data-parallel-start-rank
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: linkage
+  priority: P2
+  status: active
+  owner: param_meta:engine.dp
+  repair: ''
+  relation: = 本节点序号 × 每节点 DP 数（每节点 DP 数 = --data-parallel-size ÷ 节点数）；首节点为 0（§3 第
+    3 条，14 组 26 个引擎）
+  evidence: ''
+- id: INP-152
+  source: param
+  name: --data-parallel-supervisor-port
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: router
+  category: network
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 取同族 recipe 的端口表基线（4 种取值，29016 占 68.6%）
+  evidence: ''
+- id: INP-153
+  source: param
+  name: --decoder-hosts
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: router
+  category: network
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: = 全部 D 进程的 HTTP 端点 (主机, 端口) 逐个列出；个数 = D 的 HTTP 端点数。多端口模式一个进程贡献 dp_local
+    个端点，其余每个进程 1 个
+  evidence: ''
+- id: INP-154
+  source: param
+  name: --decoder-ports
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: router
+  category: network
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: = 全部 D 进程的 HTTP 端口列表，与 --decoder-hosts 按位置配对；“9 个不一致”是读列表只读第一项造成的，不是 recipe
+    的问题
+  evidence: ''
+- id: INP-155
+  source: param
+  name: --disable-hybrid-kv-cache-manager
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-156
+  source: param
+  name: --distributed-executor-backend
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: mp（97.0% 的出现取该值）
+  evidence: ''
+- id: INP-157
+  source: param
+  name: --enable-auto-tool-choice
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-158
+  source: param
+  name: --enable-ep-weight-filter
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-159
+  source: param
+  name: --enable-expert-parallel
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: param_meta:engine.ep
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-160
+  source: param
+  name: --enable-sleep-mode
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: param_meta:engine.enable_sleep_mode
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-161
+  source: param
+  name: --headless
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 仅非首节点带 --headless，首节点不带（§3 第 2 条，11 组 33 个引擎）
+  evidence: ''
+- id: INP-162
+  source: param
+  name: --host
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: network
+  priority: P2
+  status: active
+  owner: planner:hosts
+  repair: ''
+  relation: 0.0.0.0（87.3%）；仅 DeepSeek-V4.1-Flash wide_ep 的 D 侧按节点绑定各自地址（§3 第 8 条）
+  evidence: ''
+- id: INP-163
+  source: param
+  name: --kernel-config
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 按 拓扑签名（部署形态与节点数）查同族 recipe 的基线值（深度画像归类为拓扑派生，但没有可写成公式的逐节点展开规则）
+  evidence: ''
+- id: INP-164
+  source: param
+  name: --linear-backend
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: param_meta:engine.linear_backend
+  repair: ''
+  relation: deep_gemm（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-165
+  source: param
+  name: --long-prefill-token-threshold
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-166
+  source: param
+  name: --mamba-cache-mode
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-167
+  source: param
+  name: --mamba-ssm-cache-dtype
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: param_meta:engine.ssm_cache_dtype
+  repair: ''
+  relation: bfloat16（90.0% 的出现取该值）
+  evidence: ''
+- id: INP-168
+  source: param
+  name: --master-port
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: router
+  category: network
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 取同族 recipe 的端口表基线（14 种取值，最高占比 42.5%）；统一放进 plan 的端口表，需要时整表平移
+  evidence: ''
+- id: INP-169
+  source: param
+  name: --max-cudagraph-capture-size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: param_meta:engine.cudagraph_capture_size
+  repair: ''
+  relation: 按 拓扑签名（部署形态与节点数）查同族 recipe 的基线值（深度画像归类为拓扑派生，但没有可写成公式的逐节点展开规则）
+  evidence: ''
+- id: INP-170
+  source: param
+  name: --max-num-scheduled-tokens
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-171
+  source: param
+  name: --mm-encoder-tp-mode
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: param_meta:engine.mm_encoder_tp_mode
+  repair: ''
+  relation: data（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-172
+  source: param
+  name: --mm-processor-cache-type
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: generation
+  priority: P2
+  status: active
+  owner: param_meta:engine.mm_processor_cache_type
+  repair: ''
+  relation: shm（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-173
+  source: param
+  name: --nnodes
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: network
+  priority: P2
+  status: active
+  owner: planner:hosts
+  repair: ''
+  relation: = 该引擎的节点数
+  evidence: ''
+- id: INP-174
+  source: param
+  name: --no-async-scheduling
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-175
+  source: param
+  name: --no-disable-hybrid-kv-cache-manager
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-176
+  source: param
+  name: --no-mm-device-do-normalize
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-177
+  source: param
+  name: --no-swa-bounded-replay
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-178
+  source: param
+  name: --node-rank
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: network
+  priority: P2
+  status: active
+  owner: planner:hosts
+  repair: ''
+  relation: = 本节点在该引擎里的序号，从 0 起连续到节点数-1（P_D扩展规则 §3 第 1 条，9 组 29 个引擎）
+  evidence: ''
+- id: INP-179
+  source: param
+  name: --num-gpu-blocks-override
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: param_meta:engine.num_gpu_blocks
+  repair: ''
+  relation: 246（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-180
+  source: param
+  name: --offload-backend
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-181
+  source: param
+  name: --offload-group-size
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-182
+  source: param
+  name: --offload-num-in-group
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-183
+  source: param
+  name: --offload-params
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-184
+  source: param
+  name: --offload-prefetch-step
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-185
+  source: param
+  name: --port
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: router
+  category: network
+  priority: P2
+  status: active
+  owner: planner:hosts
+  repair: ''
+  relation: router 的两个端口列表分别等于 P、D 全部进程的 HTTP 端口集合；--port 本身按实例序号递增的部分不变
+  evidence: ''
+- id: INP-186
+  source: param
+  name: --prefiller-hosts
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: router
+  category: network
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: = 全部 P 进程的 HTTP 端点逐个列出；同机多 P 时主机重复、端口不同；多端口模式一个进程贡献 dp_local 项
+  evidence: ''
+- id: INP-187
+  source: param
+  name: --prefiller-ports
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: router
+  category: network
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: = 全部 P 进程的 HTTP 端口列表，与 --prefiller-hosts 按位置配对
+  evidence: ''
+- id: INP-188
+  source: param
+  name: --prefix-match-unit
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: param_meta:engine.prefix_match_unit
+  repair: ''
+  relation: 128（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-189
+  source: param
+  name: --profiler-config
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 按 模型 查表（深度画像：完全由模型决定；取值 {"profiler":"torch","torch_profiler_dir":"./vllm_profile","torch_profiler_with_stack":false}×13）
+  evidence: ''
+- id: INP-190
+  source: param
+  name: --reasoning-config
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: '{"reasoning_parser":"deepseek_v4","reasoning_start_str":"","reasoning_end_str":""}（100.0%
+    的出现取该值）'
+  evidence: ''
+- id: INP-191
+  source: param
+  name: --reasoning-parser
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 按 模型 查表（解释力 100%），换模型时自动换
+  evidence: ''
+- id: INP-192
+  source: param
+  name: --renderer-num-workers
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: param_meta:engine.renderer_num_workers
+  repair: ''
+  relation: 4（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-193
+  source: param
+  name: --runner
+  kind: 不展示·不写入脚本
+  level: ''
+  target: P
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 88 条 recipe 均未出现，只在官方文档出现，没有可提炼规则的样本
+  evidence: ''
+- id: INP-194
+  source: param
+  name: --seed
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 1024（99.7% 的出现取该值）
+  evidence: ''
+- id: INP-195
+  source: param
+  name: --skip-mm-profiling
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-196
+  source: param
+  name: --sparse-indexer-topk-backend
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: param_meta:engine.indexer_topk_backend
+  repair: ''
+  relation: deep_select（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-197
+  source: param
+  name: --swa-bounded-replay
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: param_meta:engine.swa_bounded_replay
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-198
+  source: param
+  name: --tokenizer-mode
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 按 模型 查表（kimi_k3、deepseek_v41、glm47 等，解释力 93%），换模型时自动换
+  evidence: ''
+- id: INP-199
+  source: param
+  name: --tool-call-parser
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 按 模型 查表（解释力 100%），换模型时自动换
+  evidence: ''
+- id: INP-200
+  source: param
+  name: --trust-remote-code
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-201
+  source: param
+  name: --use-replayssm
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: param_meta:engine.use_replayssm
+  repair: ''
+  relation: 开启（出现的 recipe 全部带该开关）
+  evidence: ''
+- id: INP-202
+  source: param
+  name: VLLM_ASCEND_DP_ALLREDUCE_ON_NPU
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: linkage
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 1（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-203
+  source: param
+  name: VLLM_ASCEND_ENABLE_FLASHCOMM1
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 1（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-204
+  source: param
+  name: VLLM_ASCEND_ENABLE_PREFETCH_MLP
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 1（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-205
+  source: param
+  name: VLLM_ASCEND_PLE_BACKEND
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: torch（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-206
+  source: param
+  name: VLLM_DEEP_GEMM_WARMUP
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: skip（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-207
+  source: param
+  name: VLLM_DISABLE_COMPILE_CACHE
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 1（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-208
+  source: param
+  name: VLLM_KIMI_K3_SHARD_SP_SHARED_EXPERT
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 1（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-209
+  source: param
+  name: VLLM_LOGGING_LEVEL
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: INFO（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-210
+  source: param
+  name: VLLM_PREFIX_CACHE_RETENTION_INTERVAL
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: param_meta:engine.prefix_cache_retention_interval
+  repair: ''
+  relation: 按引擎版本查表：v0.34.0rc1 起已移除，改用 --prefix-cache-retention-interval（MX42）；只在旧版本的
+    2 条 recipe 出现，取值 4096
+  evidence: ''
+- id: INP-211
+  source: param
+  name: VLLM_USE_FASTOKENS
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: param_meta:env.VLLM_USE_FASTOKENS
+  repair: ''
+  relation: 1（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-212
+  source: param
+  name: VLLM_USE_V2_MODEL_RUNNER
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 1（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-213
+  source: param
+  name: 投机 draft 模型的 TP
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: planner:formula
+  repair: ''
+  relation: = 所在角色的 TP
+  evidence: ''
+- id: INP-214
+  source: param
+  name: engine_id 写法开关（derive 读取）
+  kind: 不展示·不写入脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: input:backend
+  repair: ''
+  relation: 不设置（表单从不设置）
+  evidence: ''
+- id: INP-215
+  source: param
+  name: vLLM-Ascend 版本（从镜像解析）
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: version
+  priority: P2
+  status: active
+  owner: input:model
+  repair: ''
+  relation: 从镜像 tag 解析；解析不出时按 pool_policy.tested_images 对应的版本
+  evidence: ''
+- id: INP-216
+  source: param
+  name: 门禁结果与指纹
+  kind: 不展示·不写入脚本
+  level: ''
+  target: G
+  layer: serve
+  category: model
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 由各条拦截规则计算得出
+  evidence: ''
+- id: INP-217
+  source: param
+  name: 实例名
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: planner:formula
+  repair: ''
+  relation: P<序号> / D<序号>，序号从 0 起
+  evidence: ''
+- id: INP-218
+  source: param
+  name: KV 端口防火墙放行段
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: router
+  category: network
+  priority: P2
+  status: active
+  owner: planner:formula
+  repair: ''
+  relation: 段长 = dp × pp × pcp × tp + dp（B 起 N = DP×PP×PCP×TP 握手段 + DP 控制段）；P 段 =
+    [kv_p, kv_p + 段长 - 1]，D 段 = [kv_d, kv_d + 段长 - 1]
+  evidence: ''
+- id: INP-219
+  source: param
+  name: 容器特权模式
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: template:docker
+  repair: ''
+  relation: 'true'
+  evidence: ''
+- id: INP-220
+  source: param
+  name: SGLang 固定环境变量
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: P
+  layer: env
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:out_of_scope
+  repair: ''
+  relation: expandable_segments:True；SGLANG_SET_CPU_AFFINITY=1；STREAMS_PER_DEVICE=32；TASK_QUEUE_ENABLE
+    P=2 / D=1；两个超时均为 1200
+  evidence: ''
+- id: INP-221
+  source: param
+  name: SGLang 静态显存比例
+  kind: 高级·可改
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: decided:out_of_scope
+  repair: ''
+  relation: P = 0.80，D = 0.75（案例分布 P≈0.78–0.81 / D≈0.75–0.9）
+  evidence: ''
+- id: INP-222
+  source: param
+  name: SGLang 页大小
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: P
+  layer: serve
+  category: resource
+  priority: P2
+  status: active
+  owner: decided:out_of_scope
+  repair: ''
+  relation: 按 server_type 查表：A5 = 64，其余 = 128
+  evidence: ''
+- id: INP-223
+  source: param
+  name: SGLang 固定端口
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: P
+  layer: router
+  category: generation
+  priority: P2
+  status: active
+  owner: decided:out_of_scope
+  repair: ''
+  relation: 常量表：p_http=8000、d_http=8001、bootstrap=8998+i（多 P 时按序号）、mf_store=24670、router=6688、dist_init=5000
+  evidence: ''
+- id: INP-224
+  source: param
+  name: SGLang 张量并行度
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: P
+  layer: serve
+  category: linkage
+  priority: P2
+  status: active
+  owner: decided:out_of_scope
+  repair: ''
+  relation: = 每台逻辑 NPU 数（A3 一节点 16，950 一节点 8）
+  evidence: ''
+- id: INP-225
+  source: param
+  name: 版本闸门提示
+  kind: 不展示·不写入脚本
+  level: ''
+  target: G
+  layer: serve
+  category: version
+  priority: P2
+  status: active
+  owner: input:backend
+  repair: ''
+  relation: 按 engine、image、backend 查表给出提示文字
+  evidence: ''
+- id: INP-226
+  source: param
+  name: --eviction_high_watermark_ratio（Mooncake master 启动参数）
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 高水位 = 1 − 驱逐比例 − 余量(0.03~0.05)；纯 DRAM 池取 0.9，SSD 卸载场景官方样例取 0.5；V5 pool_policy.json
+    取 0.85
+  evidence: ''
+- id: INP-227
+  source: param
+  name: --eviction_ratio（Mooncake master 启动参数）
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: ratio = r × T ÷ B，下限 0.02（r = 每秒新增块数，T = 目标腾空时间，B = 池内块数）；指导书样例 0.1，V5
+    pool_policy.json 取 0.1
+  evidence: ''
+- id: INP-228
+  source: param
+  name: --kv-cache-dtype
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: pool
+  category: model
+  priority: P1
+  status: active
+  owner: param_meta:engine.kv_dtype
+  repair: ''
+  relation: 按 硬件系列 × 模型 查表：A2 / A3 以 int8 为主（910B / 910C 全部 int8），950DT 以 fp8 为主；可选项按卡型过滤（C04）
+  evidence: ''
+- id: INP-229
+  source: param
+  name: --kv-cache-dtype-skip-layers
+  kind: 高级·特定条件下出现
+  level: ''
+  target: P
+  layer: pool
+  category: model
+  priority: P1
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 只在 950DT 的 Qwen3.8-Flash-Next 上出现（48 出现 3 次、0 出现 2 次）
+  evidence: 服务器代次 = A5 且基线 recipe 含该参数
+- id: INP-230
+  source: param
+  name: --kv-cache-memory-bytes
+  kind: 高级·特定条件下出现
+  level: ''
+  target: P
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: decided:not_written
+  repair: ''
+  relation: 只在 A2 的 2 条 recipe 出现，6 种取值且 P、D 不同
+  evidence: 服务器代次 = A2 且基线 recipe 含该参数
+- id: INP-231
+  source: param
+  name: --kv-transfer-config
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: pool
+  category: generation
+  priority: P1
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 结构固定四层：kv_connector → kv_role → kv_port → kv_connector_extra_config（丁-1）；各子字段见本表
+    kv.* 各行
+  evidence: ''
+- id: INP-232
+  source: param
+  name: VLLM_KV_CACHE_LAYOUT
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: pool
+  category: model
+  priority: P1
+  status: active
+  owner: param_meta:env.VLLM_KV_CACHE_LAYOUT
+  repair: ''
+  relation: 按 模型 查表：GLM 系用 HND，Qwen4-35B-A3B 用 BLHNC，Kimi-K3.1-Pro 两种都有
+  evidence: ''
+- id: INP-233
+  source: param
+  name: KV 池后端
+  kind: 高级·可改
+  level: ''
+  target: P
+  layer: pool
+  category: network
+  priority: P1
+  status: active
+  owner: input:backend
+  repair: ''
+  relation: 用户选择。V5 V1 只支持 memcache / mooncake；V4 另有 ucm 和不卸载；151800 枚举为 Mooncake
+    / MemCache / UCM / AscendStore / 元戎
+  evidence: ''
+- id: INP-234
+  source: param
+  name: 连接器版本（V1 / V2 / auto）
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: pool
+  category: version
+  priority: P1
+  status: active
+  owner: template:env
+  repair: ''
+  relation: auto 时按镜像版本查表：MX34–MX40 给出了版本差异的实例；显式选 V1 / V2 时覆盖推导结果
+  evidence: ''
+- id: INP-235
+  source: param
+  name: 淘汰策略偏好
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: input:backend
+  repair: ''
+  relation: 按 backend × 偏好查表：Mooncake 保守 = high 0.85 / low 0.1，激进 = high 0.5 / low
+    0.4；MemCache 保守 = Clock + 高水位 70/60，激进 = LRU + 低水位；无淘汰只对 UCM 有定义
+  evidence: ''
+- id: INP-236
+  source: param
+  name: HBM 池容量（GB）
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: pool
+  category: generation
+  priority: P1
+  status: active
+  owner: input:backend
+  repair: ''
+  relation: 0 = 关闭。开启条件：backend = MemCache 且量化 = W4A8（非 W4A8 触发 hbm_pool_quant 拦截）。容量建议值按模型参数量推导
+  evidence: backend = MemCache 且量化 = W4A8
+- id: INP-237
+  source: param
+  name: AscendStoreConnector.enable_lookup
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: input:backend
+  repair: ''
+  relation: 按 backend × 角色 查表：Mooncake P 侧 true、D 侧 false；MemCache P 侧不写（v0.34.0rc1
+    前无此键）、D 侧 false（R5 实测 + recipe 32 个样本全 false，O-11：按"实测 > 源码"取 false）。命中已池化 recipe
+    时以 recipe 的 extra_config 为准（V5 build_kv_transfer 逐键覆盖）
+  evidence: backend = MemCache / Mooncake 且启用查找服务；【第8轮】加版本条件：enable_lookup、save_decode_cache
+    只在 v0.34.0rc1 及之后的镜像读取；consumer_is_to_load、consumer_is_to_put 在 v0.34.0rc1 写了就报
+    ValueError。按镜像版本二选一展示
+- id: INP-238
+  source: param
+  name: AscendStoreConnector.save_decode_cache
+  kind: 高级·特定条件下出现
+  level: ''
+  target: P
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: policy:connector_extra
+  repair: ''
+  relation: recipe 里 2 个样本为 true；V4 语义变体表里 s3 为 false、s1 / s2 不写。取值规则无法确定
+  evidence: variant = custom
+- id: INP-239
+  source: param
+  name: AscendStoreConnector.use_layerwise
+  kind: 高级·可改
+  level: ''
+  target: P
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: policy:connector_extra
+  repair: ''
+  relation: 命中已池化 recipe 时以该 recipe 的 extra_config 逐键为准（105 point 全量核对：memcache P
+    侧 True×16 / False×9，D 侧 False 为主、GLM5.3/ascend_950dt_w8a8c8_memcache 两个 point
+    的 D 侧为 true）；没有同族 recipe 时才用默认 P=true / D=false（R5 口径，多数派，非普适规则）
+  evidence: ''
+- id: INP-240
+  source: param
+  name: PreemptOffloadConnector.cpu_bytes_to_use_per_rank
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: 4294967296（4 GiB，11 个样本同值）
+  evidence: ''
+- id: INP-241
+  source: param
+  name: kv-transfer-config.kv_port（KV 传输端口基线）
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: router
+  category: network
+  priority: P1
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 基线值没有统一公式（23 种取值，29100 / 30100 / 29200 各约 40 次），取同族 recipe 的基线；约束是公式：P
+    侧与 D 侧使用不同端口（第 22 条），同节点多实例按实例递增（第 14 条，Qwen3.8-27B 步长 10）。V4 的默认是 P=30000、D=P+100
+  evidence: ''
+- id: INP-242
+  source: param
+  name: 底座镜像路径
+  kind: 高级·可改
+  level: ''
+  target: I
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: input:底座镜像路径
+  repair: ''
+  relation: 选类型后带出推荐镜像，允许修改
+  evidence: ''
+- id: INP-243
+  source: param
+  name: 池层级
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: pool
+  category: generation
+  priority: P1
+  status: active
+  owner: input:level
+  repair: ''
+  relation: 2（两级）；选 3 时展开 SSD 盘数与容量
+  evidence: ''
+- id: INP-244
+  source: param
+  name: master 主备
+  kind: 高级·可改
+  level: ''
+  target: P
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: policy:master_ha
+  repair: ''
+  relation: 按后端分开写：Mooncake 的 master 主备默认开（P0、P1 各一个 master，etcd 做发现）；MemCache 的 MetaService
+    主备默认关（R5 实测单 MetaService）。两者不是同一个进程
+  evidence: ''
+- id: INP-245
+  source: param
+  name: 池部署模式
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: P
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: policy:pool_mode
+  repair: ''
+  relation: standalone。V5 V1 只支持 standalone（contract.py:166-167 传其他值直接报错）；池化典配 SOP
+    的默认也是 Mooncake standalone
+  evidence: ''
+- id: INP-246
+  source: param
+  name: MemCache 配置共享目录
+  kind: 高级·特定条件下出现
+  level: ''
+  target: I
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: input:MemCache 配置共享目录
+  repair: ''
+  relation: V4 默认 /data2/kvpool/shared（NFS）；V5 的 pool_policy.json 用 @POOL_DIR@，ssd_root
+    默认 /data3/kvn_pool
+  evidence: backend = MemCache 且多机共享配置（V4 方式）
+- id: INP-247
+  source: param
+  name: 池容量
+  kind: 高级·可改
+  level: ''
+  target: P
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: policy:pool_capacity
+  repair: ''
+  relation: 建议值 = max(50 GB, T16 下限向上取整)，上限受单台内存约束；分母是 NPU worker 数（见 pool_workers
+    行）。V4 默认 150 GB / worker；V5 默认 40 GB / 逻辑 NPU
+  evidence: ''
+- id: INP-248
+  source: param
+  name: router --port（统一入口端口）
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: router
+  category: network
+  priority: P1
+  status: active
+  owner: planner:hosts
+  repair: ''
+  relation: 没有统一公式（7 种取值：$ROUTER_PORT 占位 38 次、1999 占 12 次、8000 占 7 次）；取同族 recipe 的值，约束是全集群唯一且不与实例端口冲突
+  evidence: ''
+- id: INP-249
+  source: param
+  name: router 工作进程数
+  kind: 高级·可改
+  level: ''
+  target: P
+  layer: router
+  category: network
+  priority: P1
+  status: active
+  owner: policy:router_workers
+  repair: ''
+  relation: 4 出现 12 次、1 出现 2 次、8 出现 1 次，没有驱动因素
+  evidence: ''
+- id: INP-250
+  source: param
+  name: router 负载均衡策略
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: router
+  category: network
+  priority: P1
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: round_robin（38 个样本）；另有 25 个样本未设置
+  evidence: ''
+- id: INP-251
+  source: param
+  name: 语义字段：consumer_is_to_load
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: s1 不写、s2 不写、s3 = true
+  evidence: backend = MemCache 且 variant = custom；【第8轮】加版本条件：enable_lookup、save_decode_cache
+    只在 v0.34.0rc1 及之后的镜像读取；consumer_is_to_load、consumer_is_to_put 在 v0.34.0rc1 写了就报
+    ValueError。按镜像版本二选一展示
+- id: INP-252
+  source: param
+  name: 语义字段：consumer_is_to_put
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: s1 = false、s2 不写、s3 = false
+  evidence: backend = MemCache 且 variant = custom；【第8轮】加版本条件：enable_lookup、save_decode_cache
+    只在 v0.34.0rc1 及之后的镜像读取；consumer_is_to_load、consumer_is_to_put 在 v0.34.0rc1 写了就报
+    ValueError。按镜像版本二选一展示
+- id: INP-253
+  source: param
+  name: 语义字段：load_async
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 按 variant 查 VARIANT_TABLE：s1 不写、s2 = true、s3 = true；custom 时用户三态选择（写 true
+    / 写 false / 不写）
+  evidence: backend = MemCache 且 variant = custom；【第8轮】加版本条件：enable_lookup、save_decode_cache
+    只在 v0.34.0rc1 及之后的镜像读取；consumer_is_to_load、consumer_is_to_put 在 v0.34.0rc1 写了就报
+    ValueError。按镜像版本二选一展示
+- id: INP-254
+  source: param
+  name: 语义字段：memcache_dp_init_barrier
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: s1 = true、s2 不写、s3 = true
+  evidence: backend = MemCache 且 variant = custom
+- id: INP-255
+  source: param
+  name: 语义字段：use_ascend_dir
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P1
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: s1 = true、s2 不写、s3 = true
+  evidence: backend = MemCache 且 variant = custom 且连接器为 V1
+- id: INP-256
+  source: param
+  name: MemCache 语义变体
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 按选择查 VARIANT_TABLE 得到 8 个 AscendStore 字段和 D 侧前缀缓存开关；默认 s3_full_load
+  evidence: backend = MemCache
+- id: INP-257
+  source: param
+  name: --default_kv_lease_ttl（Mooncake master 启动参数）
+  kind: 高级·可改
+  level: ''
+  target: P
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: policy:kv_lease_ttl
+  repair: ''
+  relation: ttl = P90 复用间隔 × 1.5；对话类常在 8000~15000；指导书样例 11000，V5 pool_policy.json
+    取 60000
+  evidence: ''
+- id: INP-258
+  source: param
+  name: MC_TRANSFER_TIMEOUT
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: policy:pool_policy
+  repair: ''
+  relation: 120（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-259
+  source: param
+  name: MMC_LOCAL_CONFIG_PATH
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: policy:pool_policy
+  repair: ''
+  relation: 按 模型 查表（深度画像：完全由模型决定；取值 ${MEMCACHE_CONFIG_DIR}/mmc-local.conf×80; $MMC_LOCAL_CONFIG_PATH×78）
+  evidence: ''
+- id: INP-260
+  source: param
+  name: MOONCAKE_CONFIG_PATH
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: policy:pool_policy
+  repair: ''
+  relation: ${MOONCAKE_CONFIG_PATH}（100.0% 的出现取该值）
+  evidence: ''
+- id: INP-261
+  source: param
+  name: AscendStoreConnector.kv_role
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: planner:formula
+  repair: ''
+  relation: = 外层 kv_role（P 侧 kv_producer，D 侧 kv_consumer）
+  evidence: ''
+- id: INP-262
+  source: param
+  name: AscendStoreConnector.backend
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: input:backend
+  repair: ''
+  relation: = 用户选择的 backend（memcache 或 mooncake）
+  evidence: ''
+- id: INP-263
+  source: param
+  name: AscendStoreConnector.kv_connector
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: AscendStoreConnector（160 个样本同值）
+  evidence: ''
+- id: INP-264
+  source: param
+  name: AscendStoreConnector.layerwise_independent_layers[0]
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: 0（仅有的 4 个样本）
+  evidence: ''
+- id: INP-265
+  source: param
+  name: AscendStoreConnector.layerwise_num_shared_buffers
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: 4（仅有的 4 个样本）
+  evidence: ''
+- id: INP-266
+  source: param
+  name: AscendStoreConnector.layerwise_prefetch_layers
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: 写的时候恒为 4；是否写随同族 recipe（只在 GLM5.3 的三条 MemCache 池化 recipe 的 P 侧出现）
+  evidence: ''
+- id: INP-267
+  source: param
+  name: AscendStoreConnector.lookup_rpc_port
+  kind: 高级·特定条件下出现
+  level: ''
+  target: P
+  layer: router
+  category: network
+  priority: P1
+  status: active
+  owner: policy:connector_extra
+  repair: ''
+  relation: 命中已池化 recipe 时以该 recipe 的取值为准（0/520/37000 段都随模型与语义变体，逐键沿用）；没有同族 recipe
+    时的默认 0（P、D 都写 0——原 policy 的"P 0 / D 1"出自 A2 MemCache 池化 recipe 的 1（2 次），唯一的 Mooncake
+    池化 recipe 里 P、D 都是 0，D-14 第 5 处以 recipe 为准改 0）
+  evidence: ''
+- id: INP-268
+  source: param
+  name: AscendStoreConnector.use_scheduler_lookup
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: true（仅有的 4 个样本）
+  evidence: ''
+- id: INP-269
+  source: param
+  name: HiSparseConnector.kv_connector
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: HiSparseConnector（32 个样本同值）
+  evidence: 启用 HiSparse 时
+- id: INP-270
+  source: param
+  name: HiSparseConnector.host_pool_gib
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: 56（32 个样本同值）
+  evidence: 启用 HiSparse 时
+- id: INP-271
+  source: param
+  name: HiSparseConnector.kv_connector_module_path
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: vllm_ascend.hisparse.connector（32 个样本同值）
+  evidence: 启用 HiSparse 时
+- id: INP-272
+  source: param
+  name: MooncakeConnectorV2.kv_connector
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: MooncakeConnectorV2（203 个样本同值）
+  evidence: ''
+- id: INP-273
+  source: param
+  name: MooncakeConnectorV2.decode.dcp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: ''
+- id: INP-274
+  source: param
+  name: MooncakeConnectorV2.decode.dp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: ''
+- id: INP-275
+  source: param
+  name: MooncakeConnectorV2.decode.pcp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: ''
+- id: INP-276
+  source: param
+  name: MooncakeConnectorV2.decode.pp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: ''
+- id: INP-277
+  source: param
+  name: MooncakeConnectorV2.decode.tp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: ''
+- id: INP-278
+  source: param
+  name: MooncakeConnectorV2.memfabric_transfer_protocol
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: generation
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: A3 的 GLM-5.3-Flash MemCache 池化 recipe 写了 device_rdma（17 个样本）；A2 的样本没有写该字段
+  evidence: ''
+- id: INP-279
+  source: param
+  name: MooncakeConnectorV2.prefill.dcp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: ''
+- id: INP-280
+  source: param
+  name: MooncakeConnectorV2.prefill.dp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: ''
+- id: INP-281
+  source: param
+  name: MooncakeConnectorV2.prefill.pcp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: ''
+- id: INP-282
+  source: param
+  name: MooncakeConnectorV2.prefill.pp_layer_partition
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: param_meta:env.VLLM_PP_LAYER_PARTITION
+  repair: ''
+  relation: = VLLM_PP_LAYER_PARTITION 的值
+  evidence: ''
+- id: INP-283
+  source: param
+  name: MooncakeConnectorV2.prefill.pp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: ''
+- id: INP-284
+  source: param
+  name: MooncakeConnectorV2.prefill.tp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: ''
+- id: INP-285
+  source: param
+  name: MooncakeConnectorV2.pull_transfer_mode
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: batch（4 个样本同值）
+  evidence: ''
+- id: INP-286
+  source: param
+  name: MooncakeConnectorV2.transfer_backend
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: memfabric（53 个样本同值）
+  evidence: ''
+- id: INP-287
+  source: param
+  name: MooncakeConnectorV2.transfer_max_workers
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: 4（10 个样本同值）
+  evidence: ''
+- id: INP-288
+  source: param
+  name: MooncakeConnectorV2.use_layerwise
+  kind: 高级·可改
+  level: ''
+  target: P
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: policy:connector_extra
+  repair: ''
+  relation: 写的时候恒为 true；是否写随同族 recipe。Mooncake 池下策略文件写的 false 没有 recipe 依据
+  evidence: ''
+- id: INP-289
+  source: param
+  name: PreemptOffloadConnector.kv_connector
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: PreemptOffloadConnector（11 个样本同值）
+  evidence: ''
+- id: INP-290
+  source: param
+  name: kv-transfer-config.engine_id
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: planner:formula
+  repair: ''
+  relation: 写成“必须满足的约束 + 默认写法”：同一引擎的进程写同一个值（S3-07：引擎 = 外部 LB 组 / 多机单引擎 / 单实例，引擎划分从
+    argv 推导），不同引擎不得共用；MemCache 默认 P=0、D=1（R5 口径），Mooncake 按引擎序号从 0 起编号（多 P 引擎时各引擎取不同值）。recipe
+    自定义值（decode-0、kimi-p0 等）属于 recipe 特有，不合成
+  evidence: ''
+- id: INP-291
+  source: param
+  name: kv-transfer-config.kv_buffer_device
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: npu（20 个样本同值）
+  evidence: ''
+- id: INP-292
+  source: param
+  name: kv-transfer-config.kv_connector（外层连接器类名）
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: input:backend
+  repair: ''
+  relation: 按 backend × 是否写池 × 连接器版本 查表：只做 PD 传输 → MooncakeConnectorV2；要 HBM→DRAM
+    分层 → MooncakeHybridConnector；传输 + 池化 → MultiConnector（内含 MooncakeConnectorV2 +
+    AscendStoreConnector 或 HiSparseConnector）
+  evidence: ''
+- id: INP-293
+  source: param
+  name: kv-transfer-config.kv_load_failure_policy
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: fail（60 个样本同值）
+  evidence: ''
+- id: INP-294
+  source: param
+  name: kv-transfer-config.kv_role（外层角色）
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: planner:formula
+  repair: ''
+  relation: P 侧 = kv_producer，D 侧 = kv_consumer；合并不写
+  evidence: 部署形态 = PD 分离
+- id: INP-295
+  source: param
+  name: KV 后端端点
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: P
+  layer: router
+  category: network
+  priority: P2
+  status: active
+  owner: planner:pool_endpoint
+  repair: ''
+  relation: 由 backend、P0 节点 IP 和 pool_policy.json 的 ports 段拼出：memcache 为 meta 19000、config_store
+    19001、metrics 19002，地址取 P0 的 IP；【第8轮】补上 Mooncake：master 50099、指标 9003、holder 50052、etcd
+    2379 / 2380；MemCache 部分不变
+  evidence: ''
+- id: INP-296
+  source: param
+  name: KV 后端包版本
+  kind: 不展示·不写入脚本
+  level: ''
+  target: G
+  layer: pool
+  category: version
+  priority: P2
+  status: active
+  owner: planner:formula
+  repair: ''
+  relation: 随镜像携带，不单独填写；需要时在目标容器里用 pip / rpm 查询（环境检查）
+  evidence: ''
+- id: INP-297
+  source: param
+  name: 外层 decode.dcp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: 部署形态 = PD 分离
+- id: INP-298
+  source: param
+  name: 外层 decode.dp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: 部署形态 = PD 分离
+- id: INP-299
+  source: param
+  name: 外层 decode.pcp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: 部署形态 = PD 分离
+- id: INP-300
+  source: param
+  name: 外层 decode.pp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: 部署形态 = PD 分离
+- id: INP-301
+  source: param
+  name: 外层 decode.tp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: 部署形态 = PD 分离
+- id: INP-302
+  source: param
+  name: 外层 prefill.dcp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: 部署形态 = PD 分离
+- id: INP-303
+  source: param
+  name: 外层 prefill.dp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: 部署形态 = PD 分离
+- id: INP-304
+  source: param
+  name: 外层 prefill.pcp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: 部署形态 = PD 分离
+- id: INP-305
+  source: param
+  name: 外层 prefill.pp_layer_partition
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: model
+  priority: P2
+  status: active
+  owner: param_meta:env.VLLM_PP_LAYER_PARTITION
+  repair: ''
+  relation: = 环境变量 VLLM_PP_LAYER_PARTITION 的值（层数之和 = 模型层数，段数 = PP）
+  evidence: ''
+- id: INP-306
+  source: param
+  name: 外层 prefill.pp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: 部署形态 = PD 分离
+- id: INP-307
+  source: param
+  name: 外层 prefill.tp_size
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: param_meta:engine.tp
+  repair: ''
+  relation: = 该角色（prefill 或 decode）的实际并行参数：--tensor-parallel-size / --data-parallel-size
+    / --pipeline-parallel-size / --prefill-context-parallel-size / --decode-context-parallel-size
+  evidence: 部署形态 = PD 分离
+- id: INP-308
+  source: param
+  name: 外层 pull_transfer_mode
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: batch（仅有的 2 个样本）
+  evidence: ''
+- id: INP-309
+  source: param
+  name: 外层 use_ascend_direct
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: input:backend
+  repair: ''
+  relation: 按 backend 与角色查表：V5 pool_policy.json 的 p2p 段设为 true；V4 的语义变体表里 s2 设 true、s1
+    / s3 不写
+  evidence: ''
+- id: INP-310
+  source: param
+  name: 外层 use_layerwise
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: false（仅有的 2 个样本）
+  evidence: ''
+- id: INP-311
+  source: param
+  name: master_server_address（Mooncake 配置键 / 环境变量）
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: template:env
+  repair: ''
+  relation: = <P0 的 IP>:<master 端口>；HA 模式为 etcd://<ETCD_IP>:2379（V5 pool_policy.json
+    master_addr）
+  evidence: ''
+- id: INP-312
+  source: param
+  name: 池容量建议值
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: planner:formula
+  repair: ''
+  relation: 下限(MB) = reuse% × io_max × 每 token KV 字节 × 1.2；建议值(GB) = max(50, 下限向上取整到
+    GB)
+  evidence: ''
+- id: INP-313
+  source: param
+  name: 池容量的分母（NPU worker 数）
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: P
+  layer: pool
+  category: pool
+  priority: P2
+  status: active
+  owner: policy:pool_workers
+  repair: ''
+  relation: workers = Σ 各角色 (dp × pp × pcp × tp)；PD 分离时 P、D 两侧相加。分母是 NPU worker 数，不是
+    DP 引擎数
+  evidence: ''
+- id: INP-314
+  source: param
+  name: router --host（绑定地址）
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: router
+  category: network
+  priority: P2
+  status: active
+  owner: planner:hosts
+  repair: ''
+  relation: 0.0.0.0（53 个样本）；其余 10 个是绑定 P 机或代理机地址的变量占位
+  evidence: ''
+- id: INP-315
+  source: param
+  name: UCM PD 模式
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: pool
+  category: network
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: mode2（2026-12-07 用户手测反馈：内部固定 mode2，mode1 留内部台账）
+  evidence: ''
+- id: INP-316
+  source: param
+  name: 业务场景
+  kind: 必填
+  level: ''
+  target: I
+  layer: serve
+  category: workload
+  priority: P0
+  status: active
+  owner: input:业务场景
+  repair: ''
+  relation: 四选一：coding / agent / chat / rag；V5 接受中文别名，识别不出时落到 chat
+  evidence: ''
+- id: INP-317
+  source: param
+  name: 验收档位
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: input:tier
+  repair: ''
+  relation: standard
+  evidence: ''
+- id: INP-318
+  source: param
+  name: 压测机 IP
+  kind: 特定条件下必填（待确认）
+  level: ''
+  target: P
+  layer: serve
+  category: network
+  priority: P0
+  status: active
+  owner: input:bench_host
+  repair: ''
+  relation: 可多台（逗号分隔）；填了 P / D 节点的 IP 时界面标黄并要求勾选确认
+  evidence: 生成验收脚本时
+- id: INP-319
+  source: param
+  name: bench 并发
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: P
+  layer: serve
+  category: workload
+  priority: P2
+  status: active
+  owner: input:concurrency
+  repair: ''
+  relation: = 目标并发 cc（V4 提示“默认 CC”）；画像值 coding 4 / agent 8 / chat 8 / rag 4
+  evidence: ''
+- id: INP-320
+  source: param
+  name: bench 模式
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: prefix_repetition（默认）；random 时按 request-rate 发压
+  evidence: ''
+- id: INP-321
+  source: param
+  name: 目标并发（常规）
+  kind: 高级·可改
+  level: ''
+  target: P
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: input:concurrency
+  repair: ''
+  relation: 按 scene 查画像：coding 4 / agent 8 / chat 8 / rag 4；用户可改。151800 要求直接填数值且常规并发
+    ≤ 峰值并发
+  evidence: ''
+- id: INP-322
+  source: param
+  name: 峰值并发
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: input:scene
+  repair: ''
+  relation: 按 scene 查画像（当前四个场景的峰值并发与常规并发相同）；需满足 常规并发 ≤ 峰值并发
+  evidence: ''
+- id: INP-323
+  source: param
+  name: 输入长度平均值
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: input:scene
+  repair: ''
+  relation: 按 scene 查画像：coding 4000 / agent 8000 / chat 2000 / rag 8000；用户可改
+  evidence: ''
+- id: INP-324
+  source: param
+  name: 输入长度 Max
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: input:scene
+  repair: ''
+  relation: 按 scene 查画像：coding 9000 / agent 32000 / chat 4000 / rag 42000；用户可改
+  evidence: ''
+- id: INP-325
+  source: param
+  name: 输入长度 P90
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: input:scene
+  repair: ''
+  relation: 按 scene 查画像：coding 6000 / agent 16000 / chat 3000 / rag 12000；用户可改
+  evidence: ''
+- id: INP-326
+  source: param
+  name: 观测面板地址（Grafana）
+  kind: 高级·可改
+  level: ''
+  target: I
+  layer: serve
+  category: network
+  priority: P1
+  status: active
+  owner: input:观测面板地址（Grafana）
+  repair: ''
+  relation: 形如 http://<IP>:3000
+  evidence: ''
+- id: INP-327
+  source: param
+  name: 观测机地址（Prometheus）
+  kind: 高级·特定条件下出现
+  level: ''
+  target: I
+  layer: serve
+  category: network
+  priority: P1
+  status: active
+  owner: input:观测机地址（Prometheus）
+  repair: ''
+  relation: 形如 http://<IP>:9090；界面提供自动探测（先试本机，再试压测机网段）
+  evidence: 需要判定命中率时
+- id: INP-328
+  source: param
+  name: 指标采集间隔（秒）
+  kind: 高级·可改
+  level: ''
+  target: I
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: input:指标采集间隔（秒）
+  repair: ''
+  relation: 按现场 Prometheus 的配置填写
+  evidence: ''
+- id: INP-329
+  source: param
+  name: bench 请求数
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: input:scene
+  repair: ''
+  relation: 按 scene 查画像：coding / agent / rag = 500，chat = 1000；须能被 num-prefixes 整除
+  evidence: ''
+- id: INP-330
+  source: param
+  name: bench 前缀组数
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: input:scene
+  repair: ''
+  relation: 按 scene 查画像：coding / agent / rag = 100，chat = 50
+  evidence: ''
+- id: INP-331
+  source: param
+  name: bench 输出长度
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: P
+  layer: serve
+  category: workload
+  priority: P2
+  status: active
+  owner: input:bench_output_len
+  repair: ''
+  relation: = out_avg（输出平均值）
+  evidence: ''
+- id: INP-332
+  source: param
+  name: 优化优先级
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: linkage
+  priority: P1
+  status: active
+  owner: input:scene
+  repair: ''
+  relation: 按 scene 查画像：coding=TPOT、agent=均衡、chat=TTFT、rag=均衡；V4 对每个取值给一句互斥提示
+  evidence: ''
+- id: INP-333
+  source: param
+  name: 输出长度平均值
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: linkage
+  priority: P1
+  status: active
+  owner: input:scene
+  repair: ''
+  relation: 按 scene 查画像：coding 2000 / agent 1000 / chat 500 / rag 500
+  evidence: ''
+- id: INP-334
+  source: param
+  name: 输出长度 Max
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: input:scene
+  repair: ''
+  relation: 按 scene 查画像：coding 2000 / agent 1000 / chat 500 / rag 500
+  evidence: ''
+- id: INP-335
+  source: param
+  name: 输出长度 P90
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: input:scene
+  repair: ''
+  relation: 按 scene 查画像：coding 2000 / agent 1000 / chat 500 / rag 500
+  evidence: ''
+- id: INP-336
+  source: param
+  name: bench 前缀长度
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: P
+  layer: serve
+  category: workload
+  priority: P2
+  status: active
+  owner: input:bench_prefix_len
+  repair: ''
+  relation: = io_max × reuse%（输入上限 × 复用率）
+  evidence: ''
+- id: INP-337
+  source: param
+  name: 前缀复用率（%）
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: input:scene
+  repair: ''
+  relation: 按 scene 查画像：coding 60 / agent 40 / chat 10 / rag 30；V4 提供 10 / 30 / 50
+    / 60 / 80 快捷按钮
+  evidence: ''
+- id: INP-338
+  source: param
+  name: bench 发压速率
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: 8（默认）；仅 bmode=random 时生效
+  evidence: bmode = random
+- id: INP-339
+  source: param
+  name: bench 缓存盐值
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P2
+  status: active
+  owner: template:serve
+  repair: ''
+  relation: run-<三位轮次号>（默认 run-001）
+  evidence: ''
+- id: INP-340
+  source: param
+  name: 错误率上限（%）
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: input:sla
+  repair: ''
+  relation: 空 = 不判；规格书 6A.1 的界面默认 1%
+  evidence: ''
+- id: INP-341
+  source: param
+  name: 命中率下限（%）
+  kind: 高级·特定条件下出现
+  level: ''
+  target: G
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: input:sla
+  repair: ''
+  relation: 空 = 不判；规格书 6A.1 的界面默认 60%
+  evidence: 填写了监控地址（prometheus_url）时
+- id: INP-342
+  source: param
+  name: 吞吐下限（tok/s）
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: input:sla
+  repair: ''
+  relation: 空 = 不判吞吐
+  evidence: ''
+- id: INP-343
+  source: param
+  name: TPOT P90 目标（ms）
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: linkage
+  priority: P1
+  status: active
+  owner: input:sla
+  repair: ''
+  relation: 50 ms（未填时的默认）
+  evidence: ''
+- id: INP-344
+  source: param
+  name: TTFT P90 目标（ms）
+  kind: 高级·可改
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P1
+  status: active
+  owner: input:sla
+  repair: ''
+  relation: 3000 ms（未填时的默认）
+  evidence: ''
+- id: INP-345
+  source: param
+  name: bench 后缀长度
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: P
+  layer: serve
+  category: workload
+  priority: P2
+  status: active
+  owner: input:bench_suffix_len
+  repair: ''
+  relation: = io_avg（输入平均值）
+  evidence: ''
+- id: INP-346
+  source: param
+  name: 验收扩展槽
+  kind: 不展示·不写入脚本
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: 空对象
+  evidence: ''
+- id: INP-347
+  source: param
+  name: 验收组合（C1–C8）
+  kind: 不展示·不写入脚本
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P2
+  status: active
+  owner: template:constant
+  repair: ''
+  relation: C1–C8（固定八组，不允许增删）
+  evidence: ''
+- id: INP-348
+  source: param
+  name: 压测服务地址
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: network
+  priority: P2
+  status: active
+  owner: planner:formula
+  repair: ''
+  relation: 为空时按实例的 host:port 推导（endpoint_source=derived）；PD 分离时取 router 的地址和端口
+  evidence: ''
+- id: INP-349
+  source: param
+  name: 验收目标机
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P2
+  status: active
+  owner: planner:formula
+  repair: ''
+  relation: = 节点 IP 列表（151800 的示例里就是两台机器的 IP）；【第1轮更正】取值规则更正：验收目标 = 运行引擎实例的节点，不是全部节点
+  evidence: ''
+- id: INP-350
+  source: param
+  name: 序列长度档位
+  kind: 不展示·自动补全到脚本
+  level: ''
+  target: G
+  layer: serve
+  category: workload
+  priority: P2
+  status: active
+  owner: input:tier
+  repair: ''
+  relation: 由 max-model-len 落在哪个区间推导；未填时取场景画像的档位
+  evidence: ''

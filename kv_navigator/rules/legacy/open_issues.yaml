@@ -1,0 +1,269 @@
+schema: kv-legacy-rules/1
+source: 12_对抗_第7-10轮.yaml
+entries:
+- id: O-01
+  source: open_issue
+  name: 启动方式 B 与 --headless 能否同时出现：GLM5.3/ascend_950dt_w8a8c8_memcache_1m 的 P 侧第 2
+    个节点同时写了 --data-parallel-rank 0 和 --headless，而 recipe_深度画像.md §6.1 写“带 --data-parallel
+  kind: open_issue
+  level: 待决
+  target: P
+  layer: pool
+  category: version
+  priority: P0
+  status: active
+  owner: decided:O-01
+  repair: ''
+  relation: 启动方式 B 与 --headless 能否同时出现：GLM5.3/ascend_950dt_w8a8c8_memcache_1m 的 P
+    侧第 2 个节点同时写了 --data-parallel-rank 0 和 --headless，而 recipe_深度画像.md §6.1 写“带 --data-parallel-rank
+    的引擎不能同时 --headless”。按“官方 recipe 能启动”的前提，两者有一处要改；可能是 dp=1 时不触发外部 LB 校验，需要查镜像内的
+    vLLM 版本
+  evidence: ''
+- id: O-02
+  source: open_issue
+  name: 启动方式 C 的定义自相矛盾：recipe_深度画像.md §2 把 C 定义为“每节点 DP 数 1”，§6.2 的表里 C 却有 dp_local=8、4、2
+    的行，Sheet1 里 GLM-5.3-Flash/ascend_910b_core_python 的 dp_local 是 8(未指定)。定义需要改成“每
+  kind: open_issue
+  level: 待决
+  target: P
+  layer: serve
+  category: network
+  priority: P0
+  status: active
+  owner: decided:O-02
+  repair: ''
+  relation: 启动方式 C 的定义自相矛盾：recipe_深度画像.md §2 把 C 定义为“每节点 DP 数 1”，§6.2 的表里 C 却有 dp_local=8、4、2
+    的行，Sheet1 里 GLM-5.3-Flash/ascend_910b_core_python 的 dp_local 是 8(未指定)。定义需要改成“每节点一个进程、dp_local
+    可以大于 1”
+  evidence: ''
+- id: O-03
+  source: open_issue
+  name: 启动方式 E 的端口公式没有样本支持：Sheet1 的 9 个 E 样本里 8 个只有一个 HTTP 端口（进程内负载均衡），1 个没有端口；“路由直连
+    --port..--port+dp_local-1”的写法在 Sheet1 里没有样本
+  kind: open_issue
+  level: 待决
+  target: P
+  layer: router
+  category: network
+  priority: P0
+  status: active
+  owner: decided:O-03
+  repair: ''
+  relation: 启动方式 E 的端口公式没有样本支持：Sheet1 的 9 个 E 样本里 8 个只有一个 HTTP 端口（进程内负载均衡），1 个没有端口；“路由直连
+    --port..--port+dp_local-1”的写法在 Sheet1 里没有样本
+  evidence: ''
+- id: O-04
+  source: open_issue
+  name: 启动规则 PD04 写“prefiller 每节点 1 条”，与 recipe 不符：DeepSeek-V4.1-Flash/ascend_950dt_memcache_wide_ep
+    的 P 是多端口模式，router 的 prefiller-ports 有 8 项。S3-14 与 recipe 一致，PD04 需要
+  kind: open_issue
+  level: 待决
+  target: P
+  layer: router
+  category: network
+  priority: P0
+  status: active
+  owner: decided:O-04
+  repair: ''
+  relation: 启动规则 PD04 写“prefiller 每节点 1 条”，与 recipe 不符：DeepSeek-V4.1-Flash/ascend_950dt_memcache_wide_ep
+    的 P 是多端口模式，router 的 prefiller-ports 有 8 项。S3-14 与 recipe 一致，PD04 需要改
+  evidence: ''
+- id: O-05
+  source: open_issue
+  name: GLM5.3/ascend_950dt_w8a8c8_memcache 的 P 侧同一引擎两个节点写了不同的 engine_id（0 和 1），与
+    PD02“同一引擎所有 worker 的 engine_id 必须一致”冲突；另有 5 个池化 point（DeepSeek-V4.1-Flash A5、A2，Kimi-K
+  kind: open_issue
+  level: 待决
+  target: P
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: decided:O-05
+  repair: ''
+  relation: GLM5.3/ascend_950dt_w8a8c8_memcache 的 P 侧同一引擎两个节点写了不同的 engine_id（0 和 1），与
+    PD02“同一引擎所有 worker 的 engine_id 必须一致”冲突；另有 5 个池化 point（DeepSeek-V4.1-Flash A5、A2，Kimi-K3.1-Pro）完全不写
+    engine_id，而 S3-07 说多进程引擎必须显式写。两条规则的适用范围需要收窄
+  evidence: ''
+- id: O-06
+  source: open_issue
+  name: 池容量的分母：总表 INP-313 用 NPU worker 数（dp×pp×pcp×tp），pool_policy.json 用每台逻辑 NPU
+    数（40 GB × 逻辑 NPU）。A3 上 TP=8、DP=1 时 worker 是 8 个、逻辑 NPU 是 16 个，两边差一倍。INP-247 同时写了“40
+    GB
+  kind: open_issue
+  level: 待决
+  target: P
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: decided:O-06
+  repair: ''
+  relation: 池容量的分母：总表 INP-313 用 NPU worker 数（dp×pp×pcp×tp），pool_policy.json 用每台逻辑
+    NPU 数（40 GB × 逻辑 NPU）。A3 上 TP=8、DP=1 时 worker 是 8 个、逻辑 NPU 是 16 个，两边差一倍。INP-247
+    同时写了“40 GB / 逻辑 NPU（V5）”和“150 GB / worker（V4）”，单位没有统一
+  evidence: ''
+- id: O-07
+  source: open_issue
+  name: HCCL_HOST/NPU_SOCKET_PORT_RANGE 的“节点间不重叠的端口段”只有 GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd
+    一个引擎的证据（60300-60399 → 60700-60799，步长 400），写成公式时步长和基数从哪来没有依据
+  kind: open_issue
+  level: 待决
+  target: P
+  layer: router
+  category: network
+  priority: P0
+  status: active
+  owner: decided:O-07
+  repair: ''
+  relation: HCCL_HOST/NPU_SOCKET_PORT_RANGE 的“节点间不重叠的端口段”只有 GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd
+    一个引擎的证据（60300-60399 → 60700-60799，步长 400），写成公式时步长和基数从哪来没有依据
+  evidence: ''
+- id: O-08
+  source: open_issue
+  name: 同机多实例的 kv_port 步长：Qwen3.8-27B 用 10（58010、58020…），而防火墙放行段长 = dp×pp×pcp×tp+dp。Qwen
+    是 TP=1，段长 2，不冲突；如果同机多实例的 TP ≥ 8，步长 10 会与段长 9 重叠
+  kind: open_issue
+  level: 待决
+  target: P
+  layer: router
+  category: linkage
+  priority: P0
+  status: active
+  owner: decided:O-08
+  repair: ''
+  relation: 同机多实例的 kv_port 步长：Qwen3.8-27B 用 10（58010、58020…），而防火墙放行段长 = dp×pp×pcp×tp+dp。Qwen
+    是 TP=1，段长 2，不冲突；如果同机多实例的 TP ≥ 8，步长 10 会与段长 9 重叠
+  evidence: ''
+- id: O-09
+  source: open_issue
+  name: --eviction_high_watermark_ratio 的“SSD 卸载场景取 0.5”没有实测支持：pool_policy.json 不分层级固定
+    0.85，R5 的 Mooncake L3（带 SSD）用的也是 0.85
+  kind: open_issue
+  level: 待决
+  target: P
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: decided:O-09
+  repair: ''
+  relation: --eviction_high_watermark_ratio 的“SSD 卸载场景取 0.5”没有实测支持：pool_policy.json
+    不分层级固定 0.85，R5 的 Mooncake L3（带 SSD）用的也是 0.85
+  evidence: ''
+- id: O-10
+  source: open_issue
+  name: --default_kv_lease_ttl 三个口径：总表公式 8000~15000、指导书 11000、pool_policy.json 60000。昇腾本体记录过
+    TTL 太短导致 273 块全部读取失败、改 60 秒后 0 失败（Mooncake配置与坑 §8）。自动补全按哪个值需要定
+  kind: open_issue
+  level: 待决
+  target: P
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: decided:O-10
+  repair: ''
+  relation: --default_kv_lease_ttl 三个口径：总表公式 8000~15000、指导书 11000、pool_policy.json
+    60000。昇腾本体记录过 TTL 太短导致 273 块全部读取失败、改 60 秒后 0 失败（Mooncake配置与坑 §8）。自动补全按哪个值需要定
+  evidence: ''
+- id: O-11
+  source: open_issue
+  name: D 侧 enable_lookup：Mooncake配置与坑 §9 记“consumer 默认 enable_lookup = kv_role !=
+    kv_consumer，D 必须显式 enable_lookup=true”（源码），而池化典配 SOP、pool_policy.json、R5 实测都是
+    D 侧 fal
+  kind: open_issue
+  level: 待决
+  target: P
+  layer: pool
+  category: version
+  priority: P0
+  status: active
+  owner: decided:O-11
+  repair: ''
+  relation: D 侧 enable_lookup：Mooncake配置与坑 §9 记“consumer 默认 enable_lookup = kv_role
+    != kv_consumer，D 必须显式 enable_lookup=true”（源码），而池化典配 SOP、pool_policy.json、R5 实测都是
+    D 侧 false。按“实测 > 源码”应取 false，但源码那条结论需要标明适用版本
+  evidence: ''
+- id: O-12
+  source: open_issue
+  name: KV 池后端的默认值：总表和 V5 契约默认 memcache，项目规则和池化典配 SOP 写默认 Mooncake standalone。recipe
+    里 MemCache 池化 24 个 point、Mooncake 1 个；实测方面 MemCache 有 A3 四机 R5，Mooncake 只有 .28
+    单机。默
+  kind: open_issue
+  level: 待决
+  target: P
+  layer: pool
+  category: network
+  priority: P0
+  status: active
+  owner: decided:O-12
+  repair: ''
+  relation: KV 池后端的默认值：总表和 V5 契约默认 memcache，项目规则和池化典配 SOP 写默认 Mooncake standalone。recipe
+    里 MemCache 池化 24 个 point、Mooncake 1 个；实测方面 MemCache 有 A3 四机 R5，Mooncake 只有 .28
+    单机。默认值需要用户裁决
+  evidence: ''
+- id: O-13
+  source: open_issue
+  name: pool_policy.json 里的配置文件键在总表里没有对应的行：mmc-local.conf 的 dram.size、max.dram.size、world_size、storage.enabled；mooncake
+    json 的 metadata_server、local_buffer_size、enable_
+  kind: open_issue
+  level: 待决
+  target: P
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: decided:O-13
+  repair: ''
+  relation: pool_policy.json 里的配置文件键在总表里没有对应的行：mmc-local.conf 的 dram.size、max.dram.size、world_size、storage.enabled；mooncake
+    json 的 metadata_server、local_buffer_size、enable_ssd_prefetch、global_segment_size；master
+    的 --offload_on_evict、--allocation_strategy、oplog 相关开关；holder 的 dram_bytes、ssd_bytes、staging_bytes；环境变量
+    MC_STORE_CLUSTER_ID、MEMCACHE_HYBRID_HOME_PATH、MOONCAKE_OFFLOAD_*。约 25 个键需要补成“不展示·自动补全到脚本”的行
+  evidence: ''
+- id: O-14
+  source: open_issue
+  name: 池层级选 3 时 MemCache 没有实测：pool_policy.json 的 gates.level3 标为 RISK；25 个池化 recipe
+    point 虽然有 dram / ssd 两种介质，但每台容量数值不在 recipe 里。总表 INP-243 的取值说明没有带上这个限制
+  kind: open_issue
+  level: 待决
+  target: P
+  layer: pool
+  category: network
+  priority: P0
+  status: active
+  owner: decided:O-14
+  repair: ''
+  relation: 池层级选 3 时 MemCache 没有实测：pool_policy.json 的 gates.level3 标为 RISK；25 个池化
+    recipe point 虽然有 dram / ssd 两种介质，但每台容量数值不在 recipe 里。总表 INP-243 的取值说明没有带上这个限制
+  evidence: ''
+- id: O-15
+  source: open_issue
+  name: P、D 的台数分配没有输入：总表 INP-017 / INP-015 的默认是“按 nodes 顺序前 P_NUM 台”，P_NUM 来自同族 recipe。节点数与
+    recipe 不同（3 台、5 台）时，几台当 P 没有规则
+  kind: open_issue
+  level: 待决
+  target: P
+  layer: serve
+  category: network
+  priority: P0
+  status: active
+  owner: decided:O-15
+  repair: ''
+  relation: P、D 的台数分配没有输入：总表 INP-017 / INP-015 的默认是“按 nodes 顺序前 P_NUM 台”，P_NUM 来自同族
+    recipe。节点数与 recipe 不同（3 台、5 台）时，几台当 P 没有规则
+  evidence: ''
+- id: O-16
+  source: open_issue
+  name: 规则未知且默认可见的 --shm-size（10 种取值，1g 到 512g）和 router 工作进程数：需要给出默认档位，或者确定它们不影响启动
+  kind: open_issue
+  level: 待决
+  target: P
+  layer: router
+  category: network
+  priority: P0
+  status: active
+  owner: decided:O-16
+  repair: ''
+  relation: 规则未知且默认可见的 --shm-size（10 种取值，1g 到 512g）和 router 工作进程数：需要给出默认档位，或者确定它们不影响启动
+  evidence: ''

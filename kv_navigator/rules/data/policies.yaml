@@ -1,0 +1,114 @@
+schema: kv-param-rules/1
+pack: policies
+tests: kv_navigator/tests/test_rules.py
+rules:
+- id: P-MODEL-01
+  category: model
+  layer: policy
+  priority: 90
+  when: {is_moe: false, has_flag: [--enable-expert-parallel]}
+  action: {type: drop, target: {role: all}, param: {kind: flag, name: --enable-expert-parallel}}
+  gate: {level: RISK, msg: "dense 模型开 EP 会被 vLLM 拒绝（J21 真机）"}
+  evidence: "2026-12-26 真机 J21；planner._is_moe_model"
+
+- id: P-MODEL-02
+  category: model
+  layer: policy
+  priority: 89
+  when: {is_ssm: false, has_flag: [--use-replayssm]}
+  action: {type: drop, target: {role: all}, param: {kind: flag, name: --use-replayssm}}
+  gate: {level: RISK, msg: "非 SSM 模型不带 use-replayssm"}
+  evidence: "语料：use-replayssm 只出现在 SSM 模型"
+
+- id: P-MODEL-03
+  category: model
+  layer: policy
+  priority: 88
+  when: {is_ssm: false, has_flag: [--mamba-ssm-cache-dtype]}
+  action: {type: drop, target: {role: all}, param: {kind: flag, name: --mamba-ssm-cache-dtype}}
+  gate: {level: RISK, msg: "非 SSM 模型不带 mamba-ssm-cache-dtype"}
+  evidence: "语料：mamba-ssm-cache-dtype 只出现在 SSM 模型"
+
+- id: P-MODEL-04
+  category: model
+  layer: policy
+  priority: 87
+  when: {is_multimodal: false, has_flag: [--limit-mm-per-prompt]}
+  action: {type: drop, target: {role: all}, param: {kind: flag, name: --limit-mm-per-prompt}}
+  gate: {level: RISK, msg: "非多模态模型不带 limit-mm-per-prompt"}
+  evidence: "语料：limit-mm-per-prompt 只出现在多模态模型"
+
+- id: P-GEN-01
+  category: generation
+  layer: policy
+  priority: 80
+  when: {gen: A3}
+  action: {type: set, only_if_missing: true, target: {role: all},
+           param: {kind: env, name: ASCEND_ENABLE_USE_FABRIC_MEM, value: "1"}}
+  gate: {level: PASS, msg: "A3 默认开 fabric mem"}
+  evidence: "pool_policy.json fabric_env；A3 真机口径"
+
+- id: P-GEN-02
+  category: generation
+  layer: policy
+  priority: 79
+  when: {gen: A2}
+  action: {type: set, only_if_missing: true, target: {role: all},
+           param: {kind: env, name: HCCL_INTRA_ROCE_ENABLE, value: "1"}}
+  gate: {level: PASS, msg: "A2 走 RoCE，默认开 intra RoCE"}
+  evidence: "pool_policy.json backends.memcache.env_by_series.A2"
+
+- id: P-GEN-03
+  category: generation
+  layer: policy
+  priority: 78
+  when: {gen: A5}
+  action: {type: set, only_if_missing: true, target: {role: all},
+           param: {kind: env, name: ASCEND_ENABLE_USE_FABRIC_MEM, value: "1"}}
+  gate: {level: PASS, msg: "A5 默认开 fabric mem"}
+  evidence: "pool_policy.json fabric_env"
+
+- id: P-ENV-01
+  category: generation
+  layer: policy
+  priority: 70
+  when: {}
+  action: {type: recompute, recompute: env_skeleton}
+  gate: {level: PASS, msg: "按 (代次, 台数) 的 env 骨架补缺失键"}
+  evidence: "templates/env.yaml（语料众数）"
+
+- id: P-NET-01
+  category: network
+  layer: policy
+  priority: 70
+  when: {}
+  action: {type: recompute, recompute: ifname}
+  gate: {level: PASS, msg: "网卡名补到 GLOO/HCCL/TP/NCCL IFNAME"}
+  evidence: "官方 recipe env 高频键；A2 RoCE"
+
+- id: P-NET-02
+  category: network
+  layer: policy
+  priority: 69
+  when: {}
+  action: {type: recompute, recompute: node_ip}
+  gate: {level: PASS, msg: "按实例主机补 VLLM_HOST_IP / HCCL_IF_IP"}
+  evidence: "语料 73.8% / 88.5% 出现"
+
+- id: P-MODEL-PARSER
+  category: model
+  layer: policy
+  priority: 75
+  when: {}
+  action: {type: recompute, recompute: family_parsers}
+  gate: {level: PASS, msg: "按模型族/版本补缺失的 parser / auto-tool-choice / seed"}
+  evidence: "语料众数：glm47 / deepseek_v41|v4 / kimi_k3|k2 / minimax_m3 / qwen3|qwen4；seed 1024"
+
+- id: P-WORKLOAD-01
+  category: workload
+  layer: policy
+  priority: 60
+  when: {}
+  action: {type: recompute, recompute: scene_lengths}
+  gate: {level: PASS, msg: "按场景画像补 max-model-len / max-num-seqs / batched tokens"}
+  evidence: "contract.SCENES / kb/scenes.yaml；公式 F04/F05/F06"

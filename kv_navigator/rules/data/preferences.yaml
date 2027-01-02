@@ -1,0 +1,149 @@
+schema: kv-param-rules/1
+pack: preferences
+tests: kv_navigator/tests/test_preferences.py
+rules:
+# 说明：standard 档保持模板原值（引擎在 standard 档跳过 preference 规则）；
+# high = 激进性能，low = 保守稳定。同一条规则用 tiers 表给三档取值。
+
+- id: F-GRAPH-01
+  category: preference
+  layer: preference
+  priority: 90
+  when: {}
+  action: {type: json_set, only_if_exists: true, target: {role: all},
+           param: {name: --compilation-config, path: cudagraph_mode,
+                   tiers: {high: FULL_AND_PIECEWISE, standard: PIECEWISE, low: PIECEWISE}}}
+  gate: {level: RISK, msg: "图模式按档位调整（high 开 full+piecewise）"}
+  evidence: "语料 compilation-config 69.9%；图模式真机口径"
+
+- id: F-SPEC-01
+  category: preference
+  layer: preference
+  priority: 89
+  when: {}
+  action: {type: json_set, only_if_exists: true, target: {role: all},
+           param: {name: --speculative-config, path: num_speculative_tokens,
+                   tiers: {high: 5, standard: 3, low: 1}}}
+  gate: {level: RISK, msg: "投机 token 数按档位调整"}
+  evidence: "语料 speculative-config 92.6%"
+
+- id: F-EP-01
+  category: preference
+  layer: preference
+  priority: 88
+  when: {is_moe: true}
+  action: {type: set, target: {role: all},
+           param: {kind: flag, name: --enable-expert-parallel,
+                   tiers: {high: null, standard: null, low: __drop__}}}
+  gate: {level: RISK, msg: "MoE 专家并行按档位开关（low 关闭）"}
+  evidence: "J21 真机；语料 EP 92.2%"
+
+- id: F-CHUNK-01
+  category: preference
+  layer: preference
+  priority: 87
+  when: {}
+  action: {type: set, target: {role: all},
+           param: {kind: flag, name: --enable-chunked-prefill,
+                   tiers: {high: null, standard: null, low: __drop__}}}
+  gate: {level: RISK, msg: "chunked prefill 按档位开关"}
+  evidence: "语料 30.4% 显式开启"
+
+- id: F-PREFIX-01
+  category: preference
+  layer: preference
+  priority: 86
+  when: {}
+  action: {type: set, target: {role: all},
+           param: {kind: flag, name: --enable-prefix-caching,
+                   tiers: {high: null, standard: null, low: __drop__}}}
+  gate: {level: RISK, msg: "prefix caching 按档位开关"}
+  evidence: "语料 67.5% 显式开启"
+
+- id: F-PREFIX-02
+  category: preference
+  layer: preference
+  priority: 85
+  when: {}
+  action: {type: set, target: {role: all},
+           param: {kind: flag, name: --no-enable-prefix-caching,
+                   tiers: {high: __drop__, standard: __drop__, low: null}}}
+  gate: {level: RISK, msg: "low 档显式关闭 prefix caching"}
+  evidence: "语料 16.2% 显式关闭"
+
+- id: F-BATCH-01
+  category: preference
+  layer: preference
+  priority: 84
+  when: {}
+  action: {type: set, only_if_exists: true, target: {role: all},
+           param: {kind: flag, name: --max-num-batched-tokens,
+                   tiers: {high: 32768, standard: 16384, low: 8192}}}
+  gate: {level: RISK, msg: "batched tokens 按档位调整"}
+  evidence: "公式 F06；语料 96.8% 出现"
+
+- id: F-SEQS-01
+  category: preference
+  layer: preference
+  priority: 83
+  when: {}
+  action: {type: scale, target: {role: all},
+           param: {kind: flag, name: --max-num-seqs, tiers: {high: 2.0, standard: 1.0, low: 0.5},
+                   min: 1, max: 2048}}
+  gate: {level: RISK, msg: "并发按档位缩放（high×2 / low×0.5）"}
+  evidence: "公式 F04；场景画像 concurrency"
+
+- id: F-KVDTYPE-01
+  category: preference
+  layer: preference
+  priority: 82
+  when: {}
+  action: {type: set, only_if_exists: true, target: {role: all},
+           param: {kind: flag, name: --kv-cache-dtype,
+                   tiers: {high: fp8, standard: fp8, low: bf16}}}
+  gate: {level: RISK, msg: "KV 精度按档位调整（low 回 bf16）"}
+  evidence: "语料 71.8%；A2/A3 允许 KV fp8"
+
+- id: F-BLOCK-01
+  category: preference
+  layer: preference
+  priority: 81
+  when: {}
+  action: {type: set, only_if_exists: true, target: {role: all},
+           param: {kind: flag, name: --block-size,
+                   tiers: {high: 128, standard: 64, low: 16}}}
+  gate: {level: RISK, msg: "block size 按档位调整"}
+  evidence: "语料 46.6%"
+
+- id: F-EPLB-01
+  category: preference
+  layer: preference
+  priority: 80
+  when: {is_moe: true}
+  action: {type: set, target: {role: all},
+           param: {kind: flag, name: --enable-eplb,
+                   tiers: {high: null, standard: null, low: __drop__}}}
+  gate: {level: RISK, msg: "EPLB 按档位开关（low 关闭）"}
+  evidence: "语料 11.3%"
+
+- id: F-ATTN-01
+  category: preference
+  layer: preference
+  priority: 79
+  when: {}
+  action: {type: json_set, only_if_exists: true, target: {role: all},
+           param: {name: --additional-config, path: enable_cpu_binding,
+                   tiers: {high: true, standard: true, low: false}}}
+  gate: {level: RISK, msg: "CPU 绑核按档位开关"}
+  evidence: "Qwen 族 additional-config"
+
+- id: F-ASYNC-01
+  category: preference
+  layer: preference
+  priority: 78
+  when: {}
+  action: {type: set, target: {role: all},
+           param: {kind: flag, name: --async-scheduling,
+                   tiers: {high: null, standard: null, low: __drop__}}}
+  gate: {level: RISK, msg: "异步调度按档位开关（low 关闭）"}
+  evidence: "语料 35.0%"

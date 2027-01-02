@@ -1,0 +1,96 @@
+schema: kv-param-rules/1
+pack: legacy_p0
+tests: kv_navigator/tests/test_rules.py
+rules:
+# R2 第一批：从 140 互斥/依赖 + 118 启动规则里挑出的 P0，先落成可执行 check。
+# 暂不接进 planner 生成链，先用合成用例验证；下一批再接。
+
+- id: A-C09
+  category: linkage
+  layer: invariant
+  priority: 100
+  when: {}
+  action: {type: check, check: compilation_eager_exclusive}
+  gate: {level: BLOCK, msg: "图捕获与 --enforce-eager 互斥（C09）"}
+  evidence: "互斥与依赖规则 C09；vLLM 图捕获与 eager 不能同时开"
+
+- id: A-MX06
+  category: generation
+  layer: invariant
+  priority: 99
+  when: {gen: A2}
+  action: {type: check, check: a2_fabric_env}
+  gate: {level: BLOCK, msg: "A2 不支持 fabric mem（MX06）"}
+  evidence: "启动关键规则 MX06；A2 910B3 走 RoCE，无灵衢"
+
+- id: A-S2-03
+  category: model
+  layer: invariant
+  priority: 98
+  when: {}
+  action: {type: check, check: external_lb_moe}
+  gate: {level: BLOCK, msg: "外部 LB（--data-parallel-rank）只支持 MoE（S2-03）"}
+  evidence: "启动关键规则 S2-03"
+
+- id: A-S2-04
+  category: resource
+  layer: invariant
+  priority: 97
+  when: {}
+  action: {type: check, check: external_lb_dp}
+  gate: {level: BLOCK, msg: "外部 LB 要求 DP>1（S2-04）"}
+  evidence: "启动关键规则 S2-04"
+
+- id: A-S2-07
+  category: model
+  layer: invariant
+  priority: 96
+  when: {}
+  action: {type: check, check: pd_tp_divisible}
+  gate: {level: BLOCK, msg: "非 MLA 模型做 PD 时，P 侧 TP 必须能被 D 侧 TP 整除且不小于 D（S2-07）"}
+  evidence: "启动关键规则 S2-07"
+
+- id: A-C02
+  category: model
+  layer: invariant
+  priority: 90
+  when: {}
+  action: {type: check, check: kv_heads_tp}
+  gate: {level: BLOCK, msg: "KV 头数必须能被 TP 整除（C02；MLA/未知不判）"}
+  evidence: "互斥与依赖规则 C02；DeepSeek-V4.1 config: num_key_value_heads=1, is_mla=true"
+
+- id: A-C23
+  category: linkage
+  layer: invariant
+  priority: 95
+  when: {}
+  action: {type: check, check: tp_within_cards}
+  gate: {level: BLOCK, msg: "TP 不得超过单机 NPU 数（C23）"}
+  evidence: "互斥与依赖规则 C23"
+
+- id: A-C19
+  category: workload
+  layer: invariant
+  priority: 94
+  when: {}
+  action: {type: check, check: short_ctx_no_long_parallel}
+  gate: {level: BLOCK, msg: "短序列（≤32K）不得开 PCP/DCP 长上下文专项（C19）"}
+  evidence: "互斥与依赖规则 C19"
+
+- id: A-C29
+  category: generation
+  layer: invariant
+  priority: 92
+  when: {}
+  action: {type: check, check: no_rdma_on_ascend}
+  gate: {level: BLOCK, msg: "昇腾设备不得沿用 rdma 协议配置（C29）"}
+  evidence: "互斥与依赖规则 C29"
+
+- id: A-MX05
+  category: pool
+  layer: invariant
+  priority: 91
+  when: {}
+  action: {type: check, check: hugepage_no_hccs}
+  gate: {level: BLOCK, msg: "host 大页不得与 hccs:device 同时配置（MX05）"}
+  evidence: "互斥与依赖规则 MX05"

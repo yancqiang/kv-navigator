@@ -1,0 +1,93 @@
+schema: kv-param-rules/1
+pack: invariants
+tests: kv_navigator/tests/test_rules.py
+rules:
+- id: I-TOPO-01
+  category: linkage
+  layer: invariant
+  priority: 100
+  when: {}
+  action: {type: check, check: topology_product}
+  gate: {level: BLOCK, msg: "拓扑乘积必须等于每台 NPU 数"}
+  evidence: "22 号 §3.4；planner._gates_topology"
+
+- id: I-TOPO-02
+  category: linkage
+  layer: invariant
+  priority: 99
+  when: {}
+  action: {type: check, check: pp_pcp_exclusive}
+  gate: {level: BLOCK, msg: "PP>1 与 PCP>1 互斥"}
+  evidence: "22 号 §3.4；planner._gates_topology_layers"
+
+- id: I-HOST-01
+  category: network
+  layer: invariant
+  priority: 98
+  when: {shape: pd}
+  action: {type: check, check: hosts_disjoint}
+  gate: {level: BLOCK, msg: "PD 分离时 P/D 主机不得重叠"}
+  evidence: "contract.normalize_input"
+
+- id: I-PORT-01
+  category: network
+  layer: invariant
+  priority: 97
+  when: {}
+  action: {type: check, check: ports_unique}
+  gate: {level: BLOCK, msg: "同一主机端口不得重复"}
+  evidence: "G12 端口清单；planner._gates_startup_rules"
+
+- id: I-POOL-01
+  category: pool
+  layer: invariant
+  priority: 96
+  when: {}
+  action: {type: check, check: pool_capacity}
+  gate: {level: BLOCK, msg: "池总容量 = 每台容量 × 台数"}
+  evidence: "pool_policy.json；contract.validate_plan"
+
+- id: I-POOL-02
+  category: pool
+  layer: invariant
+  priority: 95
+  when: {level: 3}
+  action: {type: check, check: level3_ssd}
+  gate: {level: BLOCK, msg: "三级池必须有 SSD 盘数"}
+  evidence: "pool_policy.json gates.level3"
+
+- id: I-ENGINE-01
+  category: pool
+  layer: invariant
+  priority: 94
+  when: {backend: memcache}
+  action: {type: check, check: engine_id}
+  gate: {level: BLOCK, msg: "MemCache 口径 engine_id P=0 / D=1"}
+  evidence: "R5 真机口径；contract.validate_plan"
+
+- id: I-KV-01
+  category: pool
+  layer: invariant
+  priority: 93
+  when: {shape: pd}
+  action: {type: check, check: kv_role}
+  gate: {level: BLOCK, msg: "连接器 kv_role 必须 P=producer / D=consumer"}
+  evidence: "L12；planner._sync_kv_roles"
+
+- id: I-NET-01
+  category: network
+  layer: invariant
+  priority: 92
+  when: {gen: A2}
+  action: {type: check, check: a2_nic}
+  gate: {level: BLOCK, msg: "A2 走 RoCE，业务网卡名必填"}
+  evidence: "D-09；contract.normalize_input"
+
+- id: I-GEN-01
+  category: generation
+  layer: invariant
+  priority: 91
+  when: {gen: A5}
+  action: {type: check, check: machine_model}
+  gate: {level: BLOCK, msg: "A5 必须填机型"}
+  evidence: "22 号 §2.1；contract.normalize_input"

@@ -1,0 +1,1975 @@
+schema: kv-legacy-rules/1
+source: 互斥与依赖规则.yaml
+entries:
+- id: C01
+  source: mutex
+  name: 拓扑乘积 = 总卡数
+  kind: pd_check
+  level: BLOCK
+  target: A
+  layer: serve
+  category: linkage
+  priority: P0
+  status: active
+  owner: rule:I-TOPO-01
+  repair: ''
+  relation: P 侧 TP*DP*PP*PCP == total_cards；D 侧 TP*DP*PP*DCP == total_cards
+  evidence: 推理服务KV参数完整配置指导书.docx；§6 表6.1 第1行；表4.5 戊-8
+- id: C02
+  source: mutex
+  name: KV 头数可被 TP 整除
+  kind: pd_check
+  level: RISK
+  target: A
+  layer: serve
+  category: linkage
+  priority: P1
+  status: active
+  owner: rule:A-C02
+  repair: ''
+  relation: num_kv_heads % TP == 0
+  evidence: 推理服务KV参数完整配置指导书.docx；§6 表6.1 第2行
+- id: C03
+  source: mutex
+  name: 主精度与索引精度同档
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: serve
+  category: quant
+  priority: P0
+  status: active
+  owner: test:topo_audit:T09
+  repair: G
+  relation: kv_cache_dtype_tier == indexer_kv_dtype_tier
+  evidence: 推理服务KV参数完整配置指导书.docx；§6 表6.1 第3行
+- id: C04
+  source: mutex
+  name: 精度与卡型匹配
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: serve
+  category: quant
+  priority: P0
+  status: active
+  owner: gate:HW-DTYPE
+  repair: G
+  relation: 'kv dtype ∈ {A2: [bfloat16, int8], A3/A5: [bfloat16, int8, fp8], 950DT:
+    [bfloat16, int8, fp8, HiF8, MXFP8]}'
+  evidence: 推理服务KV参数完整配置指导书.docx；§6 表6.1 第4行；表4.2 乙-5
+- id: C05
+  source: mutex
+  name: 并发不超可承载
+  kind: pd_check
+  level: RISK
+  target: A
+  layer: serve
+  category: workload
+  priority: P1
+  status: skipped
+  owner: skip:需要逐请求占用 occ 与可用容量 S，plan 不含该实时量
+  repair: ''
+  relation: max_num_seqs <= floor(S / occ)
+  evidence: 推理服务KV参数完整配置指导书.docx；§6 表6.1 第5行
+- id: C06
+  source: mutex
+  name: 连接器拓扑声明 = 实际并行度
+  kind: pd_check
+  level: RISK
+  target: A
+  layer: serve
+  category: network
+  priority: P1
+  status: active
+  owner: gate:LINK-DECL
+  repair: ''
+  relation: connector.prefill.{dp_size,tp_size} == P 侧实际 {DP,TP}；decode 同理
+  evidence: 推理服务KV参数完整配置指导书.docx；§6 表6.1 第6行；表4.4 丁-4
+- id: C07
+  source: mutex
+  name: 块大小与交错粒度对齐
+  kind: requires
+  level: RISK
+  target: A
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: test:topo_audit:T11
+  repair: G
+  relation: cp_kv_cache_interleave_size ∈ {block_size, 2*block_size}
+  evidence: 推理服务KV参数完整配置指导书.docx；§6 表6.1 第7行
+- id: C08
+  source: mutex
+  name: PP 与 PCP 互斥
+  kind: mutual_exclusion
+  level: BLOCK
+  target: N
+  layer: serve
+  category: linkage
+  priority: P0
+  status: superseded
+  owner: superseded
+  repair: ''
+  relation: not (PP > 1 and PCP > 1)
+  evidence: 推理服务KV参数完整配置指导书.docx；§6 表6.1 第8行；§4.5 戊-4
+- id: C09
+  source: mutex
+  name: 图捕获与立即执行互斥
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: serve
+  category: resource
+  priority: P0
+  status: active
+  owner: rule:A-C09
+  repair: G
+  relation: not (compilation_config.cudagraph_mode set and enforce_eager == true)
+  evidence: 推理服务KV参数完整配置指导书.docx；§6 表6.1 第9行；表4.6 己-4
+- id: C10
+  source: mutex
+  name: 本地缓冲的两种写法一致
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: resource
+  priority: P1
+  status: active
+  owner: test:script_audit:R45
+  repair: G
+  relation: mooncake.json local_buffer_size == MOONCAKE_OFFLOAD_LOCAL_BUFFER_SIZE_BYTES（换算为字节后）
+  evidence: 推理服务KV参数完整配置指导书.docx；§5.3
+- id: C11
+  source: mutex
+  name: 本地缓冲从显存余量扣
+  kind: requires
+  level: RISK
+  target: A
+  layer: serve
+  category: resource
+  priority: P1
+  status: skipped
+  owner: skip:需要显存余量模型（随 --gpu-memory-utilization 变化），plan 不计算
+  repair: G
+  relation: local_buffer_bytes <= 显存余量（随 --gpu-memory-utilization 变化）
+  evidence: 推理服务KV参数完整配置指导书.docx；§6 表6.1 第10行
+- id: C12
+  source: mutex
+  name: 三侧开关成套
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: test:script_audit:R38
+  repair: G
+  relation: features.kv_offload == true → enable_ssd_offload == true → mooncake_master
+    --enable_offload == true
+  evidence: 推理服务KV参数完整配置指导书.docx；§6 表6.1 第11行；§4.7 庚-6、庚-16
+- id: C13
+  source: mutex
+  name: 逐层卸载与旁路池化不叠加
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: skipped
+  owner: skip:tiered_pooling_mode 键在本仓库配置/模板中不存在，无法定位
+  repair: G
+  relation: not (use_layerwise == true and tiered_pooling_mode == async_bypass)
+  evidence: 推理服务KV参数完整配置指导书.docx；§6 互斥段；表4.4 丁-8
+- id: C14
+  source: mutex
+  name: 稀疏注意力与全量精确注意力任务互斥
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: serve
+  category: quant
+  priority: P1
+  status: skipped
+  owner: skip:任务是否允许精度回归属语义判断，非配置可判
+  repair: G
+  relation: features.hisparse == true → 任务允许精度回归
+  evidence: 推理服务KV参数完整配置指导书.docx；§6 互斥段
+- id: C15
+  source: mutex
+  name: 连接器类型与角色成对
+  kind: requires
+  level: RISK
+  target: A
+  layer: serve
+  category: network
+  priority: P1
+  status: active
+  owner: test:topo_audit:T14
+  repair: G
+  relation: kv_connector set → kv_role ∈ {kv_producer, kv_consumer}
+  evidence: 推理服务KV参数完整配置指导书.docx；§4.4 丁-3
+- id: C16
+  source: mutex
+  name: 传输配置两侧都写
+  kind: requires
+  level: RISK
+  target: A
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: test:script_audit:R36
+  repair: G
+  relation: P 侧与 D 侧都配置 --kv-transfer-config
+  evidence: 推理服务KV参数完整配置指导书.docx；§4.4 丁-1
+- id: C17
+  source: mutex
+  name: 逐层卸载两个键不得写在 additional-config
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: test:pool_audit:R60
+  repair: G
+  relation: use_layerwise 与 layerwise_prefetch_layers 只能出现在 --kv-transfer-config 的
+    AscendStoreConnector 子键内
+  evidence: 推理服务KV参数完整配置指导书.docx；§1.3 第一处
+- id: C18
+  source: mutex
+  name: 查不到实现的键名不得使用
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: test:topo_audit:T17
+  repair: G
+  relation: promotion_on_hit / max_concurrency / offload_cap_ratio 不得出现
+  evidence: 推理服务KV参数完整配置指导书.docx；§1.3 第二处
+- id: C19
+  source: mutex
+  name: 短序列不得开长上下文专项
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: serve
+  category: linkage
+  priority: P1
+  status: active
+  owner: rule:A-C19
+  repair: G
+  relation: context ≤ 32K → PCP == 1 and DCP == 1 and use_layerwise == false and features.hisparse
+    == false
+  evidence: 推理服务KV参数完整配置指导书.docx；§3.3 表3.2 第1行
+- id: C20
+  source: mutex
+  name: 上下文上限不得直接填模型理论值
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: serve
+  category: model
+  priority: P1
+  status: skipped
+  owner: skip:官方 recipe 普遍直接填模型理论上限（DeepSeek-V4.1=1048576），硬检查与语料冲突
+  repair: G
+  relation: max_model_len 按 F05 计算，不等于模型声明上限
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.1 甲-3
+- id: C21
+  source: mutex
+  name: 权重精度不得手改
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: serve
+  category: model
+  priority: P1
+  status: skipped
+  owner: skip:权重精度一致性已由 planner 的 WEIGHT-QUANT 门禁覆盖，避免重复
+  repair: G
+  relation: --quantization 与 checkpoint 量化格式一致
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.2 乙-3
+- id: C22
+  source: mutex
+  name: 指定卡型上禁用的状态缓存精度
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: serve
+  category: model
+  priority: P0
+  status: skipped
+  owner: skip:Atlas 300I Duo / 200I Pro 不在 A2/A3/A5 平台模型内，无硬件证据
+  repair: G
+  relation: hardware ∈ {Atlas 300I Duo, Atlas 200I Pro} → mamba_ssm_cache_dtype ==
+    float16
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.2 乙-4
+- id: C23
+  source: mutex
+  name: TP 不得超过单机卡数
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: serve
+  category: linkage
+  priority: P1
+  status: active
+  owner: rule:A-C23
+  repair: G
+  relation: TP <= 单机卡数
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.5 戊-1
+- id: C24
+  source: mutex
+  name: 专家数可被 EP 整除
+  kind: pd_check
+  level: RISK
+  target: A
+  layer: serve
+  category: model
+  priority: P1
+  status: active
+  owner: test:topo_audit:T08
+  repair: ''
+  relation: num_experts % EP == 0
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.5 戊-3
+- id: C25
+  source: mutex
+  name: 批预算不小于两个块
+  kind: pd_check
+  level: RISK
+  target: A
+  layer: serve
+  category: workload
+  priority: P1
+  status: skipped
+  owner: skip:官方 D 侧批预算常为 240/432 等非 2 的幂，硬检查会误报；planner 已按 N01 降级提示
+  repair: ''
+  relation: max_num_batched_tokens 是 2 的幂 且 >= 2 * block_size
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.1 甲-4
+- id: C26
+  source: mutex
+  name: 块大小不低于模型要求
+  kind: pd_check
+  level: RISK
+  target: A
+  layer: serve
+  category: model
+  priority: P1
+  status: skipped
+  owner: skip:model_facts 的 min_block_size 为 null，无“模型要求块大小下限”
+  repair: ''
+  relation: block_size >= 模型要求的块大小下限
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.1 丙-1
+- id: C27
+  source: mutex
+  name: master 端口两处一致
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: router
+  category: network
+  priority: P0
+  status: active
+  owner: test:script_audit:R37
+  repair: G
+  relation: mooncake_master --port == master_server_address 的端口
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.7 庚-1；庚-11
+- id: C28
+  source: mutex
+  name: master 地址与租户全集群一致
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: network
+  priority: P1
+  status: skipped
+  owner: skip:plan 只有单一 master_addr，无逐节点 tenant_id / master 副本
+  repair: G
+  relation: 所有 P/D 节点的 master_server_address 相同；tenant_id 逐字相同
+  evidence: 推理服务KV参数完整配置指导书.docx；§4.7 庚-11、庚-18
+- id: C29
+  source: mutex
+  name: 昇腾设备不得沿用 rdma 协议配置
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: serve
+  category: resource
+  priority: P1
+  status: active
+  owner: rule:A-C29
+  repair: G
+  relation: hardware 为昇腾 → protocol == "ascend"
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.7 庚-10
+- id: C30
+  source: mutex
+  name: Memcache 三个 URL 成组配置
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: test:script_audit:R43
+  repair: G
+  relation: meta_service_url、config_store_url、metrics_url 同时配置
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.7 庚-25
+- id: C31
+  source: mutex
+  name: Memcache 水位用整数百分比
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: resource
+  priority: P1
+  status: skipped
+  owner: skip:水位参数不在 plan 渲染结果（池策略/脚本层）
+  repair: G
+  relation: Memcache 路线水位为整数百分比（如 70/60）；Mooncake 路线为 0~1 浮点（如 0.5/0.9）
+  evidence: 推理服务KV参数完整配置指导书.docx；§1.3 第四处
+- id: C32
+  source: mutex
+  name: SSD 落盘开关必须配路径
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: test:script_audit:R44
+  repair: G
+  relation: enable_ssd_offload == true → ssd_offload_path 已配置
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.7 庚-16
+- id: C33
+  source: mutex
+  name: 池 DRAM 上限不低于任一成员贡献
+  kind: pd_check
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: test:script_audit:R41
+  repair: ''
+  relation: max.dram.size >= max(dram.size of all LocalService)
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.7 庚-30
+- id: C34
+  source: mutex
+  name: LocalService 规模不小于实际成员数
+  kind: pd_check
+  level: BLOCK
+  target: A
+  layer: serve
+  category: resource
+  priority: P0
+  status: active
+  owner: test:script_audit:R42
+  repair: ''
+  relation: world_size >= LocalService 总数（建议留 20% 余量）
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.7 庚-27
+- id: C35
+  source: mutex
+  name: SSD 目录不得与其他服务共用
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: skipped
+  owner: skip:ssd_offload_path / MOONCAKE_OFFLOAD_FILE_STORAGE_PATH 不在生成物（纯 DRAM 池），且无法从
+    bundle 判定物理盘归属
+  repair: G
+  relation: ssd_offload_path 每个服务独占；MOONCAKE_OFFLOAD_FILE_STORAGE_PATH 与它位于同一块盘的不同子目录
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.7 庚-17；庚-23
+- id: C36
+  source: mutex
+  name: 生产环境不得随意重建缓存盘
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: serve
+  category: resource
+  priority: P1
+  status: skipped
+  owner: skip:“生产环境可丢热数据”属语义判断，非配置可判
+  repair: G
+  relation: 生产环境 ubsio.standalone.force_new_disk != true（除非已确认可丢热数据）
+  evidence: 推理服务KV参数完整配置指导书.docx；§7 表7.1 最后一行；表4.7 庚-32
+- id: C37
+  source: mutex
+  name: 改精度后必须重算并发
+  kind: requires
+  level: RISK
+  target: A
+  layer: serve
+  category: quant
+  priority: P1
+  status: skipped
+  owner: skip:需要按新 occ 重算并发的容量模型
+  repair: G
+  relation: --kv-cache-dtype 变更 → --max-num-seqs 按新 occ 重新计算
+  evidence: 推理服务KV与吞吐调参指导手册.docx；§7 第一反例
+- id: C38
+  source: mutex
+  name: 开投机后必须下调并发
+  kind: requires
+  level: RISK
+  target: A
+  layer: serve
+  category: model
+  priority: P1
+  status: skipped
+  owner: skip:需要 occ×(1+n) 的容量模型
+  repair: G
+  relation: --speculative-config 开启 → --max-num-seqs 按 occ × (1+n) 重算并下调
+  evidence: 推理服务KV与吞吐调参指导手册.docx；§7 第五反例
+- id: C39
+  source: mutex
+  name: 三级缓存开启时必须设置本地缓冲
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: resource
+  priority: P1
+  status: skipped
+  owner: skip:三级缓存本地缓冲属于池/脚本配置
+  repair: G
+  relation: 三级缓存启用 → local_buffer_size 与 MOONCAKE_OFFLOAD_LOCAL_BUFFER_SIZE_BYTES
+    均显式设置
+  evidence: 推理服务KV与吞吐调参指导手册.docx；§7 第三反例
+- id: C40
+  source: mutex
+  name: 容量富余时不得开卸载
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: serve
+  category: generation
+  priority: P1
+  status: skipped
+  owner: skip:需要容量需求与 HBM 余量模型
+  repair: G
+  relation: 需求 <= HBM × 0.6 → features.kv_offload == false
+  evidence: 推理服务KV与吞吐调参指导手册.docx；§7 第四反例
+- id: C41
+  source: mutex
+  name: SSM 重放依赖投机开启
+  kind: requires
+  level: RISK
+  target: A
+  layer: serve
+  category: model
+  priority: P1
+  status: active
+  owner: test:topo_audit:T10
+  repair: G
+  relation: --use-replayssm == true → --speculative-config 已开启
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.6 己-7
+- id: C42
+  source: mutex
+  name: Engram 卸载需要足够主机内存且模型支持
+  kind: requires
+  level: RISK
+  target: A
+  layer: serve
+  category: model
+  priority: P1
+  status: skipped
+  owner: skip:model_facts 无 Engram 事实与嵌入表体积
+  repair: G
+  relation: engram_config.cpu_offload == true → 主机内存 >= 嵌入表体积 且 模型支持 Engram
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.6 己-6
+- id: C43
+  source: mutex
+  name: 池后端不可混用
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: test:pool_audit:R64
+  repair: G
+  relation: 同一池的 backend 只能为 mooncake 或 memcache 之一
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.4 丁-5
+- id: C44
+  source: mutex
+  name: 驱逐水位与驱逐比例联动
+  kind: requires
+  level: RISK
+  target: A
+  layer: serve
+  category: resource
+  priority: P1
+  status: skipped
+  owner: skip:驱逐水位联动属于池底座脚本
+  repair: G
+  relation: 高水位 = 1 − 驱逐比例 − 余量；底座水位与引擎侧阈值同向调整
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.3 丙-6；表4.7 庚-2
+- id: C45
+  source: mutex
+  name: 连接器角色与实例角色一致
+  kind: pd_check
+  level: RISK
+  target: A
+  layer: serve
+  category: network
+  priority: P1
+  status: active
+  owner: test:topo_audit:T15
+  repair: ''
+  relation: P 侧 kv_role == kv_producer；D 侧 kv_role == kv_consumer
+  evidence: 推理服务KV参数完整配置指导书.docx；表4.4 丁-3
+- id: MX01
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: test:script_audit:R47
+  repair: G
+  relation: HA + oplog 开启时禁止 --offload_on_evict=true（oplog 下不生效，改用 eager offload）
+  evidence: Mooncake master，HA（etcd）+ oplog
+- id: MX02
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: test:script_audit:R48
+  repair: G
+  relation: 开 offload 时不要带 --root_fs_dir（offload 会写到 <root_fs_dir>/<cluster_id> 共享盘）
+  evidence: Mooncake master + SSD offload
+- id: MX03
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: pool
+  category: generation
+  priority: P1
+  status: skipped
+  owner: skip:FabricMem 与 MC_STORE_USE_HUGEPAGE 为池/环境变量
+  repair: G
+  relation: FabricMem 开启时 MC_STORE_USE_HUGEPAGE 无效（仅 FabricMem 关闭时生效）
+  evidence: Mooncake store，A3 FabricMem
+- id: MX04
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: pool
+  category: generation
+  priority: P1
+  status: skipped
+  owner: skip:“=0 vs unset”是环境变量语义，plan 不保留 unset 信息
+  repair: G
+  relation: 禁止用 =0 表示关闭；必须 unset（=0 不等于关闭）
+  evidence: Mooncake，A3
+- id: MX05
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: generation
+  priority: P0
+  status: active
+  owner: rule:A-MX05
+  repair: G
+  relation: host 大页不得配 hccs:device；host 内存须 roce:host
+  evidence: Mooncake，A3，FabricMem 关闭走 host 大页
+- id: MX06
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: serve
+  category: generation
+  priority: P0
+  status: active
+  owner: rule:A-MX06
+  repair: G
+  relation: A2 910B3 禁止设置 ASCEND_ENABLE_USE_FABRIC_MEM=1（A2 无灵衢，走 RoCE）
+  evidence: 仅 A2
+- id: MX07
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: test:startup_audit:S17
+  repair: G
+  relation: layerwise 要求 PIECEWISE 图模式，与 D 侧 FULL_DECODE_ONLY 冲突；保持 use_layerwise=false
+  evidence: AscendStore layerwise；v0.32.0rc1 / v0.34.0rc1
+- id: MX08
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: serve
+  category: resource
+  priority: P0
+  status: active
+  owner: test:topo_audit:T12
+  repair: G
+  relation: D 侧 save_decode_cache 不支持 layerwise 传输路径（除非同时 consumer_is_to_put）；D 落盘需
+    use_layerwise=false
+  evidence: 仅 v0.32.0rc1（v0.34.0rc1 已无此显式校验）
+- id: MX09
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: serve
+  category: resource
+  priority: P0
+  status: active
+  owner: test:script_audit:R34
+  repair: G
+  relation: v0.34.0rc1 禁止该键（已由 save_decode_cache 取代）
+  evidence: 仅 v0.34.0rc1（v0.23.0–v0.32.0rc1 合法）
+- id: MX10
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: test:script_audit:R34
+  repair: G
+  relation: v0.34.0rc1 禁止该键（已由 enable_lookup 取代）
+  evidence: 仅 v0.34.0rc1（v0.23.0–v0.32.0rc1 合法）
+- id: MX11
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: N
+  layer: serve
+  category: resource
+  priority: P0
+  status: superseded
+  owner: superseded
+  repair: ''
+  relation: HiSparse 不支持 TurboQuant
+  evidence: v0.34.0rc1
+- id: MX12
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: serve
+  category: linkage
+  priority: P0
+  status: active
+  owner: test:topo_audit:T04
+  repair: G
+  relation: HiSparse 显式拒绝 DCP>1；HiSparse Pull 还要求 D PCP=1 且 P DCP=1
+  evidence: v0.34.0rc1
+- id: MX13
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: test:startup_audit:S16
+  repair: G
+  relation: HiSparse 与 Mooncake 池禁止叠加；改 backend=memcache 并配 protocol=host_tcp
+  evidence: v0.34.0rc1
+- id: MX14
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:SFA KV offload 属池配置，plan 无 SFA 事实
+  repair: G
+  relation: SFA consumer 的 kv_load_failure_policy 必须为 fail（不支持恢复到本地 prefill）
+  evidence: v0.34.0rc1
+- id: MX15
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:SFA 与 DSpark 协议适配无配置事实
+  repair: G
+  relation: SFA KV offload 未适配 DSpark 远端 prompt 协议
+  evidence: v0.34.0rc1
+- id: MX16
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:SFA 需要 LIM + Copy-SFA，无配置事实
+  repair: G
+  relation: SFA KV offload 要求 LIM + Copy-SFA
+  evidence: v0.34.0rc1
+- id: MX17
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: test:startup_audit:S11
+  repair: G
+  relation: KVPP 不能与 DCP 同开
+  evidence: v0.34.0rc1，Mooncake P2P / layerwise 池
+- id: MX18
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: linkage
+  priority: P0
+  status: active
+  owner: test:topo_audit:T05
+  repair: G
+  relation: layerwise DCP 不支持 prefix_match_unit
+  evidence: v0.34.0rc1
+- id: MX19
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: linkage
+  priority: P0
+  status: active
+  owner: test:topo_audit:T03
+  repair: G
+  relation: block-key layerwise 支持 PCP 或 DCP 之一，不可同时
+  evidence: v0.34.0rc1
+- id: MX20
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: linkage
+  priority: P0
+  status: skipped
+  owner: skip:需要滑窗/循环状态缓存组的模型事实，model_facts 未提供
+  repair: G
+  relation: layerwise DCP 不支持滑窗与循环状态缓存组
+  evidence: v0.34.0rc1
+- id: MX21
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: N
+  layer: serve
+  category: resource
+  priority: P0
+  status: superseded
+  owner: superseded
+  repair: ''
+  relation: sparse KV offload 不支持 C8/TQ4/HIF8 packed main cache
+  evidence: 0.34.0
+- id: MX22
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: N
+  layer: serve
+  category: resource
+  priority: P0
+  status: superseded
+  owner: superseded
+  repair: ''
+  relation: TQ4 与 enable_sparse_sfa_c8 互斥（TurboQuant 校验）
+  evidence: 0.34.0
+- id: MX23
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: N
+  layer: serve
+  category: resource
+  priority: P0
+  status: superseded
+  owner: superseded
+  repair: ''
+  relation: TQ4 与 xLite graph 互斥（TurboQuant 校验）
+  evidence: 0.34.0
+- id: MX24
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: N
+  layer: router
+  category: linkage
+  priority: P0
+  status: superseded
+  owner: superseded
+  repair: ''
+  relation: MTP 与异构导出互斥（层集不匹配）
+  evidence: 0.34.0
+- id: MX25
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: N
+  layer: router
+  category: linkage
+  priority: P0
+  status: superseded
+  owner: superseded
+  repair: ''
+  relation: 异构导出要求 PCP=DCP=1（同格式 C8/TQ4 可 CP）；导出源仅 C8/BF16
+  evidence: 0.34.0
+- id: MX26
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: N
+  layer: pool
+  category: resource
+  priority: P0
+  status: superseded
+  owner: superseded
+  repair: ''
+  relation: 旧 layerwise 对 TQ4 直接拒绝；按层传输改用 V2 push
+  evidence: 0.34.0
+- id: MX27
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: serve
+  category: resource
+  priority: P1
+  status: skipped
+  owner: skip:enable_dbo 被平台忽略，属语义提示，非可判
+  repair: G
+  relation: Ascend 平台忽略 enable_dbo（被重置为 False），不得作为调参项
+  evidence: 0.34.0
+- id: MX28
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: skipped
+  owner: skip:unverified
+  repair: G
+  relation: 不建议/未验证：两者都管 KV residency，不要默认叠加
+  evidence: 0.34.0
+- id: MX29
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: pool
+  category: version
+  priority: P1
+  status: skipped
+  owner: skip:旧连接器名未在语料/注册表出现，无具体对象可核
+  repair: G
+  relation: 已不推荐，将来移除；改用 AscendStoreConnector
+  evidence: v0.32.0rc1 / v0.34.0rc1
+- id: MX30
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: skipped
+  owner: skip:MMC protocol 键重复按 HiSparse reject_duplicates 校验、普通路径取首个，离线无法区分
+  repair: G
+  relation: MMC_LOCAL_CONFIG_PATH 内 protocol 键不得重复出现（HiSparse 路径按 reject_duplicates
+    校验；普通路径取首个）
+  evidence: v0.34.0rc1，backend=memcache + HiSparse
+- id: MX31
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: pool
+  category: generation
+  priority: P1
+  status: skipped
+  owner: skip:device_sdma/urma 协议选择在池/环境配置层
+  repair: G
+  relation: A5 不得用 device_sdma；用 device_urma（README 亦列 device_uboe）或 device_rdma
+  evidence: A5 + MemCache
+- id: MX32
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: skipped
+  owner: skip:host-memory client 类型未内化
+  repair: G
+  relation: host-memory client 不能作 vLLM put 目标
+  evidence: Mooncake standalone
+- id: MX33
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: generation
+  priority: P0
+  status: skipped
+  owner: skip:容量单位 TB 属于池配置
+  repair: G
+  relation: 禁止按 GB 设置；单位 TB，保持默认 32，不超过 128
+  evidence: A3 FabricMem
+- id: MX34
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: version
+  priority: P0
+  status: active
+  owner: test:topo_audit:T13
+  repair: G
+  relation: v0.23.0 未注册 MooncakeConnectorV2；该版本用 MooncakeConnectorV1 / MooncakeHybridConnector
+  evidence: 仅 v0.23.0
+- id: MX35
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: serve
+  category: resource
+  priority: P0
+  status: active
+  owner: test:script_audit:R33
+  repair: G
+  relation: HiSparseConnector 仅 v0.34.0rc1 注册（条件注册）
+  evidence: < v0.34.0rc1
+- id: MX36
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: serve
+  category: resource
+  priority: P0
+  status: active
+  owner: test:script_audit:R33
+  repair: G
+  relation: v0.23.0 未注册 PreemptOffloadConnector
+  evidence: 仅 v0.23.0
+- id: MX37
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: version
+  priority: P0
+  status: active
+  owner: test:script_audit:R34
+  repair: G
+  relation: enable_lookup 仅 v0.34.0rc1 读取；旧版本用 consumer_is_to_load
+  evidence: < v0.34.0rc1
+- id: MX38
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: test:script_audit:R34
+  repair: G
+  relation: 三键仅 v0.34.0rc1 存在
+  evidence: < v0.34.0rc1
+- id: MX39
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: BLOCK
+  target: A
+  layer: pool
+  category: generation
+  priority: P0
+  status: active
+  owner: test:script_audit:R34
+  repair: G
+  relation: 五键 v0.30.0 起才存在
+  evidence: 仅 v0.23.0
+- id: MX40
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: pool
+  category: linkage
+  priority: P1
+  status: skipped
+  owner: skip:仅 v0.30.0 读取的键，plan 无该键使用事实
+  repair: G
+  relation: 该键仅 v0.30.0 读取，后续 tag 移除
+  evidence: ≠ v0.30.0
+- id: MX41
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: skipped
+  owner: skip:version-unknown
+  repair: G
+  relation: 四个 tag 均无此键；仅 main HEAD（d74134525）读取
+  evidence: 四个 tag
+- id: MX42
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: env
+  category: resource
+  priority: P1
+  status: skipped
+  owner: skip:移除的 env 仅语料 3 处，版本矩阵已标 absent，planner param_liveness 已覆盖
+  repair: G
+  relation: v0.34.0rc1 已移除；改用 --prefix-cache-retention-interval
+  evidence: v0.34.0rc1
+- id: MX43
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: router
+  category: pool
+  priority: P1
+  status: skipped
+  owner: skip:version-unknown
+  repair: G
+  relation: --port 已弃用，改用 --rpc_port
+  evidence: mooncake 仓库基线 760913b
+- id: MX44
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: pool
+  category: generation
+  priority: P1
+  status: skipped
+  owner: skip:D 侧关闭 prefix caching 属性能语义，非硬约束
+  repair: G
+  relation: D 侧关闭 prefix caching（前缀复用靠 P 本地 HBM + 池）
+  evidence: MemCache 池化（S3/S5/S7/S8 口径）
+- id: MX45
+  source: mutex
+  name: ''
+  kind: mutual_exclusion
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: test:pool_audit:R66
+  repair: G
+  relation: 纯 DRAM 池必须 storage.enabled=false；要 L3 再开 storage.enabled / ubsio.*
+  evidence: MemCache，无 SSD
+- id: PD01
+  source: mutex
+  name: ''
+  kind: pd_check
+  level: BLOCK
+  target: A
+  layer: router
+  category: network
+  priority: P0
+  status: skipped
+  owner: skip:语料 lookup_rpc_port 统一为 0（自动分配），无逐 rank 值可核
+  repair: ''
+  relation: 同机或同 dp_rank 时 P/D 的 lookup_rpc_port 必须不同（IPC 路径 = lookup_rpc_port_{port}_dp_rank{dp}）
+  evidence: AscendStore，P/D 同机或同 base path
+- id: PD02
+  source: mutex
+  name: ''
+  kind: pd_check
+  level: BLOCK
+  target: A
+  layer: pool
+  category: network
+  priority: P0
+  status: active
+  owner: test:topo_audit:T16
+  repair: ''
+  relation: 同一引擎所有 worker 的 engine_id 必须一致；P 组与 D 组取不同值
+  evidence: Mooncake 连接器族
+- id: PD03
+  source: mutex
+  name: ''
+  kind: pd_check
+  level: BLOCK
+  target: A
+  layer: router
+  category: linkage
+  priority: P0
+  status: active
+  owner: test:topo_audit:T01
+  repair: ''
+  relation: 两侧都写完整的 prefill 与 decode 拓扑声明，且逐项相等
+  evidence: Mooncake P2P
+- id: PD04
+  source: mutex
+  name: ''
+  kind: pd_check
+  level: BLOCK
+  target: A
+  layer: router
+  category: network
+  priority: P0
+  status: active
+  owner: gate:ROUTER-PORTS
+  repair: ''
+  relation: decoder 条目数 = D 节点数 × 每节点 DP 引擎数；每节点端口 8000 … 8000+DP-1；prefiller 每节点
+    1 条 (:8000)
+  evidence: P/D 分离 + router
+- id: PD05
+  source: mutex
+  name: ''
+  kind: pd_check
+  level: BLOCK
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:plan 无 P/D 两份 max.dram.size 副本
+  repair: ''
+  relation: P、D 两侧 max.dram.size 必须相同
+  evidence: MemCache
+- id: PD06
+  source: mutex
+  name: ''
+  kind: pd_check
+  level: RISK
+  target: A
+  layer: pool
+  category: resource
+  priority: P1
+  status: skipped
+  owner: skip:需要 P/D 两份 conf 文本对比
+  repair: ''
+  relation: P/D 两份 conf 内容相同，角色差异只在 vLLM connector
+  evidence: MemCache
+- id: PD07
+  source: mutex
+  name: ''
+  kind: pd_check
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: skipped
+  owner: skip:sample-specific
+  repair: ''
+  relation: 官方样例 P 侧 true、D 侧 false；≤128K 两侧均 false
+  evidence: AscendStore
+- id: PD08
+  source: mutex
+  name: ''
+  kind: pd_check
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: skipped
+  owner: skip:『三项』具体内容未定义，无法实现
+  repair: ''
+  relation: D 读池时同时满足三项
+  evidence: MemCache，D 读池（对照实验）
+- id: PD09
+  source: mutex
+  name: ''
+  kind: pd_check
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: skipped
+  owner: skip:与 RQ16（R72，D 默认不读池）重复，避免重复计数
+  repair: ''
+  relation: 默认 D 不读池；AscendStore-only 的 D 读池只作对照实验
+  evidence: Mooncake / MemCache / UCM
+- id: PD10
+  source: mutex
+  name: ''
+  kind: pd_check
+  level: RISK
+  target: A
+  layer: pool
+  category: linkage
+  priority: P1
+  status: skipped
+  owner: skip:官方配置存在 P TP < D TP（GLM5.3 A2），规则口径待确认
+  repair: ''
+  relation: P 侧 TP 不得小于 D 侧 TP
+  evidence: Mooncake P2P
+- id: PD11
+  source: mutex
+  name: ''
+  kind: pd_check
+  level: BLOCK
+  target: A
+  layer: pool
+  category: linkage
+  priority: P0
+  status: active
+  owner: test:topo_audit:T02
+  repair: ''
+  relation: 同一引擎各 rank 的 block_size、num_blocks、cp_kv_cache_interleave_size 必须一致；PP/PCP/TP
+    rank 完整且不重复
+  evidence: v0.34.0rc1
+- id: PD12
+  source: mutex
+  name: ''
+  kind: pd_check
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: skipped
+  owner: skip:capacity-model
+  repair: ''
+  relation: CC 小于引擎数时部分引擎不服务请求
+  evidence: MemCache 池化
+- id: PD13
+  source: mutex
+  name: ''
+  kind: pd_check
+  level: BLOCK
+  target: A
+  layer: serve
+  category: linkage
+  priority: P0
+  status: active
+  owner: test:topo_audit:T19
+  repair: ''
+  relation: Layerwise HiSparse Push 要求两端 TP 相等、PP=PCP=DCP=1
+  evidence: v0.34.0rc1
+- id: RQ01
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: test:startup_audit:S39
+  repair: G
+  relation: 必须设置 MOONCAKE_CONFIG_PATH（指向 mooncake.json）
+  evidence: backend=mooncake
+- id: RQ02
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: test:startup_audit:S40
+  repair: G
+  relation: 必须设置 MMC_LOCAL_CONFIG_PATH（指向 mmc-local.conf）
+  evidence: backend=memcache
+- id: RQ03
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: skipped
+  owner: skip:nopool 也起 master 属部署时序
+  repair: G
+  relation: 无池（nopool）也必须起 mooncake_master：P2P 握手是协议要求
+  evidence: Mooncake P2P
+- id: RQ04
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: active
+  owner: test:startup_audit:S44
+  repair: G
+  relation: MC_STORE_CLUSTER_ID 必须等于 master --cluster_id
+  evidence: Mooncake master HA（etcd）
+- id: RQ05
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: router
+  category: generation
+  priority: P0
+  status: skipped
+  owner: skip:FabricMem JSON 合并属于脚本 export 形态
+  repair: G
+  relation: fabric_memory.max_capacity 与 comm_resource_config.protocol_desc 必须合并在同一行
+    JSON；禁止两次 export
+  evidence: A3 FabricMem
+- id: RQ06
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: generation
+  priority: P0
+  status: skipped
+  owner: skip:FabricMem 开关 / hccn.conf 挂载属于环境
+  repair: G
+  relation: P/D 与 store client 都必须开 FabricMem；容器需挂载 hccn.conf
+  evidence: A3
+- id: RQ07
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: generation
+  priority: P0
+  status: skipped
+  owner: skip:段大小 1GiB 对齐属于池配置
+  repair: G
+  relation: 段大小 / 设备数必须是 1GiB 的整数倍
+  evidence: A3 FabricMem
+- id: RQ08
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: skipped
+  owner: skip:SSD offload 路径已由生成后脚本审计 R44 覆盖
+  repair: G
+  relation: 必须配置非空绝对路径；已装 Mooncake 须支持 setup() 的 SSD offload
+  evidence: Mooncake SSD offload
+- id: RQ09
+  source: mutex
+  name: ''
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: skipped
+  owner: skip:SSD 关闭，MOONCAKE_OFFLOAD_BUCKET_MAX_TOTAL_SIZE 等键不在生成物
+  repair: G
+  relation: 必须等于各盘 MOONCAKE_OFFLOAD_BUCKET_MAX_TOTAL_SIZE 之和
+  evidence: Mooncake SSD offload
+- id: RQ10
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: skipped
+  owner: skip:容量显式设置属建议值，离线判定易误报
+  repair: G
+  relation: 必须显式设置、1GiB 对齐；默认 1.25GiB 过小，11K prompt 建议 8GiB
+  evidence: Mooncake SSD offload
+- id: RQ11
+  source: mutex
+  name: ''
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: generation
+  priority: P1
+  status: skipped
+  owner: skip:local_buffer_size 1GB/卡属于池配置
+  repair: G
+  relation: ascend 协议下 local_buffer_size 注册到 NPU HBM，推荐 1GB/卡；不得按 DRAM 总量设置
+  evidence: Mooncake，protocol=ascend
+- id: RQ12
+  source: mutex
+  name: ''
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: skipped
+  owner: skip:needs-measurement
+  repair: G
+  relation: 租约同时是可驱逐判据，拉长 TTL 后须同步复核水位与驱逐比例
+  evidence: Mooncake master
+- id: RQ13
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: skipped
+  owner: skip:holder 先于同设备 vLLM 属部署时序
+  repair: G
+  relation: 容量由 holder 贡献；vLLM 不贡献；holder 必须先于同设备的 vLLM
+  evidence: Mooncake standalone
+- id: RQ14
+  source: mutex
+  name: ''
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: skipped
+  owner: skip:embedded 模式（vLLM 贡献容量）本仓库默认不生成；standalone 下不适用
+  repair: G
+  relation: 每个 vLLM worker 贡献 global_segment_size；SSD 时加 MOONCAKE_OFFLOAD_*
+  evidence: Mooncake embedded（仅用户明确指定）
+- id: RQ15
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: generation
+  priority: P0
+  status: skipped
+  owner: skip:跨节点 RoCE fabric 属于环境
+  repair: G
+  relation: 跨节点 P/D 必须同 RoCE fabric；store client 用 ASCEND_RT_VISIBLE_DEVICES 避开 vLLM
+  evidence: A2
+- id: RQ16
+  source: mutex
+  name: ''
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: test:pool_audit:R72
+  repair: G
+  relation: D 读池必须显式开启；默认 D 不读池
+  evidence: AscendStore，D 读池拓扑（对照实验）
+- id: RQ17
+  source: mutex
+  name: ''
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: test:pool_audit:R73
+  repair: G
+  relation: 只有 D 也 lookup 时 save_decode_cache 才有意义
+  evidence: AscendStore
+- id: RQ18
+  source: mutex
+  name: ''
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: skipped
+  owner: skip:semantic
+  repair: G
+  relation: 异步加载要求 discard_partial_chunks=true（只保存完整块）
+  evidence: AscendStore（HiSparse 路径为硬校验）
+- id: RQ19
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: skipped
+  owner: skip:HiSparse 与池共置的开关未内化
+  repair: G
+  relation: HiSparse 与池共置须全部满足；backend=memcache 时 protocol=host_tcp
+  evidence: v0.34.0rc1
+- id: RQ20
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: skipped
+  owner: skip:shared pool 开关未内化
+  repair: G
+  relation: shared pool 仅 MemCache 支持，且要求同步读、PP=PCP=DCP=1
+  evidence: v0.34.0rc1
+- id: RQ21
+  source: mutex
+  name: ''
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: test:script_audit:R46
+  repair: G
+  relation: PYTHONHASHSEED 必须为 0
+  evidence: Mooncake / MemCache 池
+- id: RQ22
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:SFA 只支持 MooncakeConnectorV2，plan 无 SFA 事实
+  repair: G
+  relation: SFA KV offload 只支持 MooncakeConnectorV2
+  evidence: v0.34.0rc1
+- id: RQ23
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: model
+  priority: P0
+  status: active
+  owner: test:topo_audit:T07
+  repair: G
+  relation: put_step = tp_size // num_kv_heads（MLA 取 tp_size），必须不小于 DCP
+  evidence: v0.34.0rc1
+- id: RQ24
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: model
+  priority: P0
+  status: active
+  owner: test:topo_audit:T06
+  repair: G
+  relation: PP 层分片必须连续非空、数量等于 pp_size 且覆盖每一层
+  evidence: v0.23.0 / v0.34.0rc1
+- id: RQ25
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: version
+  priority: P0
+  status: skipped
+  owner: skip:依赖库版本下限，plan 无库版本
+  repair: G
+  relation: MemCache 依赖库版本下限
+  evidence: MemCache
+- id: RQ26
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: version
+  priority: P0
+  status: skipped
+  owner: skip:依赖库版本下限，plan 无库版本
+  repair: G
+  relation: Mooncake 依赖版本下限
+  evidence: Mooncake
+- id: RQ27
+  source: mutex
+  name: ''
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: generation
+  priority: P1
+  status: skipped
+  owner: skip:protocol 必填/按硬件选，属于池/环境配置
+  repair: G
+  relation: protocol 必填且按硬件选
+  evidence: MemCache
+- id: RQ28
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:RDMA MR 2MB 大页属于环境
+  repair: G
+  relation: RDMA MR 需要 2MB 大页
+  evidence: MemCache，device_rdma
+- id: RQ29
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: pool
+  priority: P0
+  status: skipped
+  owner: skip:A2 DRAM 池化大页属运行期
+  repair: G
+  relation: A2 DRAM 池化不配大页会 init 失败
+  evidence: A2 + MemCache
+- id: RQ30
+  source: mutex
+  name: ''
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: active
+  owner: test:pool_audit:R74
+  repair: G
+  relation: meta_service_url 与 config_store_url 全集群同址，D 也指向 P
+  evidence: MemCache
+- id: RQ31
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: network
+  priority: P0
+  status: active
+  owner: test:topo_audit:T18
+  repair: G
+  relation: 默认 127.0.0.1:7000 跨节点不可达，必须写本节点 IP
+  evidence: MemCache standalone，跨节点
+- id: RQ32
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: pool
+  category: resource
+  priority: P0
+  status: skipped
+  owner: skip:空 mediaType 属于池配置
+  repair: G
+  relation: 空 mediaType 被旧 MetaService 拒绝；或临时 dram.size=1GB
+  evidence: MemCache standalone
+- id: RQ33
+  source: mutex
+  name: ''
+  kind: requires
+  level: BLOCK
+  target: A
+  layer: router
+  category: network
+  priority: P0
+  status: skipped
+  owner: skip:端口段保留属于环境
+  repair: G
+  relation: 必须保留 60000-60199
+  evidence: MemCache
+- id: RQ34
+  source: mutex
+  name: ''
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: skipped
+  owner: skip:semantic
+  repair: G
+  relation: mount 是惰性初始化，只有 put/batch_alloc 触发
+  evidence: MemCache
+- id: RQ35
+  source: mutex
+  name: ''
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: network
+  priority: P1
+  status: skipped
+  owner: skip:明确“只作 WARN 不得 BLOCK”，且需 HCCS 补丁事实
+  repair: G
+  relation: 未打补丁时 MemCache 可申请 DRAM 受 HCCS 地址交织限制；只作 WARN，不得当通用 BLOCK
+  evidence: MemCache，未打补丁机型
+- id: RQ36
+  source: mutex
+  name: ''
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: pool
+  priority: P1
+  status: skipped
+  owner: skip:semantic
+  repair: G
+  relation: P 为 writer、D 为 memory
+  evidence: MemCache
+- id: RQ37
+  source: mutex
+  name: ''
+  kind: requires
+  level: RISK
+  target: A
+  layer: pool
+  category: network
+  priority: P1
+  status: skipped
+  owner: skip:连接器顺序属于池配置语义
+  repair: G
+  relation: 第一个返回 >0 的连接器接管请求，直传 child 必须排在池连接器前
+  evidence: P/D 分离 + 池
