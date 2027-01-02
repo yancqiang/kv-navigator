@@ -3,17 +3,15 @@ unset VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S
 python3 - "${MEMCACHE_CONFIG_DIR}"/mmc-local.conf <<'PY'
 import re, sys
 from pathlib import Path
-def check_memory_config(path, lines):
-    key = "ock.mmc.local_service.storage.enabled"
-    setting = re.compile(r"\s*" + re.escape(key) + r"(?=[\s:=]|$)", re.IGNORECASE)
-    safe = re.compile(r"\s*" + re.escape(key) + r"\s*=\s*false\s*")
-    entries = [line for line in lines if setting.match(line)]
-    if entries and (len(entries) != 1 or not safe.fullmatch(entries[0])):
-        sys.exit(f"{path}: DRAM-only mode requires '{key} = false' or its omission (SDK default)")
+key = "ubsio.standalone.force_new_disk"
+setting = re.compile(r"\s*" + re.escape(key) + r"(?=[\s:=]|$)", re.IGNORECASE)
+safe = re.compile(r"\s*" + re.escape(key) + r"\s*=\s*false\s*")
 for filename in dict.fromkeys(sys.argv[1:]):
     path = Path(filename)
     with path.open() as config:
-        check_memory_config(path, list(config))
+        entries = [line for line in config if setting.match(line)]
+    if len(entries) != 1 or not safe.fullmatch(entries[0]):
+        sys.exit(f"{path}: existing pool requires exactly one explicit '{key} = false'")
 PY
 export MMC_LOCAL_CONFIG_PATH="${MEMCACHE_CONFIG_DIR}"/mmc-local.conf
 export VLLM_USE_V2_MODEL_RUNNER=1
@@ -32,6 +30,7 @@ export ASCEND_LOCAL_COMM_RES='{"version":"1.3"}'
 export GLOO_SOCKET_IFNAME="${NIC_NAME}"
 export TP_SOCKET_IFNAME="${NIC_NAME}"
 export HCCL_SOCKET_IFNAME="${NIC_NAME}"
+export HCCL_BUFFSIZE=1600
 export VLLM_USE_RUST_FRONTEND=0
 export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
 exec vllm serve "${MODEL_PATH}" \
@@ -60,10 +59,10 @@ exec vllm serve "${MODEL_PATH}" \
   --enable-prefix-caching \
   --prefill-context-parallel-size 1 \
   --data-parallel-address "${HOST_D}" \
+  --max-num-batched-tokens 384 \
+  --max-num-seqs 64 \
   --gpu-memory-utilization 0.92 \
   --no-swa-bounded-replay \
-  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY","max_decode_cudagraph_capture_requests":86}' \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
   --additional-config '{"multistream_overlap_shared_expert":false,"enable_fused_mc2":3,"combine_quant_mode":4,"scheduler_config":{"recompute_scheduler_enable":true}}' \
-  --kv-transfer-config '{"kv_connector":"MultiConnector","kv_role":"kv_consumer","kv_load_failure_policy":"fail","kv_connector_extra_config":{"connectors":[{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":27010},{"kv_connector":"AscendStoreConnector","kv_role":"kv_consumer","kv_connector_extra_config":{"backend":"memcache","lookup_rpc_port":"0","use_layerwise":false}}]}}' \
-  --max-num-batched-tokens 1024 \
-  --max-num-seqs 86
+  --kv-transfer-config '{"kv_connector":"MultiConnector","kv_role":"kv_consumer","kv_load_failure_policy":"fail","kv_connector_extra_config":{"connectors":[{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":27010},{"kv_connector":"AscendStoreConnector","kv_role":"kv_consumer","kv_connector_extra_config":{"backend":"memcache","lookup_rpc_port":"0","use_layerwise":false}}]}}'
