@@ -1,0 +1,62 @@
+docker run --device /dev/davinci1 --device /dev/davinci_manager --device /dev/hisi_hdc --device /dev/ummu \
+  --device /dev/uburma \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /etc/hccn.conf:/etc/hccn.conf:ro \
+  -v /usr/local/Ascend/firmware:/usr/local/Ascend/firmware:ro \
+  -v /var/log/npu:/usr/slog \
+  -v /usr/local/sbin:/usr/local/sbin:ro \
+  -v /usr/bin/urma_admin:/usr/bin/urma_admin:ro \
+  -v /etc/hccl_rootinfo.json:/etc/hccl_rootinfo.json:ro \
+  -v /etc/hixlep:/etc/hixlep:ro \
+  -v /lib/route.conf:/lib/route.conf:ro \
+  --ulimit memlock=-1:-1 \
+  --net=host --shm-size=500g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=1 \
+  -e OPENBLAS_NUM_THREADS=1 \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e NETWORK_CARD_NAME=$IFACE_NAME \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e TP_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_BUFFSIZE=1024 \
+  -e HCCL_EXEC_TIMEOUT=204 \
+  -e HCCL_CONNECT_TIMEOUT=120 \
+  -e VLLM_KV_CACHE_LAYOUT=HND \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e ASCEND_LOCAL_COMM_RES='{"version":"1.3"}' \
+  -e IP_ADDRESS=$DECODE_NODE_1 \
+  -e HCCL_IF_IP=$DECODE_NODE_1 \
+  -e VLLM_HOST_IP=$DECODE_NODE_1 \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  -e ASCEND_RT_VISIBLE_DEVICES=1 \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a5 \
+  vllm serve Eco-Tech/Qwen3.6-35B-A3B-w8a8-mxfp8 \
+  --trust-remote-code \
+  --distributed-executor-backend mp \
+  --data-parallel-size 1 \
+  --served-model-name qwen3.6 \
+  --quantization ascend \
+  --max-num-seqs 128 \
+  --gpu-memory-utilization 0.90 \
+  --safetensors-load-strategy lazy \
+  --additional-config '{"enable_cpu_binding":true,"ascend_compilation_config":{"enable_npugraph_ex":true,"enable_static_kernel":false,"enable_super_kernel":false},"scheduler_config":{"recompute_scheduler_enable":true}}' \
+  --enable-prefix-caching \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --kv-transfer-config '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"56460","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":1},"decode":{"dp_size":1,"tp_size":1}},"kv_buffer_device":"npu","engine_id":"6"}' \
+  --tensor-parallel-size 1 \
+  --seed 1024 \
+  --data-parallel-size-local 1 \
+  --max-model-len 262144 \
+  --use-replayssm \
+  --host $DECODE_NODE_1 \
+  --port 30050 \
+  --max-num-batched-tokens 300 \
+  --speculative-config '{"method":"mtp","num_speculative_tokens":3}'
