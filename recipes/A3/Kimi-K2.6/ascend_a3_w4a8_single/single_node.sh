@@ -1,0 +1,41 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \
+  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \
+  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --net=host --shm-size=1g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=1 \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e HCCL_BUFFSIZE=600 \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.30.0-a3 \
+  vllm serve Eco-Tech/Kimi-K2.6-w4a8 \
+  --trust-remote-code \
+  --quantization ascend \
+  --tensor-parallel-size 4 \
+  --data-parallel-size 4 \
+  --data-parallel-size-local 4 \
+  --enable-expert-parallel \
+  --served-model-name Eco-Tech/Kimi-K2.6-w4a8 \
+  --no-enable-prefix-caching \
+  --max-num-seqs 4 \
+  --max-model-len 15000 \
+  --max-num-batched-tokens 16384 \
+  --gpu-memory-utilization 0.87 \
+  --seed 42 \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --mm-processor-cache-gb 0 \
+  --additional-config '{"scheduler_config":{"enable_balance_scheduling":false},"enable_mlapo":true}' \
+  --tool-call-parser kimi_k2 \
+  --enable-auto-tool-choice \
+  --reasoning-parser kimi_k2 \
+  --mm-encoder-tp-mode data
