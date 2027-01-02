@@ -1,0 +1,69 @@
+set -eu
+unset ASCEND_GLOBAL_RESOURCE_CONFIG
+export MMC_LOCAL_CONFIG_PATH="${MMC_LOCAL_CONFIG_PATH:-/etc/memcache/mmc-local.conf}"
+python3 - "${MMC_LOCAL_CONFIG_PATH}" <<'PY'
+import re, sys
+from pathlib import Path
+key = "ubsio.standalone.force_new_disk"
+setting = re.compile(r"\s*" + re.escape(key) + r"(?=[\s:=]|$)", re.IGNORECASE)
+safe = re.compile(r"\s*" + re.escape(key) + r"\s*=\s*false\s*")
+for filename in dict.fromkeys(sys.argv[1:]):
+    path = Path(filename)
+    with path.open() as config:
+        entries = [line for line in config if setting.match(line)]
+    if len(entries) != 1 or not safe.fullmatch(entries[0]):
+        sys.exit(f"{path}: existing pool requires exactly one explicit '{key} = false'")
+PY
+export MMC_LOCAL_CONFIG_PATH="${MMC_LOCAL_CONFIG_PATH:?Set the LocalService config path}"
+export HCCL_OP_EXPANSION_MODE=CCU_SCHED
+export VLLM_USE_V2_MODEL_RUNNER=1
+export PYTORCH_NPU_ALLOC_CONF=expandable_segments:True
+export PYTHONHASHSEED=0
+export ASCEND_LOCAL_COMM_RES_PATH=/etc/hixlep/
+export ASCEND_LOCAL_COMM_RES='{"version":"1.3"}'
+export LD_LIBRARY_PATH="${PY_LIB}"/memfabric_hybrid/lib:"${PY_LIB}"/memcache_hybrid/lib"${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export VLLM_PP_LAYER_PARTITION=31,29
+export VLLM_USE_FASTOKENS=1
+export VLLM_ENGINE_READY_TIMEOUT_S=1800
+export HCCL_BUFFSIZE=1024
+export HCCL_IF_IP="${HOST_P}"
+export HCCL_SOCKET_IFNAME="${IFACE_NAME}"
+export GLOO_SOCKET_IFNAME="${IFACE_NAME}"
+export VLLM_USE_RUST_FRONTEND=0
+export VLLM_USE_MODELSCOPE=True
+export VLLM_HOST_IP="${HOST_P}"
+export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
+exec vllm serve Eco-Tech/MiniMax-M3.1-Flash-w4a4-mxfp4 \
+  --disable-hybrid-kv-cache-manager \
+  --kv-transfer-config '{"kv_connector":"MultiConnector","kv_role":"kv_producer","kv_connector_extra_config":{"connectors":[{"kv_connector":"MooncakeConnectorV2","kv_buffer_device":"npu","kv_role":"kv_producer","kv_port":30000,"kv_connector_extra_config":{"use_ascend_direct":true,"ascend_local_comm_res_path":"/etc/hixlep","prefill":{"dp_size":1,"tp_size":4,"pp_size":2},"decode":{"dp_size":4,"tp_size":4,"pp_size":1}}},{"kv_connector":"AscendStoreConnector","kv_role":"kv_producer","kv_connector_extra_config":{"backend":"memcache","use_layerwise":true,"enable_lookup":true,"save_decode_cache":false,"lookup_rpc_port":37000}}]}}' \
+  --port 31050 \
+  --tensor-parallel-size 4 \
+  --pipeline-parallel-size 2 \
+  --enable-expert-parallel \
+  --trust-remote-code \
+  --quantization ascend \
+  --host 0.0.0.0 \
+  --served-model-name minimax-m3.1-flash \
+  --tool-call-parser minimax_m3 \
+  --enable-auto-tool-choice \
+  --reasoning-parser minimax_m3 \
+  --language-model-only \
+  --max-model-len 1048576 \
+  --gpu-memory-utilization 0.92 \
+  --distributed-executor-backend mp \
+  --kv-cache-dtype fp8 \
+  --safetensors-load-strategy prefetch \
+  --enable-prefix-caching \
+  --data-parallel-size 1 \
+  --data-parallel-size-local 1 \
+  --data-parallel-rpc-port 6884 \
+  --max-num-seqs 128 \
+  --max-num-batched-tokens 16384 \
+  --long-prefill-token-threshold 2048 \
+  --enforce-eager \
+  --enable-chunked-prefill \
+  --enable-prompt-tokens-details \
+  --attention-config '{"indexer_kv_dtype":"mxfp4"}' \
+  --additional-config '{"enable_cpu_binding":true,"multistream_overlap_shared_expert":false,"enable_shared_expert_dp":true,"enable_flashcomm1":true,"enable_fused_mc2":3}' \
+  --speculative-config '{"method":"dspark","num_speculative_tokens":7,"enforce_eager":true,"kv_cache_dtype":"bfloat16"}' \
+  --data-parallel-address "${HOST_P}"
