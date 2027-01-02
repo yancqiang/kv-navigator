@@ -1,0 +1,58 @@
+# 池配置字段与约束（从昇腾本体 + 生成模板反推；缺失字段不猜）
+# 来源：
+#   昇腾知识本体/KV卸载/配置内化/01_MemCache配置与坑.md
+#   昇腾知识本体/KV卸载/配置内化/02_Mooncake配置与坑.md
+#   昇腾知识本体/KV卸载/23_池化典配与加池SOP.md
+schema: kv-pool-config-schema/1
+memcache:
+  files:
+    client: mmc-local.conf
+    standalone: mmc-standalone.conf
+    meta: mmc-meta.conf
+  keys:
+    - {key: "ock.mmc.meta_service_url", semantics: "MetaService 地址 tcp://<P0_IP>:19000"}
+    - {key: "ock.mmc.local_service.config_store_url", semantics: "ConfigStore 地址 :19001"}
+    - {key: "ock.mmc.local_service.hcom_url", semantics: "本机通信地址，必须写本节点 IP，不能 127.0.0.1"}
+    - {key: "ock.mmc.local_service.world_size", semantics: "全局 rank 空间（默认 256），不是 NPU 数/池大小"}
+    - {key: "ock.mmc.local_service.protocol", semantics: "A3 HCCS=device_sdma；A3 跨节点/A2=device_rdma；A5=device_urma/device_rdma"}
+    - {key: "ock.mmc.local_service.dram.size", semantics: "每 rank 贡献的 DRAM，单位 GB 但按 GiB 计"}
+    - {key: "ock.mmc.local_service.max.dram.size", semantics: "本地进程 dram_size 的最大值；P/D 必须一致"}
+    - {key: "ock.mmc.local_service.storage.enabled", semantics: "SSD/UBSIO L3 开关；force_new_disk=true 会擦盘"}
+    - {key: "ubsio.standalone.device_count", semantics: "standalone 设备数"}
+  constraints:
+    - {id: C33, rule: "max.dram.size >= dram.size；P/D 两侧必须一致"}
+    - {id: C34, rule: "world_size 是全局 rank 空间，不是池大小；池 = dram.size(GiB) × rank 数"}
+    - {id: MEM-3004, rule: "standalone dram.size=0 会 -3004；至少 1GB 或 in-process"}
+    - {id: MEM-GIB, rule: "dram.size 单位写 GB，实际按 GiB 计（×2^30）"}
+mooncake:
+  files:
+    client: mooncake_client.json
+    holder: mooncake_holder.json
+  client_keys:
+    - {key: mode, semantics: "standalone-store"}
+    - {key: metadata_server, semantics: "P2PHANDSHAKE"}
+    - {key: protocol, semantics: "ascend / tcp / rdma；昇腾用 ascend"}
+    - {key: master_server_address, semantics: "非 HA: <P_IP>:50099；HA: etcd://<etcd_ip>:2379"}
+    - {key: global_segment_size, semantics: "每 worker 贡献量，不是每卡；总池 = × worker 数"}
+    - {key: local_buffer_size, semantics: "ascend 协议下注册到 NPU HBM，推荐 1GB/卡"}
+    - {key: enable_ssd_offload, semantics: "默认 false；开则需 master --enable_offload=true"}
+    - {key: enable_ssd_prefetch, semantics: "P 侧常 true；D 侧常 false"}
+  master_keys:
+    - {key: "--rpc_port", semantics: "默认 50099；必须与 client master_server_address 端口一致"}
+    - {key: "--enable_offload", semantics: "默认 false；SSD 场景必须 true"}
+    - {key: "--default_kv_lease_ttl", semantics: "建议 60000（60s）；实测 500ms 会 -707 整批失败"}
+    - {key: "--eviction_high_watermark_ratio", semantics: "0.85（所有层级）"}
+    - {key: "--ha_backend_connstring", semantics: "HA 时 etcd 地址"}
+  holder_keys:
+    - {key: dram_bytes, semantics: "每 holder 的 DRAM 字节数"}
+    - {key: ssd_bytes, semantics: "每 holder 的 SSD 字节数"}
+    - {key: staging_bytes, semantics: "staging 大小"}
+    - {key: ssd_path, semantics: "SSD 根路径"}
+    - {key: port, semantics: "holder 端口 50052"}
+  constraints:
+    - {id: C27, rule: "client master_server_address 端口 == master --rpc_port"}
+    - {id: C12, rule: "client enable_ssd_offload=true → master --enable_offload=true"}
+    - {id: MX05, rule: "host 大页（MC_STORE_USE_HUGEPAGE=1）不得配 hccs:device；host 内存走 roce:host"}
+    - {id: O-10, rule: "default_kv_lease_ttl=60000"}
+    - {id: O-11, rule: "D 侧 enable_lookup=false"}
+    - {id: MK-HA, rule: "HA + SSD 不要 --offload_on_evict=true；oplog 下用 eager offload"}
