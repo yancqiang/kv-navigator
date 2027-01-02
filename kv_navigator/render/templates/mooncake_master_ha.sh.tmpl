@@ -13,7 +13,7 @@ unset https_proxy http_proxy || true
 
 # etcd 必须先起
 if command -v curl >/dev/null 2>&1; then
-  if ! curl -sf "http://${ETCD_ENDPOINT%%;*}/health" >/dev/null 2>&1; then
+  if ! curl --noproxy "*" -sf "http://${ETCD_ENDPOINT%%;*}/health" >/dev/null 2>&1; then
     echo "[BLOCK] etcd 不可达：$ETCD_ENDPOINT；请先执行 01_etcd.sh" >&2
     exit 1
   fi

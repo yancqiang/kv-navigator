@@ -51,7 +51,7 @@ docker run -d \
 
 sleep 3
 if command -v curl >/dev/null 2>&1; then
-  if ! curl -sf "http://127.0.0.1:${PORT_ETCD_CLIENT}/health" >/dev/null 2>&1; then
+  if ! curl --noproxy "*" -sf "http://127.0.0.1:${PORT_ETCD_CLIENT}/health" >/dev/null 2>&1; then
     echo "[BLOCK] etcd 健康检查失败：docker logs $NAME" >&2
     exit 1
   fi
