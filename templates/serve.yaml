@@ -1,0 +1,7070 @@
+schema: kv-serve-templates/1
+recipes: 202
+templates:
+- key:
+    gen: A2
+    model: DeepSeek-V4-Flash
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: DeepSeek-V4-Flash/ascend_910b_w8a8_0731
+  nodes: 1
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.32.0rc1
+  engine_version: v0.32.0rc1
+  quant_base: w8a8
+  max_model_len: 800000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 21
+    env: 9
+    json: 4
+    score: 37
+  typicality: 0.857
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:COLOC-1N:S
+- key:
+    gen: A2
+    model: DeepSeek-V4-Pro
+    shape: 4P4D
+    side: D
+  shape_group: multi
+  source_recipe: DeepSeek-V4-Pro/ascend_pd_a2
+  nodes: 4
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.32.0rc1
+  engine_version: v0.32.0rc1
+  quant_base: w4a8
+  max_model_len: 150000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 34
+    env: 22
+    json: 9
+    score: 63
+  typicality: 0.471
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:4P4D:D
+- key:
+    gen: A2
+    model: DeepSeek-V4-Pro
+    shape: 4P4D
+    side: P
+  shape_group: multi
+  source_recipe: DeepSeek-V4-Pro/ascend_pd_a2
+  nodes: 4
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.32.0rc1
+  engine_version: v0.32.0rc1
+  quant_base: w4a8
+  max_model_len: 150000
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 32
+    env: 22
+    json: 7
+    score: 57
+  typicality: 0.5
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:4P4D:P
+- key:
+    gen: A2
+    model: DeepSeek-V4-Pro
+    shape: COLOC-4N
+    side: S
+  shape_group: coloc
+  source_recipe: DeepSeek-V4-Pro/ascend_a2_w4a8_multinode_dep
+  nodes: 4
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.32.0rc1
+  engine_version: v0.32.0rc1
+  quant_base: w4a8
+  max_model_len: 135000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 25
+    env: 20
+    json: 10
+    score: 52
+  typicality: 0.76
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:COLOC-4N:S
+- key:
+    gen: A2
+    model: DeepSeek-V4.1-Flash
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: DeepSeek-V4.1-Flash/ascend_a2_memcache_pool_ssd
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 8
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 34
+    env: 19
+    json: 12
+    score: 60
+  typicality: 0.971
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:1P1D:D
+- key:
+    gen: A2
+    model: DeepSeek-V4.1-Flash
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: DeepSeek-V4.1-Flash/ascend_a2_memcache_pool_ssd
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 2
+    pp: 1
+    pcp: 4
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 34
+    env: 19
+    json: 7
+    score: 54
+  typicality: 1.0
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:1P1D:P
+- key:
+    gen: A2
+    model: DeepSeek-V4.1-Flash
+    shape: COLOC-2N
+    side: S
+  shape_group: coloc
+  source_recipe: DeepSeek-V4.1-Flash/ascend_a2_w4a8_colocated
+  nodes: 2
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 28
+    env: 13
+    json: 11
+    score: 50
+  typicality: 0.821
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:COLOC-2N:S
+- key:
+    gen: A2
+    model: GLM-5.2
+    shape: 4P4D
+    side: D
+  shape_group: multi
+  source_recipe: GLM-5.2/ascend_a2_w8a8c8_pd
+  nodes: 4
+  topology:
+    tp: 2
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.30.0
+  engine_version: v0.30.0
+  quant_base: w8a8c8
+  max_model_len: 200000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 31
+    env: 11
+    json: 9
+    score: 50
+  typicality: 0.742
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:4P4D:D
+- key:
+    gen: A2
+    model: GLM-5.2
+    shape: 4P4D
+    side: P
+  shape_group: multi
+  source_recipe: GLM-5.2/ascend_a2_w8a8c8_pd
+  nodes: 4
+  topology:
+    tp: 8
+    dp: 1
+    pp: 4
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.30.0
+  engine_version: v0.30.0
+  quant_base: w8a8c8
+  max_model_len: 200000
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 30
+    env: 12
+    json: 7
+    score: 47
+  typicality: 0.867
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:4P4D:P
+- key:
+    gen: A2
+    model: GLM-5.3-Flash
+    shape: 2P2D
+    side: D
+  shape_group: multi
+  source_recipe: GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd_dram
+  nodes: 2
+  topology:
+    tp: 2
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 30
+    env: 26
+    json: 9
+    score: 56
+  typicality: 0.667
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:2P2D:D
+- key:
+    gen: A2
+    model: GLM-5.3-Flash
+    shape: 2P2D
+    side: P
+  shape_group: multi
+  source_recipe: GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd_dram
+  nodes: 2
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 8
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 30
+    env: 24
+    json: 3
+    score: 48
+  typicality: 0.767
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:2P2D:P
+- key:
+    gen: A2
+    model: GLM-5.3-Flash
+    shape: COLOC-2N
+    side: S
+  shape_group: coloc
+  source_recipe: GLM-5.3-Flash/ascend_a2_w8a8_colocated
+  nodes: 2
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 133120
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 21
+    env: 16
+    json: 11
+    score: 39
+  typicality: 0.905
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:COLOC-2N:S
+- key:
+    gen: A2
+    model: GLM-5.4
+    shape: 4P4D
+    side: D
+  shape_group: multi
+  source_recipe: GLM-5.4/ascend_a2_w8a8_1m_pd_dram
+  nodes: 4
+  topology:
+    tp: 4
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:glm5.4
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 1000000
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 32
+    env: 21
+    json: 11
+    score: 62
+  typicality: 0.5
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:4P4D:D
+- key:
+    gen: A2
+    model: GLM-5.4
+    shape: 4P4D
+    side: P
+  shape_group: multi
+  source_recipe: GLM-5.4/ascend_a2_w8a8_1m_pd_dram
+  nodes: 4
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 8
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:glm5.4
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 1000000
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 33
+    env: 25
+    json: 6
+    score: 61
+  typicality: 0.606
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:4P4D:P
+- key:
+    gen: A2
+    model: GLM5.3
+    shape: 4P4D
+    side: D
+  shape_group: multi
+  source_recipe: GLM5.3/ascend_a2_w8a8c8_memcache_dram
+  nodes: 4
+  topology:
+    tp: 2
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 200000
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 32
+    env: 27
+    json: 9
+    score: 65
+  typicality: 0.844
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:4P4D:D
+- key:
+    gen: A2
+    model: GLM5.3
+    shape: 4P4D
+    side: P
+  shape_group: multi
+  source_recipe: GLM5.3/ascend_a2_w8a8c8_pcp
+  nodes: 4
+  topology:
+    tp: 1
+    dp: 1
+    pp: 4
+    pcp: 8
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 200000
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 39
+    env: 24
+    json: 11
+    score: 70
+  typicality: 0.923
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:4P4D:P
+- key:
+    gen: A2
+    model: GLM5.3
+    shape: COLOC-4N
+    side: S
+  shape_group: coloc
+  source_recipe: GLM5.3/ascend_a2_w8a8c8_colocated
+  nodes: 4
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 135000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 25
+    env: 18
+    json: 9
+    score: 51
+  typicality: 0.72
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:COLOC-4N:S
+- key:
+    gen: A2
+    model: Kimi-K2.7-Code
+    shape: 2P2D
+    side: D
+  shape_group: multi
+  source_recipe: Kimi-K2.7-Code/ascend_a2_w4a8_pd
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.32.0rc1
+  engine_version: v0.32.0rc1
+  quant_base: w4a8
+  max_model_len: 71680
+  pooled: true
+  pool_backend: mooncake
+  router: false
+  completeness:
+    flags: 28
+    env: 23
+    json: 7
+    score: 53
+  typicality: 1.0
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:2P2D:D
+- key:
+    gen: A2
+    model: Kimi-K2.7-Code
+    shape: 2P2D
+    side: P
+  shape_group: multi
+  source_recipe: Kimi-K2.7-Code/ascend_a2_w4a8_pd
+  nodes: 2
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.32.0rc1
+  engine_version: v0.32.0rc1
+  quant_base: w4a8
+  max_model_len: 71680
+  pooled: true
+  pool_backend: mooncake
+  router: true
+  completeness:
+    flags: 29
+    env: 23
+    json: 6
+    score: 54
+  typicality: 1.0
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:2P2D:P
+- key:
+    gen: A2
+    model: MiniMax-M3.1-Flash
+    shape: 2P4D
+    side: D
+  shape_group: multi
+  source_recipe: MiniMax-M3.1-Flash/ascend_a2_w4a8_pd
+  nodes: 4
+  topology:
+    tp: 4
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:nightly-releases-v0.35.0rc-openeuler
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 133000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 36
+    env: 11
+    json: 15
+    score: 62
+  typicality: 1.0
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:2P4D:D
+- key:
+    gen: A2
+    model: MiniMax-M3.1-Flash
+    shape: 2P4D
+    side: P
+  shape_group: multi
+  source_recipe: MiniMax-M3.1-Flash/ascend_a2_w4a8_pd
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 1
+    pp: 4
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:nightly-releases-v0.35.0rc-openeuler
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 133000
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 36
+    env: 13
+    json: 10
+    score: 56
+  typicality: 1.0
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:2P4D:P
+- key:
+    gen: A2
+    model: MiniMax-M3.1-Flash
+    shape: COLOC-2N
+    side: S
+  shape_group: coloc
+  source_recipe: MiniMax-M3.1-Flash/ascend_a2_w4a8_multinode_dep
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:nightly-releases-v0.35.0rc-openeuler
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 133000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 26
+    env: 11
+    json: 9
+    score: 45
+  typicality: 1.0
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:COLOC-2N:S
+- key:
+    gen: A2
+    model: Qwen3.5-397B-A17B
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: Qwen3.5-397B-A17B/ascend_a2_w4a8c8_pd
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 262144
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 30
+    env: 20
+    json: 12
+    score: 57
+  typicality: 0.733
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:1P1D:D
+- key:
+    gen: A2
+    model: Qwen3.5-397B-A17B
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: Qwen3.5-397B-A17B/ascend_a2_w4a8c8_pd
+  nodes: 1
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 262144
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 28
+    env: 19
+    json: 16
+    score: 60
+  typicality: 0.786
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:1P1D:P
+- key:
+    gen: A2
+    model: Qwen3.6-27B
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Qwen3.6-27B/ascend_910b_python
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 133120
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 20
+    env: 4
+    json: 37
+    score: 61
+  typicality: 0.75
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:COLOC-1N:S
+- key:
+    gen: A2
+    model: Qwen3.6-35B-A3B
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Qwen3.6-35B-A3B/ascend_910b_measured
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 135168
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 18
+    env: 12
+    json: 5
+    score: 36
+  typicality: 0.667
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:COLOC-1N:S
+- key:
+    gen: A2
+    model: Qwen3.8-27B
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: Qwen3.8-27B/pd_measured
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 2
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 262144
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 26
+    env: 13
+    json: 39
+    score: 77
+  typicality: 0.692
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:1P1D:D
+- key:
+    gen: A2
+    model: Qwen3.8-27B
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: Qwen3.8-27B/pd_measured
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 2
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 131072
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 25
+    env: 12
+    json: 4
+    score: 39
+  typicality: 0.8
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:1P1D:P
+- key:
+    gen: A2
+    model: Qwen3.8-27B
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Qwen3.8-27B/ascend_a2_w8a8c8
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 262144
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 19
+    env: 5
+    json: 4
+    score: 29
+  typicality: 0.947
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:COLOC-1N:S
+- key:
+    gen: A2
+    model: Qwen3.8-Flash-Next
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: Qwen3.8-Flash-Next/ascend_a2_w4a8_pd
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:nightly-main
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 141312
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 25
+    env: 11
+    json: 15
+    score: 51
+  typicality: 0.56
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:1P1D:D
+- key:
+    gen: A2
+    model: Qwen3.8-Flash-Next
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: Qwen3.8-Flash-Next/ascend_a2_w4a8_pd
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 1
+    pp: 2
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:nightly-main
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 141312
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 20
+    env: 10
+    json: 12
+    score: 44
+  typicality: 0.55
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:1P1D:P
+- key:
+    gen: A2
+    model: Qwen3.8-Flash-Next
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Qwen3.8-Flash-Next/a2_single_node
+  nodes: 1
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:nightly-main
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 131072
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 21
+    env: 8
+    json: 15
+    score: 47
+  typicality: 0.524
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:COLOC-1N:S
+- key:
+    gen: A2
+    model: Qwen4-35B-A3B
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Qwen4-35B-A3B/ascend_910b_measured
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:nightly-main
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 16
+    env: 11
+    json: 8
+    score: 40
+  typicality: 0.75
+  synthesized: false
+  verified: true
+  verify_class: serve:A2:COLOC-1N:S
+- key:
+    gen: A3
+    model: DeepSeek-V4-Flash
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: DeepSeek-V4-Flash/ascend_a3_w8a8_pd
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 16
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 34
+    env: 20
+    json: 9
+    score: 59
+  typicality: 0.618
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:D
+- key:
+    gen: A3
+    model: DeepSeek-V4-Flash
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: DeepSeek-V4-Flash/ascend_a3_w8a8_pd
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 32
+    env: 20
+    json: 5
+    score: 51
+  typicality: 0.594
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:P
+- key:
+    gen: A3
+    model: DeepSeek-V4-Flash
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: DeepSeek-V4-Flash/ascend_a3_mixed
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.30.0rc2-a3
+  engine_version: v0.30.0
+  quant_base: w8a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 23
+    env: 15
+    json: 8
+    score: 45
+  typicality: 0.783
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-1N:S
+- key:
+    gen: A3
+    model: DeepSeek-V4-Pro
+    shape: 2P2D
+    side: D
+  shape_group: multi
+  source_recipe: DeepSeek-V4-Pro/ascend_a3_pd
+  nodes: 2
+  topology:
+    tp: 2
+    dp: 8
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 150000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 31
+    env: 15
+    json: 8
+    score: 54
+  typicality: 0.516
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:2P2D:D
+- key:
+    gen: A3
+    model: DeepSeek-V4-Pro
+    shape: 2P2D
+    side: P
+  shape_group: multi
+  source_recipe: DeepSeek-V4-Pro/ascend_a3_pd
+  nodes: 2
+  topology:
+    tp: 2
+    dp: 1
+    pp: 2
+    pcp: 8
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 150000
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 32
+    env: 16
+    json: 6
+    score: 51
+  typicality: 0.531
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:2P2D:P
+- key:
+    gen: A3
+    model: DeepSeek-V4-Pro
+    shape: COLOC-2N
+    side: S
+  shape_group: coloc
+  source_recipe: DeepSeek-V4-Pro/ascend_910c
+  nodes: 2
+  topology:
+    tp: 16
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.23.0.post1-a3
+  engine_version: v0.23.0
+  quant_base: 未标注
+  max_model_len: null
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 12
+    env: 3
+    json: 3
+    score: 18
+  typicality: 0.667
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-2N:S
+- key:
+    gen: A3
+    model: DeepSeek-V4.1-Flash
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: DeepSeek-V4.1-Flash/ascend_a3_memcache_pool_ssd
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 16
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 34
+    env: 17
+    json: 11
+    score: 58
+  typicality: 0.971
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:D
+- key:
+    gen: A3
+    model: DeepSeek-V4.1-Flash
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: DeepSeek-V4.1-Flash/ascend_a3_memcache_pool_ssd
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 4
+    pp: 1
+    pcp: 4
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 35
+    env: 18
+    json: 13
+    score: 62
+  typicality: 0.971
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:P
+- key:
+    gen: A3
+    model: DeepSeek-V4.1-Flash
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: DeepSeek-V4.1-Flash/ascend_a3_w4a8_colocated
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 150000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 22
+    env: 11
+    json: 11
+    score: 44
+  typicality: 0.682
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-1N:S
+- key:
+    gen: A3
+    model: GLM-5
+    shape: 2P2D
+    side: D
+  shape_group: multi
+  source_recipe: GLM-5/ascend_a3_four_nodes_pd
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.23.0-a3
+  engine_version: v0.23.0
+  quant_base: w8a8
+  max_model_len: 200000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 26
+    env: 22
+    json: 5
+    score: 47
+  typicality: 0.5
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:2P2D:D
+- key:
+    gen: A3
+    model: GLM-5
+    shape: 2P2D
+    side: P
+  shape_group: multi
+  source_recipe: GLM-5/ascend_a3_four_nodes_pd
+  nodes: 2
+  topology:
+    tp: 16
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.23.0-a3
+  engine_version: v0.23.0
+  quant_base: w8a8
+  max_model_len: 131072
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 27
+    env: 21
+    json: 4
+    score: 47
+  typicality: 0.556
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:2P2D:P
+- key:
+    gen: A3
+    model: GLM-5
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: GLM-5/ascend_a3_single
+  nodes: 1
+  topology:
+    tp: 16
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.23.0-a3
+  engine_version: v0.23.0
+  quant_base: w8a8
+  max_model_len: 40960
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 19
+    env: 11
+    json: 5
+    score: 38
+  typicality: 0.789
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-1N:S
+- key:
+    gen: A3
+    model: GLM-5
+    shape: COLOC-2N
+    side: S
+  shape_group: coloc
+  source_recipe: GLM-5/ascend_a3_two_nodes
+  nodes: 2
+  topology:
+    tp: 16
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.23.0-a3
+  engine_version: v0.23.0
+  quant_base: w8a8
+  max_model_len: 16384
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 19
+    env: 15
+    json: 4
+    score: 31
+  typicality: 0.632
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-2N:S
+- key:
+    gen: A3
+    model: GLM-5.2
+    shape: 2P2D
+    side: D
+  shape_group: multi
+  source_recipe: GLM-5.2/ascend_a3_four_nodes_pd
+  nodes: 2
+  topology:
+    tp: 2
+    dp: 8
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.30.0-a3-openeuler
+  engine_version: v0.30.0
+  quant_base: w8a8c8
+  max_model_len: 200000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 31
+    env: 24
+    json: 8
+    score: 60
+  typicality: 0.774
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:2P2D:D
+- key:
+    gen: A3
+    model: GLM-5.2
+    shape: 2P2D
+    side: P
+  shape_group: multi
+  source_recipe: GLM-5.2/ascend_a3_four_nodes_pd
+  nodes: 2
+  topology:
+    tp: 16
+    dp: 1
+    pp: 2
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.30.0-a3-openeuler
+  engine_version: v0.30.0
+  quant_base: w8a8c8
+  max_model_len: 200000
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 32
+    env: 23
+    json: 7
+    score: 57
+  typicality: 0.812
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:2P2D:P
+- key:
+    gen: A3
+    model: GLM-5.2
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: GLM-5.2/ascend_a3_single
+  nodes: 1
+  topology:
+    tp: 16
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.30.0-a3-openeuler
+  engine_version: v0.30.0
+  quant_base: w8a8c8
+  max_model_len: 32768
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 22
+    env: 6
+    json: 8
+    score: 37
+  typicality: 0.818
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-1N:S
+- key:
+    gen: A3
+    model: GLM-5.2
+    shape: COLOC-2N
+    side: S
+  shape_group: coloc
+  source_recipe: GLM-5.2/ascend_a3_two_nodes
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.30.0-a3-openeuler
+  engine_version: v0.30.0
+  quant_base: w8a8c8
+  max_model_len: 202752
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 29
+    env: 17
+    json: 8
+    score: 51
+  typicality: 0.828
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-2N:S
+- key:
+    gen: A3
+    model: GLM-5.3-Flash
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: GLM-5.3-Flash/ascend_a3_w8a8_memcache_pd_dram
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 16
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 30
+    env: 18
+    json: 13
+    score: 57
+  typicality: 0.633
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:D
+- key:
+    gen: A3
+    model: GLM-5.3-Flash
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: GLM-5.3-Flash/ascend_a3_w8a8_memcache_pd_dram
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 16
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 33
+    env: 18
+    json: 10
+    score: 57
+  typicality: 0.788
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:P
+- key:
+    gen: A3
+    model: GLM-5.3-Flash
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: GLM-5.3-Flash/ascend_a3_w8a8_single
+  nodes: 1
+  topology:
+    tp: 16
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 21
+    env: 6
+    json: 5
+    score: 33
+  typicality: 0.762
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-1N:S
+- key:
+    gen: A3
+    model: GLM-5.4
+    shape: 2P2D
+    side: D
+  shape_group: multi
+  source_recipe: GLM-5.4/ascend_a3_w8a8_1m_pd_dram
+  nodes: 2
+  topology:
+    tp: 1
+    dp: 16
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:glm5.4-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 33
+    env: 31
+    json: 13
+    score: 69
+  typicality: 0.515
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:2P2D:D
+- key:
+    gen: A3
+    model: GLM-5.4
+    shape: 2P2D
+    side: P
+  shape_group: multi
+  source_recipe: GLM-5.4/ascend_a3_w8a8_1m_pd_dram
+  nodes: 2
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 16
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:glm5.4-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 33
+    env: 30
+    json: 6
+    score: 59
+  typicality: 0.667
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:2P2D:P
+- key:
+    gen: A3
+    model: GLM5.3
+    shape: 2P2D
+    side: D
+  shape_group: multi
+  source_recipe: GLM5.3/ascend_a3_w8a8c8_memcache_dram
+  nodes: 2
+  topology:
+    tp: 2
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 135000
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 32
+    env: 23
+    json: 8
+    score: 61
+  typicality: 0.875
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:2P2D:D
+- key:
+    gen: A3
+    model: GLM5.3
+    shape: 2P2D
+    side: P
+  shape_group: multi
+  source_recipe: GLM5.3/ascend_a3_w8a8c8_memcache_dram
+  nodes: 2
+  topology:
+    tp: 1
+    dp: 1
+    pp: 2
+    pcp: 16
+    per_node: 0
+    nnodes: 2
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 135000
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 36
+    env: 25
+    json: 12
+    score: 70
+  typicality: 0.861
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:2P2D:P
+- key:
+    gen: A3
+    model: GLM5.3
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: GLM5.3/ascend_a3_w8a8c8_single
+  nodes: 1
+  topology:
+    tp: 16
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 32768
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 20
+    env: 5
+    json: 8
+    score: 37
+  typicality: 0.8
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-1N:S
+- key:
+    gen: A3
+    model: GLM5.3
+    shape: COLOC-2N
+    side: S
+  shape_group: coloc
+  source_recipe: GLM5.3/ascend_a3_w8a8c8_colocated
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 202752
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 28
+    env: 15
+    json: 8
+    score: 51
+  typicality: 0.786
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-2N:S
+- key:
+    gen: A3
+    model: Kimi-K2.6
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: Kimi-K2.6/ascend_pd
+  nodes: 1
+  topology:
+    tp: 8
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.30.0-a3
+  engine_version: v0.30.0
+  quant_base: w4a8
+  max_model_len: 17000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 27
+    env: 15
+    json: 4
+    score: 43
+  typicality: 0.704
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:D
+- key:
+    gen: A3
+    model: Kimi-K2.6
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: Kimi-K2.6/ascend_pd
+  nodes: 1
+  topology:
+    tp: 8
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.30.0-a3
+  engine_version: v0.30.0
+  quant_base: w4a8
+  max_model_len: 17000
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 27
+    env: 15
+    json: 2
+    score: 40
+  typicality: 0.63
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:P
+- key:
+    gen: A3
+    model: Kimi-K2.6
+    shape: 2P2D
+    side: D
+  shape_group: multi
+  source_recipe: Kimi-K2.6/ascend_a3_w4a8_pd_dflash
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.30.0rc1-a3
+  engine_version: v0.30.0
+  quant_base: w4a8
+  max_model_len: 133120
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 25
+    env: 18
+    json: 7
+    score: 47
+  typicality: 0.68
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:2P2D:D
+- key:
+    gen: A3
+    model: Kimi-K2.6
+    shape: 2P2D
+    side: P
+  shape_group: multi
+  source_recipe: Kimi-K2.6/ascend_a3_w4a8_pd_dflash
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.30.0rc1-a3
+  engine_version: v0.30.0
+  quant_base: w4a8
+  max_model_len: 133120
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 25
+    env: 18
+    json: 2
+    score: 40
+  typicality: 0.68
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:2P2D:P
+- key:
+    gen: A3
+    model: Kimi-K2.6
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Kimi-K2.6/ascend_a3_w4a8_single
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.30.0-a3
+  engine_version: v0.30.0
+  quant_base: w4a8
+  max_model_len: 15000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 20
+    env: 8
+    json: 3
+    score: 34
+  typicality: 0.75
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-1N:S
+- key:
+    gen: A3
+    model: Kimi-K3
+    shape: COLOC-4N
+    side: S
+  shape_group: coloc
+  source_recipe: Kimi-K3/ascend_w4a8_4node_mixed
+  nodes: 4
+  topology:
+    tp: 16
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 131072
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 27
+    env: 15
+    json: 9
+    score: 47
+  typicality: 0.815
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-4N:S
+- key:
+    gen: A3
+    model: Kimi-K3.1-Pro
+    shape: 4P4D
+    side: D
+  shape_group: multi
+  source_recipe: Kimi-K3.1-Pro/ascend_a3_w4a8_4p8d
+  nodes: 4
+  topology:
+    tp: 16
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.34.0-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 37
+    env: 20
+    json: 11
+    score: 67
+  typicality: 0.784
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:4P4D:D
+- key:
+    gen: A3
+    model: Kimi-K3.1-Pro
+    shape: 4P4D
+    side: P
+  shape_group: multi
+  source_recipe: Kimi-K3.1-Pro/ascend_a3_w4a8_4p8d
+  nodes: 4
+  topology:
+    tp: 1
+    dp: 1
+    pp: 4
+    pcp: 16
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.34.0-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 42
+    env: 23
+    json: 11
+    score: 67
+  typicality: 0.857
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:4P4D:P
+- key:
+    gen: A3
+    model: Kimi-K3.1-Pro
+    shape: 4P8D
+    side: D
+  shape_group: multi
+  source_recipe: Kimi-K3.1-Pro/ascend_a3_w4a8_8p8d
+  nodes: 8
+  topology:
+    tp: 1
+    dp: 16
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.34.0-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 45
+    env: 20
+    json: 21
+    score: 83
+  typicality: 0.711
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:4P8D:D
+- key:
+    gen: A3
+    model: Kimi-K3.1-Pro
+    shape: 4P8D
+    side: P
+  shape_group: multi
+  source_recipe: Kimi-K3.1-Pro/ascend_a3_w4a8_8p8d
+  nodes: 4
+  topology:
+    tp: 1
+    dp: 1
+    pp: 4
+    pcp: 16
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.34.0-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 44
+    env: 23
+    json: 11
+    score: 69
+  typicality: 0.864
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:4P8D:P
+- key:
+    gen: A3
+    model: MiniMax-M2.7
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: MiniMax-M2.7/ascend_pd
+  nodes: 1
+  topology:
+    tp: 8
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.30.0-a3-openeuler
+  engine_version: v0.30.0
+  quant_base: w8a8
+  max_model_len: 200000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 27
+    env: 9
+    json: 7
+    score: 42
+  typicality: 0.444
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:D
+- key:
+    gen: A3
+    model: MiniMax-M2.7
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: MiniMax-M2.7/ascend_pd
+  nodes: 1
+  topology:
+    tp: 8
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.30.0-a3-openeuler
+  engine_version: v0.30.0
+  quant_base: w8a8
+  max_model_len: 200000
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 25
+    env: 9
+    json: 6
+    score: 36
+  typicality: 0.52
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:P
+- key:
+    gen: A3
+    model: MiniMax-M2.7
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: MiniMax-M2.7/ascend_a3_w8a8_single
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.30.0-a3-openeuler
+  engine_version: v0.30.0
+  quant_base: w8a8
+  max_model_len: 40690
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 19
+    env: 8
+    json: 9
+    score: 38
+  typicality: 0.579
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-1N:S
+- key:
+    gen: A3
+    model: MiniMax-M3
+    shape: 1P2D
+    side: D
+  shape_group: multi
+  source_recipe: MiniMax-M3/ascend_w8a8_pd_pool_dram
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 133000
+  pooled: true
+  pool_backend: mooncake
+  router: false
+  completeness:
+    flags: 29
+    env: 19
+    json: 12
+    score: 57
+  typicality: 0.586
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P2D:D
+- key:
+    gen: A3
+    model: MiniMax-M3
+    shape: 1P2D
+    side: P
+  shape_group: multi
+  source_recipe: MiniMax-M3/ascend_w8a8_pd_pool_dram
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 1
+    pp: 4
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 133000
+  pooled: true
+  pool_backend: mooncake
+  router: true
+  completeness:
+    flags: 26
+    env: 19
+    json: 10
+    score: 51
+  typicality: 0.615
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P2D:P
+- key:
+    gen: A3
+    model: MiniMax-M3
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: MiniMax-M3/ascend_w8a8_128k
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 133000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 25
+    env: 6
+    json: 11
+    score: 45
+  typicality: 0.96
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-1N:S
+- key:
+    gen: A3
+    model: MiniMax-M3
+    shape: COLOC-2N
+    side: S
+  shape_group: coloc
+  source_recipe: MiniMax-M3/ascend_w8a8_dual_node
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 8
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 133000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 23
+    env: 10
+    json: 11
+    score: 43
+  typicality: 0.957
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-2N:S
+- key:
+    gen: A3
+    model: MiniMax-M3.1-Flash
+    shape: 1P2D
+    side: D
+  shape_group: multi
+  source_recipe: MiniMax-M3.1-Flash/ascend_a3_w4a8_c8_pd_pool_dram__4k
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.35.0rc1-a3-openeuler
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 133000
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 38
+    env: 13
+    json: 22
+    score: 75
+  typicality: 0.947
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P2D:D
+- key:
+    gen: A3
+    model: MiniMax-M3.1-Flash
+    shape: 1P2D
+    side: P
+  shape_group: multi
+  source_recipe: MiniMax-M3.1-Flash/ascend_a3_w4a8_c8_pd_pool_dram__128k
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 1
+    pp: 4
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.35.0rc1-a3-openeuler
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 133000
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 34
+    env: 19
+    json: 18
+    score: 73
+  typicality: 0.971
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P2D:P
+- key:
+    gen: A3
+    model: MiniMax-M3.1-Flash
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: MiniMax-M3.1-Flash/ascend_a3_w4a8_agg
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.35.0rc1-a3-openeuler
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 133000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 23
+    env: 8
+    json: 10
+    score: 42
+  typicality: 0.826
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-1N:S
+- key:
+    gen: A3
+    model: Qwen3-235B-A22B-Instruct-2507
+    shape: 1P2D
+    side: D
+  shape_group: multi
+  source_recipe: Qwen3-235B-A22B-Instruct-2507/ascend_a3_w8a8_pd
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.23.0-a3
+  engine_version: v0.23.0
+  quant_base: w8a8
+  max_model_len: 40960
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 22
+    env: 12
+    json: 3
+    score: 31
+  typicality: 0.545
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P2D:D
+- key:
+    gen: A3
+    model: Qwen3-235B-A22B-Instruct-2507
+    shape: 1P2D
+    side: P
+  shape_group: multi
+  source_recipe: Qwen3-235B-A22B-Instruct-2507/ascend_a3_w8a8_pd
+  nodes: 1
+  topology:
+    tp: 8
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.23.0-a3
+  engine_version: v0.23.0
+  quant_base: w8a8
+  max_model_len: 40960
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 21
+    env: 11
+    json: 2
+    score: 26
+  typicality: 0.429
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P2D:P
+- key:
+    gen: A3
+    model: Qwen3-235B-A22B-Instruct-2507
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Qwen3-235B-A22B-Instruct-2507/ascend_a3_w8a8_single
+  nodes: 1
+  topology:
+    tp: 16
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.23.0-a3
+  engine_version: v0.23.0
+  quant_base: w8a8
+  max_model_len: 32768
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 14
+    env: 8
+    json: 2
+    score: 26
+  typicality: 0.571
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-1N:S
+- key:
+    gen: A3
+    model: Qwen3-30B-A3B
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Qwen3-30B-A3B/ascend_a3_w8a8_tp4
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: swr.cn-southwest-2.myhuaweicloud.com/base_image/ascend-ci/vllm-ascend:v0.23.0-a3
+  engine_version: v0.23.0
+  quant_base: w8a8
+  max_model_len: 40960
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 13
+    env: 8
+    json: 3
+    score: 29
+  typicality: 0.538
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-1N:S
+- key:
+    gen: A3
+    model: Qwen3.5-397B-A17B
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: Qwen3.5-397B-A17B/ascend_a3_w4a8c8_memcache_pd_dram
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 262144
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 27
+    env: 29
+    json: 13
+    score: 64
+  typicality: 0.667
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:D
+- key:
+    gen: A3
+    model: Qwen3.5-397B-A17B
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: Qwen3.5-397B-A17B/ascend_a3_w4a8c8_memcache_pd_dram
+  nodes: 1
+  topology:
+    tp: 16
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 262144
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 28
+    env: 29
+    json: 17
+    score: 69
+  typicality: 0.679
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:P
+- key:
+    gen: A3
+    model: Qwen3.6-27B
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Qwen3.6-27B/ascend_910c_tp2dp8
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 133120
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 21
+    env: 4
+    json: 37
+    score: 63
+  typicality: 0.857
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-1N:S
+- key:
+    gen: A3
+    model: Qwen3.6-35B-A3B
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: Qwen3.6-35B-A3B/ascend_a3_w4a8c8_memcache_pd__two_decode
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 2
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 262144
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 24
+    env: 28
+    json: 10
+    score: 54
+  typicality: 0.958
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:D
+- key:
+    gen: A3
+    model: Qwen3.6-35B-A3B
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: Qwen3.6-35B-A3B/ascend_a3_w4a8c8_memcache_pd__two_decode
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 262144
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 21
+    env: 28
+    json: 10
+    score: 53
+  typicality: 0.952
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:P
+- key:
+    gen: A3
+    model: Qwen3.6-35B-A3B
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Qwen3.6-35B-A3B/ascend_a3_w8a8_tp2
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 135168
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 18
+    env: 11
+    json: 5
+    score: 35
+  typicality: 0.667
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-1N:S
+- key:
+    gen: A3
+    model: Qwen3.8-27B
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: Qwen3.8-27B/ascend_a3_3p1d
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 2
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 262144
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 21
+    env: 12
+    json: 6
+    score: 39
+  typicality: 0.524
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:D
+- key:
+    gen: A3
+    model: Qwen3.8-27B
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: Qwen3.8-27B/ascend_a3_3p1d
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 16
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 262144
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 20
+    env: 12
+    json: 4
+    score: 35
+  typicality: 0.45
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:P
+- key:
+    gen: A3
+    model: Qwen3.8-27B
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Qwen3.8-27B/ascend_a3_w8a8c8
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 262144
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 19
+    env: 5
+    json: 4
+    score: 29
+  typicality: 0.842
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-1N:S
+- key:
+    gen: A3
+    model: Qwen3.8-Flash-Next
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: Qwen3.8-Flash-Next/ascend_910c_pd
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:nightly-main-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 143360
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 26
+    env: 20
+    json: 15
+    score: 55
+  typicality: 0.5
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:D
+- key:
+    gen: A3
+    model: Qwen3.8-Flash-Next
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: Qwen3.8-Flash-Next/ascend_910c_pd
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 1
+    pp: 4
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:nightly-main-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 143360
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 26
+    env: 18
+    json: 12
+    score: 49
+  typicality: 0.577
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:P
+- key:
+    gen: A3
+    model: Qwen3.8-Flash-Next
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Qwen3.8-Flash-Next/a3_single_node
+  nodes: 1
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:nightly-main-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 131072
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 21
+    env: 5
+    json: 15
+    score: 44
+  typicality: 0.524
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-1N:S
+- key:
+    gen: A3
+    model: Qwen4-35B-A3B
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: Qwen4-35B-A3B/ascend_910c_pd
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 2
+  image: quay.io/ascend/vllm-ascend:nightly-main-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 135168
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 32
+    env: 24
+    json: 15
+    score: 67
+  typicality: 0.625
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:D
+- key:
+    gen: A3
+    model: Qwen4-35B-A3B
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: Qwen4-35B-A3B/ascend_910c_pd
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 2
+    pcp: 1
+    per_node: 2
+  image: quay.io/ascend/vllm-ascend:nightly-main-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 135168
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 31
+    env: 21
+    json: 12
+    score: 59
+  typicality: 0.613
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:1P1D:P
+- key:
+    gen: A3
+    model: Qwen4-35B-A3B
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Qwen4-35B-A3B/a3_single_node
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:nightly-main-a3
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 29
+    env: 16
+    json: 10
+    score: 49
+  typicality: 0.655
+  synthesized: false
+  verified: true
+  verify_class: serve:A3:COLOC-1N:S
+- key:
+    gen: A5
+    model: DeepSeek-V4-Flash
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: DeepSeek-V4-Flash/ascend_950pr_8x
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.23.0-a5
+  engine_version: v0.23.0
+  quant_base: 未标注
+  max_model_len: null
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 20
+    env: 6
+    json: 7
+    score: 37
+  typicality: 0.85
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-1N:S
+- key:
+    gen: A5
+    model: DeepSeek-V4-Flash-Vision-Exp
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: DeepSeek-V4-Flash-Vision-Exp/ascend_950pr_8x
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.23.0-a5
+  engine_version: v0.23.0
+  quant_base: 未标注
+  max_model_len: 8192
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 18
+    env: 7
+    json: 4
+    score: 32
+  typicality: 0.944
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-1N:S
+- key:
+    gen: A5
+    model: DeepSeek-V4-Pro
+    shape: 2P4D
+    side: D
+  shape_group: multi
+  source_recipe: DeepSeek-V4-Pro/ascend_950dt_memcache_dram
+  nodes: 4
+  topology:
+    tp: 1
+    dp: 8
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: 未标注
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 33
+    env: 20
+    json: 11
+    score: 60
+  typicality: 0.576
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:2P4D:D
+- key:
+    gen: A5
+    model: DeepSeek-V4-Pro
+    shape: 2P4D
+    side: P
+  shape_group: multi
+  source_recipe: DeepSeek-V4-Pro/ascend_950dt_memcache_dram
+  nodes: 2
+  topology:
+    tp: 1
+    dp: 1
+    pp: 2
+    pcp: 8
+    per_node: 0
+    nnodes: 2
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: 未标注
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 30
+    env: 22
+    json: 7
+    score: 53
+  typicality: 0.567
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:2P4D:P
+- key:
+    gen: A5
+    model: DeepSeek-V4-Pro
+    shape: COLOC-2N
+    side: S
+  shape_group: coloc
+  source_recipe: DeepSeek-V4-Pro/ascend_950dt_colocated
+  nodes: 2
+  topology:
+    tp: 1
+    dp: 2
+    pp: 1
+    pcp: 8
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: 未标注
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 29
+    env: 17
+    json: 9
+    score: 52
+  typicality: 0.759
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-2N:S
+- key:
+    gen: A5
+    model: DeepSeek-V4.1-Flash
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache_dram
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 8
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:nightly-main-a5
+  engine_version: v0.34.0rc1
+  quant_base: fp8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 36
+    env: 18
+    json: 12
+    score: 61
+  typicality: 0.889
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:D
+- key:
+    gen: A5
+    model: DeepSeek-V4.1-Flash
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache_dram
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 8
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:nightly-main-a5
+  engine_version: v0.34.0rc1
+  quant_base: fp8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 38
+    env: 19
+    json: 12
+    score: 65
+  typicality: 0.947
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:P
+- key:
+    gen: A5
+    model: DeepSeek-V4.1-Flash
+    shape: 1P2D
+    side: D
+  shape_group: multi
+  source_recipe: DeepSeek-V4.1-Flash/ascend_950dt_memcache_wide_ep_ssd
+  nodes: 2
+  topology:
+    tp: 1
+    dp: 8
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: 未标注
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 32
+    env: 20
+    json: 9
+    score: 56
+  typicality: 0.938
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P2D:D
+- key:
+    gen: A5
+    model: DeepSeek-V4.1-Flash
+    shape: 1P2D
+    side: P
+  shape_group: multi
+  source_recipe: DeepSeek-V4.1-Flash/ascend_950dt_memcache_wide_ep_ssd
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 8
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: 未标注
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 32
+    env: 20
+    json: 8
+    score: 54
+  typicality: 1.0
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P2D:P
+- key:
+    gen: A5
+    model: DeepSeek-V4.1-Flash
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: DeepSeek-V4.1-Flash/ascend_a5_mxfp_colocated
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: mxfp
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 22
+    env: 11
+    json: 7
+    score: 43
+  typicality: 0.5
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-1N:S
+- key:
+    gen: A5
+    model: GLM-5.2
+    shape: 2P2D
+    side: D
+  shape_group: multi
+  source_recipe: GLM-5.2/ascend_a5_w8a8c8_mxfp8_pd
+  nodes: 2
+  topology:
+    tp: 1
+    dp: 8
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:nightly-releases-v0.32.0rc-a5
+  engine_version: v0.32.0rc1
+  quant_base: w8a8c8
+  max_model_len: 135000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 28
+    env: 19
+    json: 15
+    score: 61
+  typicality: 0.714
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:2P2D:D
+- key:
+    gen: A5
+    model: GLM-5.2
+    shape: 2P2D
+    side: P
+  shape_group: multi
+  source_recipe: GLM-5.2/ascend_a5_w8a8c8_mxfp8_pd
+  nodes: 2
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 8
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:nightly-releases-v0.32.0rc-a5
+  engine_version: v0.32.0rc1
+  quant_base: w8a8c8
+  max_model_len: 135000
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 30
+    env: 18
+    json: 9
+    score: 56
+  typicality: 0.833
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:2P2D:P
+- key:
+    gen: A5
+    model: GLM-5.3-Flash
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: GLM-5.3-Flash/ascend_a5_w8a8_mxfp8_pd
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 8
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 32
+    env: 14
+    json: 9
+    score: 52
+  typicality: 0.812
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:D
+- key:
+    gen: A5
+    model: GLM-5.3-Flash
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: GLM-5.3-Flash/ascend_a5_w8a8_mxfp8_pd
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 8
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 30
+    env: 14
+    json: 4
+    score: 45
+  typicality: 0.767
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:P
+- key:
+    gen: A5
+    model: GLM-5.3-Flash
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: GLM-5.3-Flash/ascend_a5_w8a8_mxfp8_single
+  nodes: 1
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 133120
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 23
+    env: 6
+    json: 4
+    score: 36
+  typicality: 0.913
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-1N:S
+- key:
+    gen: A5
+    model: GLM-5.4
+    shape: 2P2D
+    side: D
+  shape_group: multi
+  source_recipe: GLM-5.4/ascend_950dt_mxfp8_1m_pd_dram
+  nodes: 2
+  topology:
+    tp: 1
+    dp: 8
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:glm5.4-a5
+  engine_version: v0.34.0rc1
+  quant_base: mxfp8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 33
+    env: 30
+    json: 21
+    score: 79
+  typicality: 0.697
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:2P2D:D
+- key:
+    gen: A5
+    model: GLM-5.4
+    shape: 2P2D
+    side: P
+  shape_group: multi
+  source_recipe: GLM-5.4/ascend_950dt_mxfp8_1m_pd_dram
+  nodes: 2
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 8
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:glm5.4-a5
+  engine_version: v0.34.0rc1
+  quant_base: mxfp8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 34
+    env: 22
+    json: 16
+    score: 66
+  typicality: 0.647
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:2P2D:P
+- key:
+    gen: A5
+    model: GLM5.3
+    shape: 2P2D
+    side: D
+  shape_group: multi
+  source_recipe: GLM5.3/ascend_950dt_w8a8c8_pd__long_context
+  nodes: 2
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 32
+    env: 26
+    json: 14
+    score: 70
+  typicality: 0.781
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:2P2D:D
+- key:
+    gen: A5
+    model: GLM5.3
+    shape: 2P2D
+    side: P
+  shape_group: multi
+  source_recipe: GLM5.3/ascend_950dt_w8a8c8_memcache_1m_ssd
+  nodes: 2
+  topology:
+    tp: 1
+    dp: 1
+    pp: 2
+    pcp: 8
+    per_node: 0
+    nnodes: 2
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 31
+    env: 28
+    json: 10
+    score: 63
+  typicality: 0.903
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:2P2D:P
+- key:
+    gen: A5
+    model: GLM5.3
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: GLM5.3/ascend_950pr_fp8
+  nodes: 1
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: fp8
+  max_model_len: 131072
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 11
+    env: 7
+    json: 0
+    score: 20
+  typicality: 0.818
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-1N:S
+- key:
+    gen: A5
+    model: GLM5.3
+    shape: COLOC-2N
+    side: S
+  shape_group: coloc
+  source_recipe: GLM5.3/ascend_950dt_w8a8c8_colocated
+  nodes: 2
+  topology:
+    tp: 8
+    dp: 1
+    pp: 2
+    pcp: 1
+    per_node: 0
+    nnodes: 2
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 135000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 26
+    env: 21
+    json: 7
+    score: 51
+  typicality: 0.846
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-2N:S
+- key:
+    gen: A5
+    model: Hy4-flash
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: Hy4-flash/ascend_950dt_p4d8
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 8
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:nightly-main-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 33
+    env: 14
+    json: 12
+    score: 55
+  typicality: 0.788
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:D
+- key:
+    gen: A5
+    model: Hy4-flash
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: Hy4-flash/ascend_950dt_p4d8
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 4
+  image: quay.io/ascend/vllm-ascend:nightly-main-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 32
+    env: 12
+    json: 10
+    score: 49
+  typicality: 0.844
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:P
+- key:
+    gen: A5
+    model: Hy4-flash
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Hy4-flash/ascend_950dt_w4a8_colocated
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:nightly-main-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 26
+    env: 6
+    json: 11
+    score: 49
+  typicality: 0.885
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-1N:S
+- key:
+    gen: A5
+    model: Hy4.1-flash
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: Hy4.1-flash/ascend_950dt_p4d8_memcache_dram
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 8
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:hy4.1-flash-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 34
+    env: 23
+    json: 37
+    score: 86
+  typicality: 0.794
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:D
+- key:
+    gen: A5
+    model: Hy4.1-flash
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: Hy4.1-flash/ascend_950dt_p4d8_memcache_dram
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 4
+  image: quay.io/ascend/vllm-ascend:hy4.1-flash-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 33
+    env: 23
+    json: 9
+    score: 56
+  typicality: 0.788
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:P
+- key:
+    gen: A5
+    model: Hy4.1-flash
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Hy4.1-flash/ascend_950dt_w4a8_colocated
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:hy4.1-flash-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 26
+    env: 5
+    json: 11
+    score: 48
+  typicality: 0.923
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-1N:S
+- key:
+    gen: A5
+    model: Kimi-K3
+    shape: 4P4D
+    side: D
+  shape_group: multi
+  source_recipe: Kimi-K3/ascend_a5_mxfp_4p4d
+  nodes: 4
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.32.0rc1-a5
+  engine_version: v0.32.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 34
+    env: 17
+    json: 10
+    score: 58
+  typicality: 0.735
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:4P4D:D
+- key:
+    gen: A5
+    model: Kimi-K3
+    shape: 4P4D
+    side: P
+  shape_group: multi
+  source_recipe: Kimi-K3/ascend_a5_mxfp_4p4d
+  nodes: 4
+  topology:
+    tp: 8
+    dp: 1
+    pp: 4
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.32.0rc1-a5
+  engine_version: v0.32.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 32
+    env: 20
+    json: 10
+    score: 55
+  typicality: 0.719
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:4P4D:P
+- key:
+    gen: A5
+    model: Kimi-K3.1-Pro
+    shape: 4P4D
+    side: D
+  shape_group: multi
+  source_recipe: Kimi-K3.1-Pro/ascend_a5_mxfp_memcache_dram
+  nodes: 4
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 37
+    env: 25
+    json: 11
+    score: 70
+  typicality: 0.946
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:4P4D:D
+- key:
+    gen: A5
+    model: Kimi-K3.1-Pro
+    shape: 4P4D
+    side: P
+  shape_group: multi
+  source_recipe: Kimi-K3.1-Pro/ascend_a5_mxfp_4p4d
+  nodes: 4
+  topology:
+    tp: 1
+    dp: 1
+    pp: 4
+    pcp: 8
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.34.0-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 40
+    env: 24
+    json: 13
+    score: 72
+  typicality: 1.0
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:4P4D:P
+- key:
+    gen: A5
+    model: Kimi-K3.1-Pro
+    shape: 4P8D
+    side: D
+  shape_group: multi
+  source_recipe: Kimi-K3.1-Pro/ascend_a5_mxfp_ep64
+  nodes: 8
+  topology:
+    tp: 1
+    dp: 8
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.34.0-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 40
+    env: 30
+    json: 23
+    score: 88
+  typicality: 0.675
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:4P8D:D
+- key:
+    gen: A5
+    model: Kimi-K3.1-Pro
+    shape: 4P8D
+    side: P
+  shape_group: multi
+  source_recipe: Kimi-K3.1-Pro/ascend_a5_mxfp_ep64
+  nodes: 4
+  topology:
+    tp: 1
+    dp: 1
+    pp: 4
+    pcp: 8
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.34.0-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 40
+    env: 25
+    json: 13
+    score: 73
+  typicality: 0.95
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:4P8D:P
+- key:
+    gen: A5
+    model: MiniMax-M3
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: MiniMax-M3/ascend_mxfp8_pd_pool_dram
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: mxfp8
+  max_model_len: 133000
+  pooled: true
+  pool_backend: mooncake
+  router: false
+  completeness:
+    flags: 29
+    env: 20
+    json: 10
+    score: 55
+  typicality: 0.621
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:D
+- key:
+    gen: A5
+    model: MiniMax-M3
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: MiniMax-M3/ascend_mxfp8_pd_pool_dram
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: mxfp8
+  max_model_len: 133000
+  pooled: true
+  pool_backend: mooncake
+  router: true
+  completeness:
+    flags: 30
+    env: 20
+    json: 11
+    score: 58
+  typicality: 0.667
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:P
+- key:
+    gen: A5
+    model: MiniMax-M3
+    shape: 1P2D
+    side: D
+  shape_group: multi
+  source_recipe: MiniMax-M3/ascend_mxfp8_pd__three_nodes
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: mxfp8
+  max_model_len: 133000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 29
+    env: 11
+    json: 11
+    score: 48
+  typicality: 0.759
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P2D:D
+- key:
+    gen: A5
+    model: MiniMax-M3
+    shape: 1P2D
+    side: P
+  shape_group: multi
+  source_recipe: MiniMax-M3/ascend_mxfp8_pd__three_nodes
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: mxfp8
+  max_model_len: 133000
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 31
+    env: 11
+    json: 11
+    score: 51
+  typicality: 0.71
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P2D:P
+- key:
+    gen: A5
+    model: MiniMax-M3
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: MiniMax-M3/ascend_mxfp8_128k
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: mxfp8
+  max_model_len: 133000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 27
+    env: 5
+    json: 12
+    score: 50
+  typicality: 0.778
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-1N:S
+- key:
+    gen: A5
+    model: MiniMax-M3.1-Flash
+    shape: 1P2D
+    side: D
+  shape_group: multi
+  source_recipe: MiniMax-M3.1-Flash/ascend_a5_w4a4_pd_pool_dram
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:minimax-m3.1-flash-a5-openeuler
+  engine_version: v0.34.0rc1
+  quant_base: mxfp4
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 35
+    env: 17
+    json: 12
+    score: 60
+  typicality: 0.886
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P2D:D
+- key:
+    gen: A5
+    model: MiniMax-M3.1-Flash
+    shape: 1P2D
+    side: P
+  shape_group: multi
+  source_recipe: MiniMax-M3.1-Flash/ascend_a5_w4a4_pd_pool_dram__16k
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 1
+    pp: 2
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:minimax-m3.1-flash-a5-openeuler
+  engine_version: v0.34.0rc1
+  quant_base: mxfp4
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 33
+    env: 19
+    json: 10
+    score: 59
+  typicality: 0.939
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P2D:P
+- key:
+    gen: A5
+    model: MiniMax-M3.1-Flash
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: MiniMax-M3.1-Flash/ascend_a5_w4a4_agg
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:minimax-m3.1-flash-a5-openeuler
+  engine_version: v0.34.0rc1
+  quant_base: mxfp4
+  max_model_len: 133000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 21
+    env: 6
+    json: 9
+    score: 39
+  typicality: 0.667
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-1N:S
+- key:
+    gen: A5
+    model: Mistral-Large-4-1T-A52B
+    shape: 2P2D
+    side: D
+  shape_group: multi
+  source_recipe: Mistral-Large-4-1T-A52B/ascend_950dt_w8a8c8_pd
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:nightly-main-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 150000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 33
+    env: 10
+    json: 6
+    score: 44
+  typicality: 0.576
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:2P2D:D
+- key:
+    gen: A5
+    model: Mistral-Large-4-1T-A52B
+    shape: 2P2D
+    side: P
+  shape_group: multi
+  source_recipe: Mistral-Large-4-1T-A52B/ascend_950dt_w8a8c8_pd
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 1
+    pp: 1
+    pcp: 2
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:nightly-main-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 150000
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 32
+    env: 11
+    json: 5
+    score: 43
+  typicality: 0.562
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:2P2D:P
+- key:
+    gen: A5
+    model: Mistral-Large-4-1T-A52B
+    shape: COLOC-2N
+    side: S
+  shape_group: coloc
+  source_recipe: Mistral-Large-4-1T-A52B/ascend_950dt_w8a8c8_colocated
+  nodes: 2
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:nightly-main-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 150000
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 31
+    env: 9
+    json: 5
+    score: 39
+  typicality: 0.645
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-2N:S
+- key:
+    gen: A5
+    model: Qwen3.5-397B-A17B
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: Qwen3.5-397B-A17B/ascend_950dt_memcache_pd_dram
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 4
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 262144
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 31
+    env: 17
+    json: 13
+    score: 56
+  typicality: 0.677
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:D
+- key:
+    gen: A5
+    model: Qwen3.5-397B-A17B
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: Qwen3.5-397B-A17B/ascend_950dt_memcache_pd_dram
+  nodes: 1
+  topology:
+    tp: 8
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 262144
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 27
+    env: 16
+    json: 13
+    score: 52
+  typicality: 0.704
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:P
+- key:
+    gen: A5
+    model: Qwen3.6-27B
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Qwen3.6-27B/ascend_950dt_tp1dp8_256k
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 262144
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 20
+    env: 4
+    json: 38
+    score: 64
+  typicality: 0.85
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-1N:S
+- key:
+    gen: A5
+    model: Qwen3.6-35B-A3B
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: Qwen3.6-35B-A3B/ascend_950dt_pd
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 262144
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 21
+    env: 22
+    json: 8
+    score: 46
+  typicality: 0.857
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:D
+- key:
+    gen: A5
+    model: Qwen3.6-35B-A3B
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: Qwen3.6-35B-A3B/ascend_950dt_pd
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 262144
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 21
+    env: 22
+    json: 8
+    score: 46
+  typicality: 0.81
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:P
+- key:
+    gen: A5
+    model: Qwen3.6-35B-A3B
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Qwen3.6-35B-A3B/ascend_950dt_mxfp8_tp1
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 135168
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 17
+    env: 9
+    json: 7
+    score: 33
+  typicality: 0.765
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-1N:S
+- key:
+    gen: A5
+    model: Qwen3.8-27B
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: Qwen3.8-27B/ascend_950pr_4p1d
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 262144
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 23
+    env: 12
+    json: 5
+    score: 40
+  typicality: 0.739
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:D
+- key:
+    gen: A5
+    model: Qwen3.8-27B
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: Qwen3.8-27B/ascend_950pr_4p1d
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 8
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 262144
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 23
+    env: 12
+    json: 4
+    score: 38
+  typicality: 0.739
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:P
+- key:
+    gen: A5
+    model: Qwen3.8-27B
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Qwen3.8-27B/ascend_950pr_python
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8c8
+  max_model_len: 262144
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 17
+    env: 3
+    json: 4
+    score: 25
+  typicality: 0.824
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-1N:S
+- key:
+    gen: A5
+    model: Qwen3.8-Flash-Next
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: Qwen3.8-Flash-Next/ascend_950dt_pd
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 4
+  image: quay.io/ascend/vllm-ascend:nightly-main-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 141312
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 29
+    env: 19
+    json: 15
+    score: 59
+  typicality: 0.586
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:D
+- key:
+    gen: A5
+    model: Qwen3.8-Flash-Next
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: Qwen3.8-Flash-Next/ascend_950dt_pd
+  nodes: 1
+  topology:
+    tp: 2
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 4
+  image: quay.io/ascend/vllm-ascend:nightly-main-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 141312
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 29
+    env: 19
+    json: 14
+    score: 58
+  typicality: 0.621
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:P
+- key:
+    gen: A5
+    model: Qwen3.8-Flash-Next
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Qwen3.8-Flash-Next/a5_single_node
+  nodes: 1
+  topology:
+    tp: 4
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:nightly-main-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 141312
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 25
+    env: 12
+    json: 15
+    score: 56
+  typicality: 0.72
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-1N:S
+- key:
+    gen: A5
+    model: Qwen4-35B-A3B
+    shape: 1P1D
+    side: D
+  shape_group: 1p1d
+  source_recipe: Qwen4-35B-A3B/ascend_950dt_pd
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 1
+  image: quay.io/ascend/vllm-ascend:nightly-main-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 143360
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 25
+    env: 12
+    json: 8
+    score: 45
+  typicality: 0.6
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:D
+- key:
+    gen: A5
+    model: Qwen4-35B-A3B
+    shape: 1P1D
+    side: P
+  shape_group: 1p1d
+  source_recipe: Qwen4-35B-A3B/ascend_950dt_pd
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 1
+  image: quay.io/ascend/vllm-ascend:nightly-main-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 143360
+  pooled: false
+  pool_backend: null
+  router: true
+  completeness:
+    flags: 24
+    env: 12
+    json: 4
+    score: 38
+  typicality: 0.625
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:1P1D:P
+- key:
+    gen: A5
+    model: Qwen4-35B-A3B
+    shape: COLOC-1N
+    side: S
+  shape_group: coloc
+  source_recipe: Qwen4-35B-A3B/a5_single_node
+  nodes: 1
+  topology:
+    tp: 1
+    dp: 1
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:nightly-main-a5
+  engine_version: v0.34.0rc1
+  quant_base: w4a8c8
+  max_model_len: 131072
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 22
+    env: 9
+    json: 4
+    score: 34
+  typicality: 0.591
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-1N:S
+- key:
+    gen: A5
+    model: Step-5-Preview
+    shape: 2P4D
+    side: D
+  shape_group: multi
+  source_recipe: Step-5-Preview/ascend_950dt_w8a8_mxfp8_pd_memcache_dram
+  nodes: 4
+  topology:
+    tp: 4
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: false
+  completeness:
+    flags: 23
+    env: 16
+    json: 6
+    score: 39
+  typicality: 0.565
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:2P4D:D
+- key:
+    gen: A5
+    model: Step-5-Preview
+    shape: 2P4D
+    side: P
+  shape_group: multi
+  source_recipe: Step-5-Preview/ascend_950dt_w8a8_mxfp8_pd_memcache_dram
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 1
+    pp: 4
+    pcp: 1
+    per_node: 0
+    nnodes: 2
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 1048576
+  pooled: true
+  pool_backend: memcache
+  router: true
+  completeness:
+    flags: 23
+    env: 17
+    json: 5
+    score: 36
+  typicality: 0.696
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:2P4D:P
+- key:
+    gen: A5
+    model: Step-5-Preview
+    shape: COLOC-2N
+    side: S
+  shape_group: coloc
+  source_recipe: Step-5-Preview/ascend_950dt_w8a8_mxfp8_colocated
+  nodes: 2
+  topology:
+    tp: 4
+    dp: 2
+    pp: 1
+    pcp: 1
+    per_node: 0
+    nnodes: 1
+  image: quay.io/ascend/vllm-ascend:v0.34.0rc1-a5
+  engine_version: v0.34.0rc1
+  quant_base: w8a8
+  max_model_len: 1048576
+  pooled: false
+  pool_backend: null
+  router: false
+  completeness:
+    flags: 23
+    env: 9
+    json: 6
+    score: 33
+  typicality: 0.435
+  synthesized: false
+  verified: true
+  verify_class: serve:A5:COLOC-2N:S
+borrows:
+- key:
+    gen: A2
+    model: DeepSeek-V4-Pro
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A2
+    model: DeepSeek-V4-Pro
+    shape: 4P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: DeepSeek-V4-Pro
+    shape: 2P2D
+    side: D
+  borrow_from:
+    gen: A2
+    model: DeepSeek-V4-Pro
+    shape: 4P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: DeepSeek-V4-Pro
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A2
+    model: DeepSeek-V4-Pro
+    shape: 4P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: DeepSeek-V4-Pro
+    shape: 2P2D
+    side: P
+  borrow_from:
+    gen: A2
+    model: DeepSeek-V4-Pro
+    shape: 4P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: DeepSeek-V4-Pro
+    shape: COLOC-1N
+    side: S
+  borrow_from:
+    gen: A2
+    model: DeepSeek-V4-Pro
+    shape: COLOC-4N
+    side: S
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: DeepSeek-V4.1-Flash
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A2
+    model: DeepSeek-V4.1-Flash
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: DeepSeek-V4.1-Flash
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A2
+    model: DeepSeek-V4.1-Flash
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: DeepSeek-V4.1-Flash
+    shape: COLOC-1N
+    side: S
+  borrow_from:
+    gen: A2
+    model: DeepSeek-V4.1-Flash
+    shape: COLOC-2N
+    side: S
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM-5.2
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A2
+    model: GLM-5.2
+    shape: 4P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM-5.2
+    shape: 2P2D
+    side: D
+  borrow_from:
+    gen: A2
+    model: GLM-5.2
+    shape: 4P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM-5.2
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A2
+    model: GLM-5.2
+    shape: 4P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM-5.2
+    shape: 2P2D
+    side: P
+  borrow_from:
+    gen: A2
+    model: GLM-5.2
+    shape: 4P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM-5.3-Flash
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A2
+    model: GLM-5.3-Flash
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM-5.3-Flash
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A2
+    model: GLM-5.3-Flash
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM-5.3-Flash
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A2
+    model: GLM-5.3-Flash
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM-5.3-Flash
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A2
+    model: GLM-5.3-Flash
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM-5.3-Flash
+    shape: COLOC-1N
+    side: S
+  borrow_from:
+    gen: A2
+    model: GLM-5.3-Flash
+    shape: COLOC-2N
+    side: S
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM-5.4
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A2
+    model: GLM-5.4
+    shape: 4P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM-5.4
+    shape: 2P2D
+    side: D
+  borrow_from:
+    gen: A2
+    model: GLM-5.4
+    shape: 4P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM-5.4
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A2
+    model: GLM-5.4
+    shape: 4P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM-5.4
+    shape: 2P2D
+    side: P
+  borrow_from:
+    gen: A2
+    model: GLM-5.4
+    shape: 4P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM5.3
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A2
+    model: GLM5.3
+    shape: 4P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM5.3
+    shape: 2P2D
+    side: D
+  borrow_from:
+    gen: A2
+    model: GLM5.3
+    shape: 4P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM5.3
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A2
+    model: GLM5.3
+    shape: 4P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM5.3
+    shape: 2P2D
+    side: P
+  borrow_from:
+    gen: A2
+    model: GLM5.3
+    shape: 4P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: GLM5.3
+    shape: COLOC-1N
+    side: S
+  borrow_from:
+    gen: A2
+    model: GLM5.3
+    shape: COLOC-4N
+    side: S
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: Kimi-K2.7-Code
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A2
+    model: Kimi-K2.7-Code
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: Kimi-K2.7-Code
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A2
+    model: Kimi-K2.7-Code
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: Kimi-K2.7-Code
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A2
+    model: Kimi-K2.7-Code
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: Kimi-K2.7-Code
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A2
+    model: Kimi-K2.7-Code
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: MiniMax-M3.1-Flash
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A2
+    model: MiniMax-M3.1-Flash
+    shape: 2P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: MiniMax-M3.1-Flash
+    shape: 2P2D
+    side: D
+  borrow_from:
+    gen: A2
+    model: MiniMax-M3.1-Flash
+    shape: 2P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: MiniMax-M3.1-Flash
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A2
+    model: MiniMax-M3.1-Flash
+    shape: 2P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: MiniMax-M3.1-Flash
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A2
+    model: MiniMax-M3.1-Flash
+    shape: 2P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: MiniMax-M3.1-Flash
+    shape: 2P2D
+    side: P
+  borrow_from:
+    gen: A2
+    model: MiniMax-M3.1-Flash
+    shape: 2P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: MiniMax-M3.1-Flash
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A2
+    model: MiniMax-M3.1-Flash
+    shape: 2P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: MiniMax-M3.1-Flash
+    shape: COLOC-1N
+    side: S
+  borrow_from:
+    gen: A2
+    model: MiniMax-M3.1-Flash
+    shape: COLOC-2N
+    side: S
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: Qwen3.5-397B-A17B
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A2
+    model: Qwen3.5-397B-A17B
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: Qwen3.5-397B-A17B
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A2
+    model: Qwen3.5-397B-A17B
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: Qwen3.8-27B
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A2
+    model: Qwen3.8-27B
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: Qwen3.8-27B
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A2
+    model: Qwen3.8-27B
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: Qwen3.8-Flash-Next
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A2
+    model: Qwen3.8-Flash-Next
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A2
+    model: Qwen3.8-Flash-Next
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A2
+    model: Qwen3.8-Flash-Next
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: DeepSeek-V4-Flash
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: DeepSeek-V4-Flash
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: DeepSeek-V4-Flash
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: DeepSeek-V4-Flash
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: DeepSeek-V4-Pro
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: DeepSeek-V4-Pro
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: DeepSeek-V4-Pro
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A3
+    model: DeepSeek-V4-Pro
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: DeepSeek-V4-Pro
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: DeepSeek-V4-Pro
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: DeepSeek-V4-Pro
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A3
+    model: DeepSeek-V4-Pro
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: DeepSeek-V4-Pro
+    shape: COLOC-1N
+    side: S
+  borrow_from:
+    gen: A3
+    model: DeepSeek-V4-Pro
+    shape: COLOC-2N
+    side: S
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: DeepSeek-V4.1-Flash
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: DeepSeek-V4.1-Flash
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: DeepSeek-V4.1-Flash
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: DeepSeek-V4.1-Flash
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM-5
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: GLM-5
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM-5
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A3
+    model: GLM-5
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM-5
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: GLM-5
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM-5
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A3
+    model: GLM-5
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM-5.2
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: GLM-5.2
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM-5.2
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A3
+    model: GLM-5.2
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM-5.2
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: GLM-5.2
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM-5.2
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A3
+    model: GLM-5.2
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM-5.3-Flash
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: GLM-5.3-Flash
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM-5.3-Flash
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: GLM-5.3-Flash
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM-5.4
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: GLM-5.4
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM-5.4
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A3
+    model: GLM-5.4
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM-5.4
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: GLM-5.4
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM-5.4
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A3
+    model: GLM-5.4
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM5.3
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: GLM5.3
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM5.3
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A3
+    model: GLM5.3
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM5.3
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: GLM5.3
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: GLM5.3
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A3
+    model: GLM5.3
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Kimi-K2.6
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: Kimi-K2.6
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Kimi-K2.6
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A3
+    model: Kimi-K2.6
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Kimi-K2.6
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: Kimi-K2.6
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Kimi-K2.6
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A3
+    model: Kimi-K2.6
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Kimi-K3
+    shape: COLOC-1N
+    side: S
+  borrow_from:
+    gen: A3
+    model: Kimi-K3
+    shape: COLOC-4N
+    side: S
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Kimi-K3.1-Pro
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: Kimi-K3.1-Pro
+    shape: 4P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Kimi-K3.1-Pro
+    shape: 2P2D
+    side: D
+  borrow_from:
+    gen: A3
+    model: Kimi-K3.1-Pro
+    shape: 4P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Kimi-K3.1-Pro
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: Kimi-K3.1-Pro
+    shape: 4P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Kimi-K3.1-Pro
+    shape: 2P2D
+    side: P
+  borrow_from:
+    gen: A3
+    model: Kimi-K3.1-Pro
+    shape: 4P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: MiniMax-M2.7
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: MiniMax-M2.7
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: MiniMax-M2.7
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: MiniMax-M2.7
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: MiniMax-M3
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: MiniMax-M3
+    shape: 1P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: MiniMax-M3
+    shape: 2P2D
+    side: D
+  borrow_from:
+    gen: A3
+    model: MiniMax-M3
+    shape: 1P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: MiniMax-M3
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A3
+    model: MiniMax-M3
+    shape: 1P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: MiniMax-M3
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: MiniMax-M3
+    shape: 1P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: MiniMax-M3
+    shape: 2P2D
+    side: P
+  borrow_from:
+    gen: A3
+    model: MiniMax-M3
+    shape: 1P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: MiniMax-M3
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A3
+    model: MiniMax-M3
+    shape: 1P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: MiniMax-M3.1-Flash
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: MiniMax-M3.1-Flash
+    shape: 1P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: MiniMax-M3.1-Flash
+    shape: 2P2D
+    side: D
+  borrow_from:
+    gen: A3
+    model: MiniMax-M3.1-Flash
+    shape: 1P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: MiniMax-M3.1-Flash
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A3
+    model: MiniMax-M3.1-Flash
+    shape: 1P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: MiniMax-M3.1-Flash
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: MiniMax-M3.1-Flash
+    shape: 1P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: MiniMax-M3.1-Flash
+    shape: 2P2D
+    side: P
+  borrow_from:
+    gen: A3
+    model: MiniMax-M3.1-Flash
+    shape: 1P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: MiniMax-M3.1-Flash
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A3
+    model: MiniMax-M3.1-Flash
+    shape: 1P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Qwen3-235B-A22B-Instruct-2507
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: Qwen3-235B-A22B-Instruct-2507
+    shape: 1P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Qwen3-235B-A22B-Instruct-2507
+    shape: 2P2D
+    side: D
+  borrow_from:
+    gen: A3
+    model: Qwen3-235B-A22B-Instruct-2507
+    shape: 1P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Qwen3-235B-A22B-Instruct-2507
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A3
+    model: Qwen3-235B-A22B-Instruct-2507
+    shape: 1P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Qwen3-235B-A22B-Instruct-2507
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: Qwen3-235B-A22B-Instruct-2507
+    shape: 1P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Qwen3-235B-A22B-Instruct-2507
+    shape: 2P2D
+    side: P
+  borrow_from:
+    gen: A3
+    model: Qwen3-235B-A22B-Instruct-2507
+    shape: 1P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Qwen3-235B-A22B-Instruct-2507
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A3
+    model: Qwen3-235B-A22B-Instruct-2507
+    shape: 1P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Qwen3.5-397B-A17B
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: Qwen3.5-397B-A17B
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Qwen3.5-397B-A17B
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: Qwen3.5-397B-A17B
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Qwen3.6-35B-A3B
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: Qwen3.6-35B-A3B
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Qwen3.6-35B-A3B
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: Qwen3.6-35B-A3B
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Qwen3.8-27B
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: Qwen3.8-27B
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Qwen3.8-27B
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: Qwen3.8-27B
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Qwen3.8-Flash-Next
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: Qwen3.8-Flash-Next
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Qwen3.8-Flash-Next
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: Qwen3.8-Flash-Next
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Qwen4-35B-A3B
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A3
+    model: Qwen4-35B-A3B
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A3
+    model: Qwen4-35B-A3B
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A3
+    model: Qwen4-35B-A3B
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: DeepSeek-V4-Pro
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: DeepSeek-V4-Pro
+    shape: 2P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: DeepSeek-V4-Pro
+    shape: 2P2D
+    side: D
+  borrow_from:
+    gen: A5
+    model: DeepSeek-V4-Pro
+    shape: 2P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: DeepSeek-V4-Pro
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A5
+    model: DeepSeek-V4-Pro
+    shape: 2P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: DeepSeek-V4-Pro
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: DeepSeek-V4-Pro
+    shape: 2P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: DeepSeek-V4-Pro
+    shape: 2P2D
+    side: P
+  borrow_from:
+    gen: A5
+    model: DeepSeek-V4-Pro
+    shape: 2P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: DeepSeek-V4-Pro
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A5
+    model: DeepSeek-V4-Pro
+    shape: 2P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: DeepSeek-V4-Pro
+    shape: COLOC-1N
+    side: S
+  borrow_from:
+    gen: A5
+    model: DeepSeek-V4-Pro
+    shape: COLOC-2N
+    side: S
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: DeepSeek-V4.1-Flash
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: DeepSeek-V4.1-Flash
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: DeepSeek-V4.1-Flash
+    shape: 2P2D
+    side: D
+  borrow_from:
+    gen: A5
+    model: DeepSeek-V4.1-Flash
+    shape: 1P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: DeepSeek-V4.1-Flash
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A5
+    model: DeepSeek-V4.1-Flash
+    shape: 1P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: DeepSeek-V4.1-Flash
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: DeepSeek-V4.1-Flash
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: DeepSeek-V4.1-Flash
+    shape: 2P2D
+    side: P
+  borrow_from:
+    gen: A5
+    model: DeepSeek-V4.1-Flash
+    shape: 1P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: DeepSeek-V4.1-Flash
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A5
+    model: DeepSeek-V4.1-Flash
+    shape: 1P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: GLM-5.2
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: GLM-5.2
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: GLM-5.2
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A5
+    model: GLM-5.2
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: GLM-5.2
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: GLM-5.2
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: GLM-5.2
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A5
+    model: GLM-5.2
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: GLM-5.3-Flash
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: GLM-5.3-Flash
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: GLM-5.3-Flash
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: GLM-5.3-Flash
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: GLM-5.4
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: GLM-5.4
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: GLM-5.4
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A5
+    model: GLM-5.4
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: GLM-5.4
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: GLM-5.4
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: GLM-5.4
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A5
+    model: GLM-5.4
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: GLM5.3
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: GLM5.3
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: GLM5.3
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A5
+    model: GLM5.3
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: GLM5.3
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: GLM5.3
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: GLM5.3
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A5
+    model: GLM5.3
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Hy4-flash
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: Hy4-flash
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Hy4-flash
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: Hy4-flash
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Hy4.1-flash
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: Hy4.1-flash
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Hy4.1-flash
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: Hy4.1-flash
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Kimi-K3
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: Kimi-K3
+    shape: 4P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Kimi-K3
+    shape: 2P2D
+    side: D
+  borrow_from:
+    gen: A5
+    model: Kimi-K3
+    shape: 4P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Kimi-K3
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: Kimi-K3
+    shape: 4P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Kimi-K3
+    shape: 2P2D
+    side: P
+  borrow_from:
+    gen: A5
+    model: Kimi-K3
+    shape: 4P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Kimi-K3.1-Pro
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: Kimi-K3.1-Pro
+    shape: 4P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Kimi-K3.1-Pro
+    shape: 2P2D
+    side: D
+  borrow_from:
+    gen: A5
+    model: Kimi-K3.1-Pro
+    shape: 4P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Kimi-K3.1-Pro
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: Kimi-K3.1-Pro
+    shape: 4P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Kimi-K3.1-Pro
+    shape: 2P2D
+    side: P
+  borrow_from:
+    gen: A5
+    model: Kimi-K3.1-Pro
+    shape: 4P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: MiniMax-M3
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: MiniMax-M3
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: MiniMax-M3
+    shape: 2P2D
+    side: D
+  borrow_from:
+    gen: A5
+    model: MiniMax-M3
+    shape: 1P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: MiniMax-M3
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A5
+    model: MiniMax-M3
+    shape: 1P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: MiniMax-M3
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: MiniMax-M3
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: MiniMax-M3
+    shape: 2P2D
+    side: P
+  borrow_from:
+    gen: A5
+    model: MiniMax-M3
+    shape: 1P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: MiniMax-M3
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A5
+    model: MiniMax-M3
+    shape: 1P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: MiniMax-M3.1-Flash
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: MiniMax-M3.1-Flash
+    shape: 1P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: MiniMax-M3.1-Flash
+    shape: 2P2D
+    side: D
+  borrow_from:
+    gen: A5
+    model: MiniMax-M3.1-Flash
+    shape: 1P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: MiniMax-M3.1-Flash
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A5
+    model: MiniMax-M3.1-Flash
+    shape: 1P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: MiniMax-M3.1-Flash
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: MiniMax-M3.1-Flash
+    shape: 1P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: MiniMax-M3.1-Flash
+    shape: 2P2D
+    side: P
+  borrow_from:
+    gen: A5
+    model: MiniMax-M3.1-Flash
+    shape: 1P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: MiniMax-M3.1-Flash
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A5
+    model: MiniMax-M3.1-Flash
+    shape: 1P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Mistral-Large-4-1T-A52B
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: Mistral-Large-4-1T-A52B
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Mistral-Large-4-1T-A52B
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A5
+    model: Mistral-Large-4-1T-A52B
+    shape: 2P2D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Mistral-Large-4-1T-A52B
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: Mistral-Large-4-1T-A52B
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Mistral-Large-4-1T-A52B
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A5
+    model: Mistral-Large-4-1T-A52B
+    shape: 2P2D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Mistral-Large-4-1T-A52B
+    shape: COLOC-1N
+    side: S
+  borrow_from:
+    gen: A5
+    model: Mistral-Large-4-1T-A52B
+    shape: COLOC-2N
+    side: S
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Qwen3.5-397B-A17B
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: Qwen3.5-397B-A17B
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Qwen3.5-397B-A17B
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: Qwen3.5-397B-A17B
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Qwen3.6-35B-A3B
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: Qwen3.6-35B-A3B
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Qwen3.6-35B-A3B
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: Qwen3.6-35B-A3B
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Qwen3.8-27B
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: Qwen3.8-27B
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Qwen3.8-27B
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: Qwen3.8-27B
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Qwen3.8-Flash-Next
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: Qwen3.8-Flash-Next
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Qwen3.8-Flash-Next
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: Qwen3.8-Flash-Next
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Qwen4-35B-A3B
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: Qwen4-35B-A3B
+    shape: 1P1D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Qwen4-35B-A3B
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: Qwen4-35B-A3B
+    shape: 1P1D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Step-5-Preview
+    shape: COLOC-1N
+    side: D
+  borrow_from:
+    gen: A5
+    model: Step-5-Preview
+    shape: 2P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Step-5-Preview
+    shape: 2P2D
+    side: D
+  borrow_from:
+    gen: A5
+    model: Step-5-Preview
+    shape: 2P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Step-5-Preview
+    shape: 4P4D
+    side: D
+  borrow_from:
+    gen: A5
+    model: Step-5-Preview
+    shape: 2P4D
+    side: D
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Step-5-Preview
+    shape: COLOC-1N
+    side: P
+  borrow_from:
+    gen: A5
+    model: Step-5-Preview
+    shape: 2P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Step-5-Preview
+    shape: 2P2D
+    side: P
+  borrow_from:
+    gen: A5
+    model: Step-5-Preview
+    shape: 2P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Step-5-Preview
+    shape: 4P4D
+    side: P
+  borrow_from:
+    gen: A5
+    model: Step-5-Preview
+    shape: 2P4D
+    side: P
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false
+- key:
+    gen: A5
+    model: Step-5-Preview
+    shape: COLOC-1N
+    side: S
+  borrow_from:
+    gen: A5
+    model: Step-5-Preview
+    shape: COLOC-2N
+    side: S
+  reason: 语料无该形态；生成期按拓扑规则重算（不预烘）
+  verified: false

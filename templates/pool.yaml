@@ -1,0 +1,2842 @@
+schema: kv-pool-templates/1
+templates:
+- key:
+    backend: memcache
+    gen: A2
+    nodes: 1
+    level: 2
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: false
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    HCCL_INTRA_ROCE_ENABLE: '1'
+    ACL_OP_INIT_MODE: '1'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:memcache:A2:1
+- key:
+    backend: memcache
+    gen: A2
+    nodes: 1
+    level: 3
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: false
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    HCCL_INTRA_ROCE_ENABLE: '1'
+    ACL_OP_INIT_MODE: '1'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:memcache:A2:1
+- key:
+    backend: memcache
+    gen: A2
+    nodes: 2
+    level: 2
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: false
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    HCCL_INTRA_ROCE_ENABLE: '1'
+    ACL_OP_INIT_MODE: '1'
+  evidence_recipes: 2
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A2:2
+- key:
+    backend: memcache
+    gen: A2
+    nodes: 2
+    level: 3
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: false
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    HCCL_INTRA_ROCE_ENABLE: '1'
+    ACL_OP_INIT_MODE: '1'
+  evidence_recipes: 2
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A2:2
+- key:
+    backend: memcache
+    gen: A2
+    nodes: 3
+    level: 2
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: false
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    HCCL_INTRA_ROCE_ENABLE: '1'
+    ACL_OP_INIT_MODE: '1'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:memcache:A2:3
+- key:
+    backend: memcache
+    gen: A2
+    nodes: 3
+    level: 3
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: false
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    HCCL_INTRA_ROCE_ENABLE: '1'
+    ACL_OP_INIT_MODE: '1'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:memcache:A2:3
+- key:
+    backend: memcache
+    gen: A2
+    nodes: 4
+    level: 2
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: false
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    HCCL_INTRA_ROCE_ENABLE: '1'
+    ACL_OP_INIT_MODE: '1'
+  evidence_recipes: 1
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A2:4
+- key:
+    backend: memcache
+    gen: A2
+    nodes: 4
+    level: 3
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: false
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    HCCL_INTRA_ROCE_ENABLE: '1'
+    ACL_OP_INIT_MODE: '1'
+  evidence_recipes: 1
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A2:4
+- key:
+    backend: memcache
+    gen: A2
+    nodes: 8
+    level: 2
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: false
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    HCCL_INTRA_ROCE_ENABLE: '1'
+    ACL_OP_INIT_MODE: '1'
+  evidence_recipes: 2
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A2:8
+- key:
+    backend: memcache
+    gen: A2
+    nodes: 8
+    level: 3
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: false
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    HCCL_INTRA_ROCE_ENABLE: '1'
+    ACL_OP_INIT_MODE: '1'
+  evidence_recipes: 2
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A2:8
+- key:
+    backend: memcache
+    gen: A3
+    nodes: 1
+    level: 2
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:memcache:A3:1
+- key:
+    backend: memcache
+    gen: A3
+    nodes: 1
+    level: 3
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:memcache:A3:1
+- key:
+    backend: memcache
+    gen: A3
+    nodes: 2
+    level: 2
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 10
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A3:2
+- key:
+    backend: memcache
+    gen: A3
+    nodes: 2
+    level: 3
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 10
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A3:2
+- key:
+    backend: memcache
+    gen: A3
+    nodes: 3
+    level: 2
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 3
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A3:3
+- key:
+    backend: memcache
+    gen: A3
+    nodes: 3
+    level: 3
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 3
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A3:3
+- key:
+    backend: memcache
+    gen: A3
+    nodes: 4
+    level: 2
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 2
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A3:4
+- key:
+    backend: memcache
+    gen: A3
+    nodes: 4
+    level: 3
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 2
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A3:4
+- key:
+    backend: memcache
+    gen: A3
+    nodes: 8
+    level: 2
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 1
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A3:8
+- key:
+    backend: memcache
+    gen: A3
+    nodes: 8
+    level: 3
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 1
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A3:8
+- key:
+    backend: memcache
+    gen: A5
+    nodes: 1
+    level: 2
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:memcache:A5:1
+- key:
+    backend: memcache
+    gen: A5
+    nodes: 1
+    level: 3
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:memcache:A5:1
+- key:
+    backend: memcache
+    gen: A5
+    nodes: 2
+    level: 2
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+  evidence_recipes: 10
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A5:2
+- key:
+    backend: memcache
+    gen: A5
+    nodes: 2
+    level: 3
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+  evidence_recipes: 10
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A5:2
+- key:
+    backend: memcache
+    gen: A5
+    nodes: 3
+    level: 2
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+  evidence_recipes: 4
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A5:3
+- key:
+    backend: memcache
+    gen: A5
+    nodes: 3
+    level: 3
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+  evidence_recipes: 4
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A5:3
+- key:
+    backend: memcache
+    gen: A5
+    nodes: 4
+    level: 2
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+  evidence_recipes: 5
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A5:4
+- key:
+    backend: memcache
+    gen: A5
+    nodes: 4
+    level: 3
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+  evidence_recipes: 5
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A5:4
+- key:
+    backend: memcache
+    gen: A5
+    nodes: 8
+    level: 2
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+  evidence_recipes: 1
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A5:8
+- key:
+    backend: memcache
+    gen: A5
+    nodes: 8
+    level: 3
+  capacity_owner: provider
+  ports:
+    meta: 19000
+    config_store: 19001
+    metrics: 19002
+  startup:
+  - meta@P0
+  - provider@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: memcache
+        use_layerwise: true
+        layerwise_prefetch_layers: 4
+        lookup_rpc_port: '0'
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: memcache
+        enable_lookup: false
+        use_layerwise: false
+        lookup_rpc_port: '0'
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra:
+      use_layerwise: true
+  env:
+    MEMCACHE_HYBRID_HOME_PATH: /usr/local/memcache_hybrid/latest
+    MMC_LOCAL_CONFIG_PATH: '@POOL_DIR@/configs/mmc-local.conf'
+    LD_LIBRARY_PATH: $(kv_lib_dir memfabric_hybrid || echo /usr/local/memfabric_hybrid/latest/lib64):$(kv_lib_dir
+      memcache_hybrid || echo /usr/local/memcache_hybrid/latest/lib64):${LD_LIBRARY_PATH:-/usr/local/lib/}
+  evidence_recipes: 1
+  synthesized: false
+  verified: true
+  verify_class: pool:memcache:A5:8
+- key:
+    backend: mooncake
+    gen: A2
+    nodes: 1
+    level: 2
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A2:1
+- key:
+    backend: mooncake
+    gen: A2
+    nodes: 1
+    level: 3
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A2:1
+- key:
+    backend: mooncake
+    gen: A2
+    nodes: 2
+    level: 2
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A2:2
+- key:
+    backend: mooncake
+    gen: A2
+    nodes: 2
+    level: 3
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A2:2
+- key:
+    backend: mooncake
+    gen: A2
+    nodes: 3
+    level: 2
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A2:3
+- key:
+    backend: mooncake
+    gen: A2
+    nodes: 3
+    level: 3
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A2:3
+- key:
+    backend: mooncake
+    gen: A2
+    nodes: 4
+    level: 2
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 1
+  synthesized: false
+  verified: true
+  verify_class: pool:mooncake:A2:4
+- key:
+    backend: mooncake
+    gen: A2
+    nodes: 4
+    level: 3
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 1
+  synthesized: false
+  verified: true
+  verify_class: pool:mooncake:A2:4
+- key:
+    backend: mooncake
+    gen: A2
+    nodes: 8
+    level: 2
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A2:8
+- key:
+    backend: mooncake
+    gen: A2
+    nodes: 8
+    level: 3
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A2:8
+- key:
+    backend: mooncake
+    gen: A3
+    nodes: 1
+    level: 2
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A3:1
+- key:
+    backend: mooncake
+    gen: A3
+    nodes: 1
+    level: 3
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A3:1
+- key:
+    backend: mooncake
+    gen: A3
+    nodes: 2
+    level: 2
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A3:2
+- key:
+    backend: mooncake
+    gen: A3
+    nodes: 2
+    level: 3
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A3:2
+- key:
+    backend: mooncake
+    gen: A3
+    nodes: 3
+    level: 2
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 1
+  synthesized: false
+  verified: true
+  verify_class: pool:mooncake:A3:3
+- key:
+    backend: mooncake
+    gen: A3
+    nodes: 3
+    level: 3
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 1
+  synthesized: false
+  verified: true
+  verify_class: pool:mooncake:A3:3
+- key:
+    backend: mooncake
+    gen: A3
+    nodes: 4
+    level: 2
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A3:4
+- key:
+    backend: mooncake
+    gen: A3
+    nodes: 4
+    level: 3
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A3:4
+- key:
+    backend: mooncake
+    gen: A3
+    nodes: 8
+    level: 2
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A3:8
+- key:
+    backend: mooncake
+    gen: A3
+    nodes: 8
+    level: 3
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+    ASCEND_ENABLE_USE_FABRIC_MEM: '1'
+    ASCEND_GLOBAL_RESOURCE_CONFIG: '{"fabric_memory.max_capacity":"32","comm_resource_config.protocol_desc":["hccs:device"]}'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A3:8
+- key:
+    backend: mooncake
+    gen: A5
+    nodes: 1
+    level: 2
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A5:1
+- key:
+    backend: mooncake
+    gen: A5
+    nodes: 1
+    level: 3
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A5:1
+- key:
+    backend: mooncake
+    gen: A5
+    nodes: 2
+    level: 2
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 2
+  synthesized: false
+  verified: true
+  verify_class: pool:mooncake:A5:2
+- key:
+    backend: mooncake
+    gen: A5
+    nodes: 2
+    level: 3
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 2
+  synthesized: false
+  verified: true
+  verify_class: pool:mooncake:A5:2
+- key:
+    backend: mooncake
+    gen: A5
+    nodes: 3
+    level: 2
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A5:3
+- key:
+    backend: mooncake
+    gen: A5
+    nodes: 3
+    level: 3
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A5:3
+- key:
+    backend: mooncake
+    gen: A5
+    nodes: 4
+    level: 2
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A5:4
+- key:
+    backend: mooncake
+    gen: A5
+    nodes: 4
+    level: 3
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A5:4
+- key:
+    backend: mooncake
+    gen: A5
+    nodes: 8
+    level: 2
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A5:8
+- key:
+    backend: mooncake
+    gen: A5
+    nodes: 8
+    level: 3
+  capacity_owner: holder
+  ports:
+    master_rpc: 50099
+    master_metrics: 9003
+    holder: 50052
+    etcd_client: 2379
+    etcd_peer: 2380
+  startup:
+  - etcd@P0
+  - master@P0
+  - master@P1
+  - holder@every-node
+  - P*
+  - D*
+  - router
+  connector:
+    p:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: true
+        enable_lookup: true
+    d:
+      kv_connector: AscendStoreConnector
+      kv_role: kv_consumer
+      kv_connector_extra_config:
+        backend: mooncake
+        lookup_rpc_port: '0'
+        use_layerwise: false
+        enable_lookup: false
+        save_decode_cache: false
+  p2p:
+    kv_connector: MooncakeConnectorV2
+    extra: {}
+  env:
+    MOONCAKE_CONFIG_PATH: '@POOL_DIR@/configs/mooncake_client.json'
+  evidence_recipes: 0
+  synthesized: true
+  verified: false
+  verify_class: pool:mooncake:A5:8

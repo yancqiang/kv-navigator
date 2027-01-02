@@ -1,0 +1,23 @@
+schema: kv-template-registry/1
+built_from:
+  recipes: 202
+  pool_policy: kv_navigator/data/pool_policy.json
+counts:
+  serve: 160
+  borrows: 182
+  pool: 60
+  router: 30
+  env: 15
+files:
+  serve.yaml:
+    sha256: 2433cd3de2a3f2c4
+    bytes: 137144
+  pool.yaml:
+    sha256: afb3a399c4615948
+    bytes: 71043
+  router.yaml:
+    sha256: 4718b8828bf1bc09
+    bytes: 23246
+  env.yaml:
+    sha256: dd859c3358215742
+    bytes: 20399
