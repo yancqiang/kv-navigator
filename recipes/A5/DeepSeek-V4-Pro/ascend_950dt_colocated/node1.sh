@@ -1,0 +1,64 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc --device /dev/ummu --device /dev/uburma \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /usr/local/sbin:/usr/local/sbin:ro \
+  -v /usr/bin/urma_admin:/usr/bin/urma_admin:ro \
+  -v /etc/hccl_rootinfo.json:/etc/hccl_rootinfo.json:ro \
+  -v /etc/hixlep:/etc/hixlep:ro \
+  -v /lib/route.conf:/lib/route.conf:ro \
+  --net=host --shm-size=512g \
+  -v ~/.cache/huggingface:/root/.cache/huggingface \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e TP_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=10 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000 \
+  -e HCCL_EXEC_TIMEOUT=3600 \
+  -e HCCL_CONNECT_TIMEOUT=1200 \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e VLLM_USE_FASTOKENS=1 \
+  -e HCCL_IF_IP=$NODE_IP \
+  -e VLLM_HOST_IP=$NODE_IP \
+  -e HCCL_BUFFSIZE=1024 \
+  -e HCCL_OP_EXPANSION_MODE=CCU_SCHED \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a5 \
+  vllm serve deepseek-ai/DeepSeek-V4-Pro-0813 \
+  --trust-remote-code \
+  --kv-cache-dtype fp8 \
+  --enable-expert-parallel \
+  --tensor-parallel-size 1 \
+  --prefill-context-parallel-size 8 \
+  --data-parallel-size 2 \
+  --data-parallel-size-local 1 \
+  --data-parallel-address $HEAD_IP \
+  --data-parallel-start-rank 1 \
+  --headless \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --host 0.0.0.0 \
+  --port 8000 \
+  --served-model-name dsv4 \
+  --data-parallel-rpc-port 6987 \
+  --seed 1024 \
+  --max-model-len 1048576 \
+  --max-num-batched-tokens 2048 \
+  --max-num-seqs 16 \
+  --async-scheduling \
+  --no-disable-hybrid-kv-cache-manager \
+  --model-loader-extra-config '{"enable_multithread_load":true,"num_threads":128}' \
+  --block-size 32 \
+  --attention_config.indexer_kv_dtype fp8 \
+  --gpu-memory-utilization 0.95 \
+  --tokenizer-mode deepseek_v4 \
+  --tool-call-parser deepseek_v4 \
+  --enable-auto-tool-choice \
+  --reasoning-parser deepseek_v4 \
+  --speculative-config '{"method":"dspark","num_speculative_tokens":5}' \
+  --additional-config '{"ascend_compilation_config":{"enable_npugraph_ex":true,"enable_static_kernel":false},"enable_cpu_binding":true,"enable_fused_mc2":0,"enable_shared_expert_dp":true,"multistream_overlap_shared_expert":true}'
