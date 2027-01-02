@@ -132,7 +132,12 @@ def _copytree() -> int:
             if not gen:
                 raise SystemExit("无法判定代次：%s（%s）" % (preset, "; ".join(map(str, findings))))
             base = DST / gen / rel.parent
-        for dir_name, payload in split_preset(data, base.name):
+        base_name = base.name
+        pooled = any((pt.get("pd_launch") or {}).get("backend")
+                     for pt in (data.get("points") or {}).values())
+        if pooled and not base_name.endswith(("_dram", "_ssd")):
+            base_name += "_dram"
+        for dir_name, payload in split_preset(data, base_name):
             dst = base.parent / dir_name / "preset.json"
             dst.parent.mkdir(parents=True, exist_ok=True)
             dst.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n",
@@ -228,11 +233,11 @@ def main(argv=None) -> int:
         old = yaml.safe_load(out.read_text(encoding="utf-8")) or {}
         old_n = int(old.get("recipe_count") or 0)
         print("catalog recipes:", old_n, "now:", doc["recipe_count"])
-        return 0 if old_n == doc["recipe_count"] == 105 else 1
+        return 0 if old_n == doc["recipe_count"] == 202 else 1
     out.write_text(yaml.safe_dump(doc, allow_unicode=True, sort_keys=False), encoding="utf-8", newline="\n")
     print("catalog:", out, "recipes:", doc["recipe_count"],
           "families:", len(doc["families"]))
-    return 0 if doc["recipe_count"] == 105 else 1
+    return 0 if doc["recipe_count"] == 202 else 1
 
 
 if __name__ == "__main__":
