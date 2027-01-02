@@ -90,8 +90,10 @@ def normalise_ctx(ctx: dict) -> dict:
             raise ValueError("nodes[] 缺 host：%r" % (n,))
         if port is None:
             raise ValueError("节点 %s 缺 port（vLLM 服务端口）" % host)
+        ports = n.get("ports")
+        ports = [int(p) for p in ports] if isinstance(ports, (list, tuple)) and ports else [int(port)]
         norm_nodes.append({"name": str(n.get("name") or host), "role": _role(n.get("role")),
-                           "host": host, "port": int(port), "npus": _npus(n)})
+                           "host": host, "port": int(port), "ports": ports, "npus": _npus(n)})
     pool = ctx.get("pool") or {}
     total_gib = pool.get("total_gib")
     if total_gib is None and pool.get("per_node_dram_gib") is not None:
@@ -109,11 +111,30 @@ def normalise_ctx(ctx: dict) -> dict:
     d_nodes = [n for n in norm_nodes if n["role"] == "D"]
     single = [n for n in norm_nodes if n["role"] == "single"]
     engines_p = p_nodes or single
-    # 活动客户端数 = P 卡数 + D 卡数（单机合并部署按该节点的卡数）；卡数没给就不写死
     npu_sum = sum(n["npus"] for n in engines_p + d_nodes) if all(
         n["npus"] is not None for n in engines_p + d_nodes) else None
+    segments = int(ctx.get("expected_segments") or len(norm_nodes))
+    mode = str(ctx.get("mode") or "standalone")
+    # master_active_clients 只统计“挂了 segment 的客户端”（holder），vLLM 的 global_segment_size=0
+    # 纯请求者不计入（A3 1P1D 实测：holder=2、32 个 vLLM rank 在跑时仍为 2）。
+    if backend == "mooncake" and mode == "standalone":
+        active_clients = segments
+    elif mode == "standalone" and npu_sum is not None:
+        active_clients = npu_sum + segments
+    else:
+        active_clients = npu_sum
     bench_host = str(workload.get("host") or (engines_p[0]["host"] if engines_p else "")).strip()
+    bench_port = int(workload.get("port") or (engines_p[0]["port"] if engines_p else 0))
+    # PD 分离：压测入口必须是 router，不能直连 D 节点（D 直连 /v1/models 会 403）
+    router = ctx.get("router") or {}
+    if p_nodes and d_nodes and router.get("host") and router.get("port"):
+        bench_host = str(router["host"])
+        bench_port = int(router["port"])
     sla = dict(ctx.get("sla") or {})
+    p_endpoints = ["%s:%d" % (n["host"], p) for n in engines_p for p in n["ports"]]
+    d_endpoints = ["%s:%d" % (n["host"], p) for n in d_nodes for p in n["ports"]]
+    # 并发必须覆盖 P/D 的全部对外端点，否则多端口 DP 有 rank 永远不会被调度（W0 资源门禁）
+    max_concurrency = max(int(need("max_concurrency")), len(p_endpoints), len(d_endpoints))
     return {
         "cluster": str(ctx.get("cluster") or "default-cluster"),
         "backend": backend,
@@ -128,26 +149,27 @@ def normalise_ctx(ctx: dict) -> dict:
         "meta_host": (pool.get("meta") or {}).get("host"),
         "meta_metrics_port": (pool.get("meta") or {}).get("metrics_port"),
         "bench_host": bench_host,
-        "bench_port": int(workload.get("port") or (engines_p[0]["port"] if engines_p else 0)),
+        "bench_port": bench_port,
         "endpoint": str(workload.get("endpoint") or "/v1/chat/completions"),
         "model_name": str(workload.get("model") or workload.get("served_model_name") or ""),
         "tokenizer": str(workload.get("tokenizer") or ""),
-        "container": str(workload.get("container") or ""),
+        "container": str(workload.get("container") or ctx.get("container") or ""),
         "prefix_len": int(need("prefix_len")),
         "suffix_len": int(workload.get("suffix_len") or 0),
         "output_len": int(need("output_len")),
         "num_prompts": int(workload.get("num_prompts") or 500),
         "num_prefixes": int(workload.get("num_prefixes") or 100),
-        "max_concurrency": int(need("max_concurrency")),
+        "max_concurrency": max_concurrency,
         "seed_warmup": int(workload.get("seed_warmup") or 136001),
         "seed_bench": int(workload.get("seed_bench") or 136010),
         "sla": sla,
-        "expected_active_clients": npu_sum,
+        "expected_active_clients": active_clients,
         # standalone：每台一个 holder / Provider；只贡献容量的节点不在 nodes[] 里，由调用方用 expected_segments 告知总数
-        "expected_segments": int(ctx.get("expected_segments") or len(norm_nodes)),
+        "expected_segments": segments,
         "expected_mounts": len(engines_p) + len(d_nodes),
-        "p_endpoints": ["%s:%d" % (n["host"], n["port"]) for n in engines_p],
-        "d_endpoints": ["%s:%d" % (n["host"], n["port"]) for n in d_nodes],
+        "pd": bool(p_nodes and d_nodes),
+        "p_endpoints": p_endpoints,
+        "d_endpoints": d_endpoints,
         "servers": sorted({n["host"] for n in norm_nodes}
                           | set(str(h) for h in ((pool.get("master") or {}).get("hosts") or []))
                           | ({str(pool["meta"]["host"])} if (pool.get("meta") or {}).get("host") else set())),
@@ -171,12 +193,16 @@ def _var_lines(c: dict) -> list:
         line("ACCEPT_BACKEND", c["backend"]),
         line("ACCEPT_MODE", c["mode"]),
         "export ACCEPT_LEVEL=%d" % c["level"],
-        line("ACCEPT_TIER", c["tier"]),
+        'export ACCEPT_TIER="${ACCEPT_TIER:-%s}"' % c["tier"],
         "",
         "# ---- 压测入口（默认 PD 代理）",
-        'export BENCH_HOST="${BENCH_HOST:-%s}"' % c["bench_host"],
-        'export BENCH_PORT="${BENCH_PORT:-%d}"' % c["bench_port"],
+        ('export BENCH_HOST="${BENCH_HOST:-${P0_IP:-%s}}"' if c["pd"] else 'export BENCH_HOST="${BENCH_HOST:-%s}"')
+        % c["bench_host"],
+        ('export BENCH_PORT="${BENCH_PORT:-${ROUTER_PORT:-%d}}"' if c["pd"] else 'export BENCH_PORT="${BENCH_PORT:-%d}"')
+        % c["bench_port"],
         'export BENCH_ENDPOINT="${BENCH_ENDPOINT:-%s}"' % c["endpoint"],
+        # PD 路由（load_balance_proxy_server_example.py）只暴露 /healthcheck，不是 /health
+        'export BENCH_HEALTH_PATH="${BENCH_HEALTH_PATH:-%s}"' % ("/healthcheck" if c["pd"] else "/health"),
         'export MODEL_NAME="${MODEL_NAME:-%s}"' % c["model_name"],
         'export TOKENIZER="${TOKENIZER:-%s}"' % c["tokenizer"],
         'export BENCH_CONTAINER="${BENCH_CONTAINER:-%s}"' % c["container"],
@@ -187,7 +213,7 @@ def _var_lines(c: dict) -> list:
         "export OUTPUT_LEN=%d" % c["output_len"],
         "export NUM_PROMPTS=%d" % c["num_prompts"],
         "export NUM_PREFIXES=%d" % c["num_prefixes"],
-        "export MAX_CONCURRENCY=%d" % c["max_concurrency"],
+        'export MAX_CONCURRENCY="${MAX_CONCURRENCY:-%d}"' % c["max_concurrency"],
         "export SEED_WARMUP=%d" % c["seed_warmup"],
         "export SEED_BENCH=%d" % c["seed_bench"],
         "export WARMUP_PROMPTS=%d" % max(10, c["expected_mounts"] * 2),
@@ -209,7 +235,7 @@ def _var_lines(c: dict) -> list:
         "export SERVERS=%s" % _sh(" ".join(c["servers"])),
         "export MASTER_METRICS=%s" % _sh(" ".join(
             "%s:%s" % (h, c["master_metrics_port"]) for h in c["master_hosts"])),
-        "export META_HOST=%s" % _sh(c["meta_host"] or ""),
+        'export META_HOST="${META_HOST:-${P0_IP:-%s}}"' % (c["meta_host"] or ""),
         "export META_METRICS_PORT=%s" % _sh(c["meta_metrics_port"] or ""),
         'export META_CONTAINER="${META_CONTAINER:-$BENCH_CONTAINER}"',
         "export AUDIT_LOG_PATH=/var/log/memcache_hybrid/logs/mmc-meta-audit.log",
@@ -229,7 +255,7 @@ export SSH_USER="${SSH_USER:-}"
 export NPU_SMI_CMD="${NPU_SMI_CMD:-npu-smi info}"
 export VLLM_BENCH_EXTRA_ARGS="${VLLM_BENCH_EXTRA_ARGS:-}"
 export AIPERF_EXTRA_ARGS="${AIPERF_EXTRA_ARGS:-}"
-export BENCH_RESULT_DIR="${BENCH_RESULT_DIR:-}"     # 容器内可见的结果目录（用 BENCH_CONTAINER 时必填）
+export BENCH_RESULT_DIR="${BENCH_RESULT_DIR:-$RESULT_DIR}"   # 容器内可见的结果目录（bundle 目录已挂进容器）
 export GUARD_SWAP_OUT_MAX="${GUARD_SWAP_OUT_MAX:-0.05}"
 export GUARD_LOAD_BACK_MAX="${GUARD_LOAD_BACK_MAX:-0.10}"
 export GUARD_KV_USAGE_MAX="${GUARD_KV_USAGE_MAX:-0.95}"
@@ -450,6 +476,10 @@ ENV_HEAD = """#!/usr/bin/env bash
 # 变量可用环境变量覆盖；函数供 run_*.sh / 99_collect.sh 共用。不要手工改写业务判断。
 set -o pipefail
 export ACCEPT_HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# 与部署包同目录时跟随 00_vars.sh：现场只改 NODE_IPS，验收的 P0_IP / ROUTER_PORT 一起生效
+if [ -f "$ACCEPT_HERE/../02_deploy/00_vars.sh" ]; then
+  . "$ACCEPT_HERE/../02_deploy/00_vars.sh"
+fi
 """
 
 RUN_WARMUP_GATE = r'''#!/usr/bin/env bash
@@ -488,11 +518,11 @@ else
 fi
 code=""
 for i in 1 2 3 4 5; do
-  code=$(accept_curl -o /dev/null -w '%{http_code}' "http://$BENCH_HOST:$BENCH_PORT/health" 2>/dev/null) || code=""
+  code=$(accept_curl -o /dev/null -w '%{http_code}' "http://$BENCH_HOST:$BENCH_PORT$BENCH_HEALTH_PATH" 2>/dev/null) || code=""
   [ "$code" = "200" ] && break
   sleep 2
 done
-[ "$code" = "200" ] || W0_FAIL+=("压测入口 http://$BENCH_HOST:$BENCH_PORT/health 不可用 (http_code=${code:-none})")
+[ "$code" = "200" ] || W0_FAIL+=("压测入口 http://$BENCH_HOST:$BENCH_PORT$BENCH_HEALTH_PATH 不可用 (http_code=${code:-none})")
 if [ "${#W0_FAIL[@]}" -gt 0 ]; then
   printf '{"stage":"W0","pass":false,"engine":"%s","checks":[%s]}\n' "$ENGINE" \
     "$(printf '"%s",' "${W0_FAIL[@]}" | sed 's/,$//')" > "$RESULT_DIR/W0_static.json"
@@ -540,7 +570,7 @@ for e in $MASTER_METRICS; do
     CLIENTS=$(metric_sum "$f" memcache_active_clients)
   fi
   if [ -n "$EXPECT_ACTIVE_CLIENTS" ]; then
-    [ "$CLIENTS" = "$EXPECT_ACTIVE_CLIENTS" ] || GATE_FAIL+=("master $(ep_host "$e") active_clients=$CLIENTS，期望 $EXPECT_ACTIVE_CLIENTS（P 卡数 + D 卡数）")
+    [ "$CLIENTS" = "$EXPECT_ACTIVE_CLIENTS" ] || GATE_FAIL+=("master $(ep_host "$e") active_clients=$CLIENTS，期望 $EXPECT_ACTIVE_CLIENTS（mooncake=holder 段数；memcache=P/D 卡+Provider）")
   fi
 done
 if [ "$ACCEPT_BACKEND" = memcache ]; then
@@ -1091,7 +1121,7 @@ python judge_offline.py accept_<集群>_<时间>.tar.gz        # 生成 report.j
 | 资源利用 | 并发 ≥ P 实例数 且 ≥ D 实例数 | — | 否则 |
 
 每级加压后的守门量：Failed = 0、抢占数 = 0、换出比 < 5%、回捞比 < 10%、P 侧 `kv_cache_usage_perc` < 0.95、
-每台服务器 MemAvailable > 0、活动客户端数 = P 卡数 + D 卡数、日志里没有错误码 -800 / -707 / -12 / -3004。
+每台服务器 MemAvailable > 0、活动客户端数按后端口径（mooncake=holder 段数；memcache=P/D 卡+Provider）、日志里没有错误码 -800 / -707 / -12 / -3004。
 
 `run_staged.sh` 在每级结束后**当场**检查其中能在线算的六项（失败数、抢占数、`kv_cache_usage_perc`、
 MemAvailable、活动客户端数、错误码），任一不过立即停止、不再升级。换出比和回捞比需要前后两份池快照做差，
