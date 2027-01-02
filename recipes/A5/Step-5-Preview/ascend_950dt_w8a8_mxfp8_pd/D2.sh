@@ -1,0 +1,56 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc --device /dev/ummu --device /dev/uburma \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /etc/hccn.conf:/etc/hccn.conf:ro \
+  -v /usr/local/Ascend/firmware:/usr/local/Ascend/firmware:ro \
+  -v /var/log/npu:/usr/slog \
+  -v /lib64:/lib64:ro \
+  -v /usr/local/sbin:/usr/local/sbin:ro \
+  -v /usr/bin/urma_admin:/usr/bin/urma_admin:ro \
+  -v /etc/hccl_rootinfo.json:/etc/hccl_rootinfo.json:ro \
+  -v /etc/hixlep:/etc/hixlep:ro \
+  -v /lib/route.conf:/lib/route.conf:ro \
+  --ulimit memlock=-1:-1 \
+  --net=host --shm-size=60g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_USE_FASTOKENS=1 \
+  -e HCCL_BUFFSIZE=1024 \
+  -e HCCL_OP_EXPANSION_MODE=CCU_MS \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  -e GLOO_SOCKET_IFNAME="$IFACE_NAME" \
+  -e HCCL_IF_IP="$NODE_IP" \
+  -e HCCL_SOCKET_IFNAME="$IFACE_NAME" \
+  -e HCCL_IF_BASE_PORT=56000 \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a5 \
+  vllm serve Eco-Tech/Step-5-Preview-w8a8-mxfp8 \
+  --data-parallel-backend mp \
+  --distributed-executor-backend mp \
+  --max-model-len 1048576 \
+  --served-model-name step \
+  --max-num-seqs 256 \
+  --gpu-memory-utilization 0.9 \
+  --allowed-local-media-path / \
+  --prefix-cache-retention-interval 2048 \
+  --additional-config '{"enable_flashcomm1":true,"enable_shared_expert_dp":true,"multistream_overlap_shared_expert":true}' \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --kv-transfer-config '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"48200","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":4,"pp_size":4,"pp_layer_partition":"24,25,25,18","pcp_size":1,"dcp_size":1},"decode":{"dp_size":8,"tp_size":4,"pp_size":1,"pcp_size":1,"dcp_size":1}},"engine_id":"decode-0"}' \
+  --tensor-parallel-size 4 \
+  --data-parallel-size 8 \
+  --data-parallel-size-local 2 \
+  --data-parallel-address $DECODE_NODE_1 \
+  --data-parallel-start-rank 4 \
+  --enable-expert-parallel \
+  --headless \
+  --trust-remote-code \
+  --port 7778 \
+  --host $DECODE_NODE_3 \
+  --data-parallel-rpc-port 13389 \
+  --max-num-batched-tokens 2048 \
+  --speculative-config '{"num_speculative_tokens":3,"method":"mtp"}'

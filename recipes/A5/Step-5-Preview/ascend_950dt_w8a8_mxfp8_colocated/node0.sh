@@ -1,0 +1,52 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc --device /dev/ummu --device /dev/uburma \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /etc/hccn.conf:/etc/hccn.conf:ro \
+  -v /usr/local/Ascend/firmware:/usr/local/Ascend/firmware:ro \
+  -v /var/log/npu:/usr/slog \
+  -v /lib64:/lib64:ro \
+  -v /usr/local/sbin:/usr/local/sbin:ro \
+  -v /usr/bin/urma_admin:/usr/bin/urma_admin:ro \
+  -v /etc/hccl_rootinfo.json:/etc/hccl_rootinfo.json:ro \
+  -v /etc/hixlep:/etc/hixlep:ro \
+  -v /lib/route.conf:/lib/route.conf:ro \
+  --net=host --shm-size=60g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e VLLM_USE_FASTOKENS=1 \
+  -e HCCL_BUFFSIZE=1024 \
+  -e HCCL_OP_EXPANSION_MODE=CCU_MS \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e NCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_IF_IP=$NODE_IP \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a5 \
+  vllm serve Eco-Tech/Step-5-Preview-w8a8-mxfp8 \
+  --distributed-executor-backend mp \
+  --max-model-len 1048576 \
+  --max-num-batched-tokens 16384 \
+  --host $LOCAL_IP \
+  --port 7778 \
+  --served-model-name step \
+  --max-num-seqs 256 \
+  --enable-expert-parallel \
+  --gpu-memory-utilization 0.9 \
+  --allowed-local-media-path / \
+  --prefix-cache-retention-interval 2048 \
+  --additional-config '{"enable_flashcomm1":true,"enable_shared_expert_dp":true,"multistream_overlap_shared_expert":true}' \
+  --data-parallel-size 4 \
+  --data-parallel-address $HEAD_IP \
+  --trust-remote-code \
+  --tensor-parallel-size 4 \
+  --data-parallel-size-local 2 \
+  --data-parallel-rpc-port 13389 \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --enable-auto-tool-choice \
+  --tool-call-parser step5 \
+  --reasoning-parser step5 \
+  --speculative-config '{"num_speculative_tokens":3,"method":"mtp"}'
