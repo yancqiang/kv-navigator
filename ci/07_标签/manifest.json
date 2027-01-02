@@ -6716,7 +6716,7 @@
       "summary": "DATA_OK files=9 params=79 formulas=34 constraints=45 playbook_actions=11 gates=17 scenes=4 hardware=3 recipe_vars=62 docs=59"
     }
   },
-  "parent_commit": "0979d4a2332177c6ac1162e0635091274d0efafc",
+  "parent_commit": "710cf369c0a68f3241b422d48db5679f9c9db1c4",
   "policy": {
     "read_only": [
       "ci/03_候选",
@@ -6752,7 +6752,7 @@
       "files": 430
     },
     "ci/08_快照": {
-      "digest": "3c00f69af0d6fd3da161363785b144b08dba8b1680091d4d8365f956caa8ee1a",
+      "digest": "cc2e59ab374923d11850fc7bfa3238fadca4cc7dd566777b4e40e9e9425f13fd",
       "files": 7
     },
     "recipes": {
