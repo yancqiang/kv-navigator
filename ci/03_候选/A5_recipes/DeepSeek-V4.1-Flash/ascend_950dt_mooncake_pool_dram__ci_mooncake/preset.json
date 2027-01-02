@@ -1,0 +1,1007 @@
+{
+ "preset": "ascend_950dt_mooncake_pool_dram__ci_mooncake",
+  "kv_offload": "mooncake",
+ "label": "Mooncake 1P1D(DP8/TP1 + DP8/TP1)",
+ "hardware": "ascend_950dt",
+ "strategy": "pd_cluster",
+ "variant": "default",
+ "default": false,
+ "source": {
+  "label": "DeepSeek-V4.1-Flash §5.3.4 · 950DT Mooncake",
+  "href": "https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/DeepSeek-V4.1-Flash.html#deepseek-v41-950dt-mooncake-pool",
+  "revision": "a201a3291b3fb925d58f099c480f2f969a763f9a"
+ },
+ "image": {
+  "vllm": "quay.io/ascend/vllm-ascend:v0.34.0rc1-a5"
+ },
+ "points": {
+  "default": {
+   "hardware": "ascend_950dt",
+   "docker_vllm_version": "0.34.0",
+   "strategy": "pd_cluster",
+   "variant": "default",
+   "hub": "huggingface",
+   "checkpoint_url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017",
+   "node_count": 2,
+   "deploy_type": "pd_cluster",
+   "preset": "ascend_950dt_mooncake_pool_dram__ci_mooncake",
+   "env": {},
+   "docker_image": "quay.io/ascend/vllm-ascend:v0.34.0rc1-a5",
+   "clients": {
+    "endpoint": "/v1/chat/completions",
+    "model_id": "dsv41",
+    "host": "localhost",
+    "port": "1999",
+    "verify_command": "curl --fail-with-body -sS -X POST http://localhost:1999/v1/chat/completions \\\n  -H 'Content-Type: application/json' \\\n  --data-raw '{\n  \"model\": \"dsv41\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Hello\"\n    }\n  ],\n  \"max_tokens\": 16\n}'",
+    "benchmark_command": "vllm bench serve \\\n  --model '${MODEL_PATH}' \\\n  --host localhost \\\n  --port 1999 \\\n  --backend openai-chat \\\n  --dataset-name random \\\n  --endpoint /v1/chat/completions \\\n  --served-model-name dsv41"
+   },
+   "pd_router": "ascend",
+   "pd_connector": "mooncake_ascend",
+   "kv_offload": "ascend_store_mooncake",
+   "pd_launch": {
+    "setup_url": "https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/tutorials/models/DeepSeek-V4.1-Flash.html#deepseek-v41-950dt-mooncake-pool",
+    "hosts": [
+     "p",
+     "d"
+    ],
+    "proxy": {
+     "host": "p",
+     "args": [
+      "--workers",
+      "4"
+     ]
+    },
+    "model_path": "${MODEL_PATH}",
+    "unset_env": [
+     "VLLM_DEEP_GEMM_WARMUP",
+     "VLLM_ENGINE_READY_TIMEOUT_S"
+    ],
+    "container": {
+     "name": "deepseek-v41-950dt",
+     "shm_size": "512g",
+     "volumes": [
+      "${MODEL_PATH}:${MODEL_PATH}:ro",
+      "/lib/route.conf:/lib/route.conf:ro",
+      "/etc/hccl_rootinfo.json:/etc/hccl_rootinfo.json:ro",
+      "/usr/bin/urma_admin:/usr/bin/urma_admin:ro",
+      "/etc/hccn.conf:/etc/hccn.conf:ro"
+     ],
+     "devices": [
+      "/dev/ummu",
+      "/dev/uburma"
+     ],
+     "passthrough_env": [
+      "MODEL_PATH"
+     ],
+     "note": "Install the Mooncake NPU client with layerwise session and range APIs on both nodes as described in §5.3.4."
+    },
+    "pool_config": [
+     {
+      "id": "mooncake",
+      "label": "mooncake.json",
+      "path": "$MOONCAKE_CONFIG_PATH",
+      "default": "$HOME/dsv41-pd/mooncake.json",
+      "content": {
+       "metadata_server": "P2PHANDSHAKE",
+       "protocol": "ascend",
+       "device_name": "",
+       "master_server_address": "${HOST_P}:50088",
+       "global_segment_size": "25GB"
+      }
+     }
+    ],
+    "pool_service": [
+     {
+      "id": "master",
+      "label": "Mooncake Master",
+      "host": "p",
+      "description": "The Master grants a five-minute KV lease for layerwise reads.",
+      "ready_when": "Check for default_kv_lease_ttl=300000 in the Master startup log.",
+      "command": "mooncake_master --rpc_port=50088 --metrics_port=19003 --default_kv_lease_ttl=300000"
+     }
+    ],
+    "stages": [
+     {
+      "start": [
+       "d0"
+      ],
+      "wait": "http_ready"
+     },
+     {
+      "start": [
+       "p0"
+      ],
+      "wait": "http_ready"
+     },
+     {
+      "start": [
+       "proxy"
+      ]
+     }
+    ],
+    "backend": "ascend_store_mooncake",
+    "preflight": [],
+    "inputs": [
+     {
+      "key": "hosts.p.address",
+      "host": "p",
+      "variable": "HOST_P",
+      "label": "p address"
+     },
+     {
+      "key": "hosts.d.address",
+      "host": "d",
+      "variable": "HOST_D",
+      "label": "d address"
+     },
+     {
+      "key": "hosts.p.NIC_NAME",
+      "host": "p",
+      "variable": "NIC_NAME",
+      "label": "NIC_NAME"
+     },
+     {
+      "key": "hosts.p.MOONCAKE_CONFIG_PATH",
+      "host": "p",
+      "variable": "MOONCAKE_CONFIG_PATH",
+      "label": "MOONCAKE_CONFIG_PATH"
+     },
+     {
+      "key": "hosts.p.MODEL_PATH",
+      "host": "p",
+      "variable": "MODEL_PATH",
+      "label": "MODEL_PATH"
+     },
+     {
+      "key": "hosts.d.NIC_NAME",
+      "host": "d",
+      "variable": "NIC_NAME",
+      "label": "NIC_NAME"
+     },
+     {
+      "key": "hosts.d.MOONCAKE_CONFIG_PATH",
+      "host": "d",
+      "variable": "MOONCAKE_CONFIG_PATH",
+      "label": "MOONCAKE_CONFIG_PATH"
+     },
+     {
+      "key": "hosts.d.MODEL_PATH",
+      "host": "d",
+      "variable": "MODEL_PATH",
+      "label": "MODEL_PATH"
+     }
+    ],
+    "steps": {
+     "container": {
+      "note": "Install the Mooncake NPU client with layerwise session and range APIs on both nodes as described in §5.3.4.",
+      "shm_size": "512g",
+      "name": "deepseek-v41-950dt",
+      "hosts": [
+       {
+        "host": "p",
+        "shm_size": "512g",
+        "name": "deepseek-v41-950dt",
+        "npu_ids": [
+         0,
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7
+        ],
+        "host_prep": "",
+        "volumes": [
+         "\"${MODEL_PATH}\":\"${MODEL_PATH}\":ro",
+         "/lib/route.conf:/lib/route.conf:ro",
+         "/etc/hccl_rootinfo.json:/etc/hccl_rootinfo.json:ro",
+         "/usr/bin/urma_admin:/usr/bin/urma_admin:ro",
+         "/etc/hccn.conf:/etc/hccn.conf:ro"
+        ],
+        "devices": [
+         "/dev/ummu",
+         "/dev/uburma"
+        ],
+        "passthrough_env": [
+         "MODEL_PATH"
+        ],
+        "required": [
+         "MODEL_PATH"
+        ],
+        "note": "Install the Mooncake NPU client with layerwise session and range APIs on both nodes as described in §5.3.4.",
+        "command": "# Install the Mooncake NPU client with layerwise session and range APIs on both nodes as described in §5.3.4.\nset -eu\n: \"${MODEL_PATH:?Set this value in the Endpoints panel or export it on the host before pasting}\"\nexport IMAGE=quay.io/ascend/vllm-ascend:v0.34.0rc1-a5\nexport NAME=\"deepseek-v41-950dt\"\ndocker run -it --name \"$NAME\" \\\n  --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \\\n  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \\\n  --device /dev/davinci_manager --device /dev/hisi_hdc \\\n  --privileged --net=host \\\n  --shm-size=512g \\\n  --device /dev/ummu \\\n  --device /dev/uburma \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  -v \"${MODEL_PATH}\":\"${MODEL_PATH}\":ro \\\n  -v /lib/route.conf:/lib/route.conf:ro \\\n  -v /etc/hccl_rootinfo.json:/etc/hccl_rootinfo.json:ro \\\n  -v /usr/bin/urma_admin:/usr/bin/urma_admin:ro \\\n  -v /etc/hccn.conf:/etc/hccn.conf:ro \\\n  -v ~/.cache/huggingface:/root/.cache/huggingface \\\n  -e MODEL_PATH \\\n  \"$IMAGE\" bash"
+       },
+       {
+        "host": "d",
+        "shm_size": "512g",
+        "name": "deepseek-v41-950dt",
+        "npu_ids": [
+         0,
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7
+        ],
+        "host_prep": "",
+        "volumes": [
+         "\"${MODEL_PATH}\":\"${MODEL_PATH}\":ro",
+         "/lib/route.conf:/lib/route.conf:ro",
+         "/etc/hccl_rootinfo.json:/etc/hccl_rootinfo.json:ro",
+         "/usr/bin/urma_admin:/usr/bin/urma_admin:ro",
+         "/etc/hccn.conf:/etc/hccn.conf:ro"
+        ],
+        "devices": [
+         "/dev/ummu",
+         "/dev/uburma"
+        ],
+        "passthrough_env": [
+         "MODEL_PATH"
+        ],
+        "required": [
+         "MODEL_PATH"
+        ],
+        "note": "Install the Mooncake NPU client with layerwise session and range APIs on both nodes as described in §5.3.4.",
+        "command": "# Install the Mooncake NPU client with layerwise session and range APIs on both nodes as described in §5.3.4.\nset -eu\n: \"${MODEL_PATH:?Set this value in the Endpoints panel or export it on the host before pasting}\"\nexport IMAGE=quay.io/ascend/vllm-ascend:v0.34.0rc1-a5\nexport NAME=\"deepseek-v41-950dt\"\ndocker run -it --name \"$NAME\" \\\n  --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \\\n  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \\\n  --device /dev/davinci_manager --device /dev/hisi_hdc \\\n  --privileged --net=host \\\n  --shm-size=512g \\\n  --device /dev/ummu \\\n  --device /dev/uburma \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  -v \"${MODEL_PATH}\":\"${MODEL_PATH}\":ro \\\n  -v /lib/route.conf:/lib/route.conf:ro \\\n  -v /etc/hccl_rootinfo.json:/etc/hccl_rootinfo.json:ro \\\n  -v /usr/bin/urma_admin:/usr/bin/urma_admin:ro \\\n  -v /etc/hccn.conf:/etc/hccn.conf:ro \\\n  -v ~/.cache/huggingface:/root/.cache/huggingface \\\n  -e MODEL_PATH \\\n  \"$IMAGE\" bash"
+       }
+      ]
+     },
+     "config": [
+      {
+       "id": "mooncake",
+       "label": "mooncake.json",
+       "host": "p",
+       "hosts": [
+        "p"
+       ],
+       "path": "$MOONCAKE_CONFIG_PATH",
+       "note": "",
+       "format": "json",
+       "file_content": "{\n  \"metadata_server\": \"P2PHANDSHAKE\",\n  \"protocol\": \"ascend\",\n  \"device_name\": \"\",\n  \"master_server_address\": \"${HOST_P}:50088\",\n  \"global_segment_size\": \"25GB\"\n}",
+       "default_path": "$HOME/dsv41-pd/mooncake.json",
+       "command": "set -eu\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\n: \"${HOST_P:?Set this value in the Endpoints panel or export it before pasting}\"\nmkdir -p \"$(dirname \"${MOONCAKE_CONFIG_PATH}\")\"\npython3 -c 'import json, sys\nsys.stdout.write(sys.stdin.read() % tuple(json.dumps(v, ensure_ascii=False)[1:-1] for v in sys.argv[1:]))' \"${HOST_P}\" > \"${MOONCAKE_CONFIG_PATH}\" <<'JSON'\n{\n  \"metadata_server\": \"P2PHANDSHAKE\",\n  \"protocol\": \"ascend\",\n  \"device_name\": \"\",\n  \"master_server_address\": \"%s:50088\",\n  \"global_segment_size\": \"25GB\"\n}\nJSON"
+      },
+      {
+       "id": "mooncake",
+       "label": "mooncake.json",
+       "host": "d",
+       "hosts": [
+        "d"
+       ],
+       "path": "$MOONCAKE_CONFIG_PATH",
+       "note": "",
+       "format": "json",
+       "file_content": "{\n  \"metadata_server\": \"P2PHANDSHAKE\",\n  \"protocol\": \"ascend\",\n  \"device_name\": \"\",\n  \"master_server_address\": \"${HOST_P}:50088\",\n  \"global_segment_size\": \"25GB\"\n}",
+       "default_path": "$HOME/dsv41-pd/mooncake.json",
+       "command": "set -eu\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\n: \"${HOST_P:?Set this value in the Endpoints panel or export it before pasting}\"\nmkdir -p \"$(dirname \"${MOONCAKE_CONFIG_PATH}\")\"\npython3 -c 'import json, sys\nsys.stdout.write(sys.stdin.read() % tuple(json.dumps(v, ensure_ascii=False)[1:-1] for v in sys.argv[1:]))' \"${HOST_P}\" > \"${MOONCAKE_CONFIG_PATH}\" <<'JSON'\n{\n  \"metadata_server\": \"P2PHANDSHAKE\",\n  \"protocol\": \"ascend\",\n  \"device_name\": \"\",\n  \"master_server_address\": \"%s:50088\",\n  \"global_segment_size\": \"25GB\"\n}\nJSON"
+      }
+     ],
+     "service": [
+      {
+       "id": "master",
+       "label": "Mooncake Master",
+       "host": "p",
+       "description": "The Master grants a five-minute KV lease for layerwise reads. Check for default_kv_lease_ttl=300000 in the Master startup log.",
+       "note": "",
+       "command": "# Check for default_kv_lease_ttl=300000 in the Master startup log.\nmooncake_master --rpc_port=50088 --metrics_port=19003 --default_kv_lease_ttl=300000"
+      }
+     ]
+    }
+   },
+   "prefill": {
+    "nodes": 1,
+    "parallelism": "dep",
+    "tp": 1,
+    "pp": 1,
+    "pcp": 1,
+    "dcp": 1,
+    "dpSize": 8,
+    "dpLocal": 8,
+    "poolGpus": 8,
+    "currentNode": 0,
+    "startRank": 0,
+    "internalDp": false,
+    "node_rank": 0,
+    "host": "p",
+    "processes": [
+     {
+      "id": "p0",
+      "host": "p",
+      "devices": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      "dp_start": 0,
+      "local_dp": 8,
+      "http_port": 7100,
+      "http_ports": [
+       7100,
+       7101,
+       7102,
+       7103,
+       7104,
+       7105,
+       7106,
+       7107
+      ],
+      "args": [
+       "--prefill-context-parallel-size",
+       "1",
+       "--max-num-batched-tokens",
+       "8192"
+      ],
+      "role": "prefill",
+      "argv": [
+       "bash",
+       "-c",
+       "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_P}\"\nexport VLLM_HOST_IP=\"${HOST_P}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1024\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }\nexec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\",\"enforce_eager\":true}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_P}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --data-parallel-address \"${HOST_P}\" \\\n  --max-num-seqs 16 \\\n  --gpu-memory-utilization 0.90 \\\n  --swa-bounded-replay \\\n  --enforce-eager \\\n  --additional-config '{\"multistream_engram_overlap\":false,\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":26010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":true}}]}}' \\\n  --prefill-context-parallel-size 1 \\\n  --max-num-batched-tokens 8192"
+      ],
+      "env": {
+       "VLLM_USE_V2_MODEL_RUNNER": "1",
+       "HCCL_OP_EXPANSION_MODE": "CCU_SCHED",
+       "HCCL_CONNECT_TIMEOUT": "1200",
+       "HCCL_EXEC_TIMEOUT": "3600",
+       "VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS": "3000",
+       "OMP_PROC_BIND": "false",
+       "OMP_NUM_THREADS": "10",
+       "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+       "PYTHONHASHSEED": "0",
+       "VLLM_USE_FASTOKENS": "1",
+       "HCCL_IF_IP": "$HOST_P",
+       "VLLM_HOST_IP": "$HOST_P",
+       "ASCEND_LOCAL_COMM_RES": "{\"version\":\"1.3\"}",
+       "GLOO_SOCKET_IFNAME": "${NIC_NAME}",
+       "TP_SOCKET_IFNAME": "${NIC_NAME}",
+       "HCCL_SOCKET_IFNAME": "${NIC_NAME}",
+       "MOONCAKE_CONFIG_PATH": "${MOONCAKE_CONFIG_PATH}",
+       "HCCL_BUFFSIZE": "1024",
+       "VLLM_USE_RUST_FRONTEND": "0",
+       "ASCEND_RT_VISIBLE_DEVICES": "0,1,2,3,4,5,6,7"
+      },
+      "serve_argv": [
+       "vllm",
+       "serve",
+       "${MODEL_PATH}",
+       "--tokenizer-mode",
+       "deepseek_v41",
+       "--max-model-len",
+       "1048576",
+       "--block-size",
+       "128",
+       "--quantization",
+       "deepseek_v4_fp8",
+       "--engram-config",
+       "{\"cpu_offload\":true,\"dp_shared_memory\":true}",
+       "--trust-remote-code",
+       "--port",
+       "7100",
+       "--tensor-parallel-size",
+       "1",
+       "--pipeline-parallel-size",
+       "1",
+       "--data-parallel-size",
+       "8",
+       "--data-parallel-size-local",
+       "8",
+       "--data-parallel-start-rank",
+       "0",
+       "--data-parallel-multi-port-external-lb",
+       "--enable-expert-parallel",
+       "--tool-call-parser",
+       "deepseek_v41",
+       "--enable-auto-tool-choice",
+       "--reasoning-parser",
+       "deepseek_v41",
+       "--speculative-config",
+       "{\"num_speculative_tokens\":5,\"method\":\"dspark\",\"enforce_eager\":true}",
+       "--served-model-name",
+       "dsv41",
+       "--host",
+       "$HOST_P",
+       "--data-parallel-rpc-port",
+       "12321",
+       "--renderer-num-workers",
+       "4",
+       "--no-enable-prefix-caching",
+       "--data-parallel-address",
+       "$HOST_P",
+       "--max-num-seqs",
+       "16",
+       "--gpu-memory-utilization",
+       "0.90",
+       "--swa-bounded-replay",
+       "--enforce-eager",
+       "--additional-config",
+       "{\"multistream_engram_overlap\":false,\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3}",
+       "--kv-transfer-config",
+       "{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":26010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":true}}]}}",
+       "--prefill-context-parallel-size",
+       "1",
+       "--max-num-batched-tokens",
+       "8192"
+      ],
+      "preflight_command": "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_P}\"\nexport VLLM_HOST_IP=\"${HOST_P}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1024\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }",
+      "launch_command": "exec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\",\"enforce_eager\":true}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_P}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --data-parallel-address \"${HOST_P}\" \\\n  --max-num-seqs 16 \\\n  --gpu-memory-utilization 0.90 \\\n  --swa-bounded-replay \\\n  --enforce-eager \\\n  --additional-config '{\"multistream_engram_overlap\":false,\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":26010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":true}}]}}' \\\n  --prefill-context-parallel-size 1 \\\n  --max-num-batched-tokens 8192",
+      "command": "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_P}\"\nexport VLLM_HOST_IP=\"${HOST_P}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1024\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }\nexec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\",\"enforce_eager\":true}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_P}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --data-parallel-address \"${HOST_P}\" \\\n  --max-num-seqs 16 \\\n  --gpu-memory-utilization 0.90 \\\n  --swa-bounded-replay \\\n  --enforce-eager \\\n  --additional-config '{\"multistream_engram_overlap\":false,\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":26010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":true}}]}}' \\\n  --prefill-context-parallel-size 1 \\\n  --max-num-batched-tokens 8192"
+     }
+    ],
+    "command": "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_P}\"\nexport VLLM_HOST_IP=\"${HOST_P}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1024\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }\nexec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\",\"enforce_eager\":true}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_P}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --data-parallel-address \"${HOST_P}\" \\\n  --max-num-seqs 16 \\\n  --gpu-memory-utilization 0.90 \\\n  --swa-bounded-replay \\\n  --enforce-eager \\\n  --additional-config '{\"multistream_engram_overlap\":false,\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":26010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":true}}]}}' \\\n  --prefill-context-parallel-size 1 \\\n  --max-num-batched-tokens 8192",
+    "argv": [
+     "bash",
+     "-c",
+     "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_P}\"\nexport VLLM_HOST_IP=\"${HOST_P}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1024\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }\nexec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\",\"enforce_eager\":true}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_P}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --data-parallel-address \"${HOST_P}\" \\\n  --max-num-seqs 16 \\\n  --gpu-memory-utilization 0.90 \\\n  --swa-bounded-replay \\\n  --enforce-eager \\\n  --additional-config '{\"multistream_engram_overlap\":false,\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":26010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":true}}]}}' \\\n  --prefill-context-parallel-size 1 \\\n  --max-num-batched-tokens 8192"
+    ],
+    "env": {
+     "VLLM_USE_V2_MODEL_RUNNER": "1",
+     "HCCL_OP_EXPANSION_MODE": "CCU_SCHED",
+     "HCCL_CONNECT_TIMEOUT": "1200",
+     "HCCL_EXEC_TIMEOUT": "3600",
+     "VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS": "3000",
+     "OMP_PROC_BIND": "false",
+     "OMP_NUM_THREADS": "10",
+     "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+     "PYTHONHASHSEED": "0",
+     "VLLM_USE_FASTOKENS": "1",
+     "HCCL_IF_IP": "$HOST_P",
+     "VLLM_HOST_IP": "$HOST_P",
+     "ASCEND_LOCAL_COMM_RES": "{\"version\":\"1.3\"}",
+     "GLOO_SOCKET_IFNAME": "${NIC_NAME}",
+     "TP_SOCKET_IFNAME": "${NIC_NAME}",
+     "HCCL_SOCKET_IFNAME": "${NIC_NAME}",
+     "MOONCAKE_CONFIG_PATH": "${MOONCAKE_CONFIG_PATH}",
+     "HCCL_BUFFSIZE": "1024",
+     "VLLM_USE_RUST_FRONTEND": "0",
+     "ASCEND_RT_VISIBLE_DEVICES": "0,1,2,3,4,5,6,7"
+    },
+    "node_commands": [
+     {
+      "node_rank": 0,
+      "host": "p",
+      "processes": [
+       {
+        "id": "p0",
+        "host": "p",
+        "devices": [
+         0,
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7
+        ],
+        "dp_start": 0,
+        "local_dp": 8,
+        "http_port": 7100,
+        "http_ports": [
+         7100,
+         7101,
+         7102,
+         7103,
+         7104,
+         7105,
+         7106,
+         7107
+        ],
+        "args": [
+         "--prefill-context-parallel-size",
+         "1",
+         "--max-num-batched-tokens",
+         "8192"
+        ],
+        "role": "prefill",
+        "argv": [
+         "bash",
+         "-c",
+         "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_P}\"\nexport VLLM_HOST_IP=\"${HOST_P}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1024\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }\nexec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\",\"enforce_eager\":true}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_P}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --data-parallel-address \"${HOST_P}\" \\\n  --max-num-seqs 16 \\\n  --gpu-memory-utilization 0.90 \\\n  --swa-bounded-replay \\\n  --enforce-eager \\\n  --additional-config '{\"multistream_engram_overlap\":false,\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":26010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":true}}]}}' \\\n  --prefill-context-parallel-size 1 \\\n  --max-num-batched-tokens 8192"
+        ],
+        "env": {
+         "VLLM_USE_V2_MODEL_RUNNER": "1",
+         "HCCL_OP_EXPANSION_MODE": "CCU_SCHED",
+         "HCCL_CONNECT_TIMEOUT": "1200",
+         "HCCL_EXEC_TIMEOUT": "3600",
+         "VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS": "3000",
+         "OMP_PROC_BIND": "false",
+         "OMP_NUM_THREADS": "10",
+         "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+         "PYTHONHASHSEED": "0",
+         "VLLM_USE_FASTOKENS": "1",
+         "HCCL_IF_IP": "$HOST_P",
+         "VLLM_HOST_IP": "$HOST_P",
+         "ASCEND_LOCAL_COMM_RES": "{\"version\":\"1.3\"}",
+         "GLOO_SOCKET_IFNAME": "${NIC_NAME}",
+         "TP_SOCKET_IFNAME": "${NIC_NAME}",
+         "HCCL_SOCKET_IFNAME": "${NIC_NAME}",
+         "MOONCAKE_CONFIG_PATH": "${MOONCAKE_CONFIG_PATH}",
+         "HCCL_BUFFSIZE": "1024",
+         "VLLM_USE_RUST_FRONTEND": "0",
+         "ASCEND_RT_VISIBLE_DEVICES": "0,1,2,3,4,5,6,7"
+        },
+        "serve_argv": [
+         "vllm",
+         "serve",
+         "${MODEL_PATH}",
+         "--tokenizer-mode",
+         "deepseek_v41",
+         "--max-model-len",
+         "1048576",
+         "--block-size",
+         "128",
+         "--quantization",
+         "deepseek_v4_fp8",
+         "--engram-config",
+         "{\"cpu_offload\":true,\"dp_shared_memory\":true}",
+         "--trust-remote-code",
+         "--port",
+         "7100",
+         "--tensor-parallel-size",
+         "1",
+         "--pipeline-parallel-size",
+         "1",
+         "--data-parallel-size",
+         "8",
+         "--data-parallel-size-local",
+         "8",
+         "--data-parallel-start-rank",
+         "0",
+         "--data-parallel-multi-port-external-lb",
+         "--enable-expert-parallel",
+         "--tool-call-parser",
+         "deepseek_v41",
+         "--enable-auto-tool-choice",
+         "--reasoning-parser",
+         "deepseek_v41",
+         "--speculative-config",
+         "{\"num_speculative_tokens\":5,\"method\":\"dspark\",\"enforce_eager\":true}",
+         "--served-model-name",
+         "dsv41",
+         "--host",
+         "$HOST_P",
+         "--data-parallel-rpc-port",
+         "12321",
+         "--renderer-num-workers",
+         "4",
+         "--no-enable-prefix-caching",
+         "--data-parallel-address",
+         "$HOST_P",
+         "--max-num-seqs",
+         "16",
+         "--gpu-memory-utilization",
+         "0.90",
+         "--swa-bounded-replay",
+         "--enforce-eager",
+         "--additional-config",
+         "{\"multistream_engram_overlap\":false,\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3}",
+         "--kv-transfer-config",
+         "{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":26010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":true}}]}}",
+         "--prefill-context-parallel-size",
+         "1",
+         "--max-num-batched-tokens",
+         "8192"
+        ],
+        "preflight_command": "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_P}\"\nexport VLLM_HOST_IP=\"${HOST_P}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1024\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }",
+        "launch_command": "exec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\",\"enforce_eager\":true}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_P}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --data-parallel-address \"${HOST_P}\" \\\n  --max-num-seqs 16 \\\n  --gpu-memory-utilization 0.90 \\\n  --swa-bounded-replay \\\n  --enforce-eager \\\n  --additional-config '{\"multistream_engram_overlap\":false,\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":26010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":true}}]}}' \\\n  --prefill-context-parallel-size 1 \\\n  --max-num-batched-tokens 8192",
+        "command": "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_P}\"\nexport VLLM_HOST_IP=\"${HOST_P}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1024\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }\nexec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\",\"enforce_eager\":true}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_P}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --data-parallel-address \"${HOST_P}\" \\\n  --max-num-seqs 16 \\\n  --gpu-memory-utilization 0.90 \\\n  --swa-bounded-replay \\\n  --enforce-eager \\\n  --additional-config '{\"multistream_engram_overlap\":false,\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":26010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":true}}]}}' \\\n  --prefill-context-parallel-size 1 \\\n  --max-num-batched-tokens 8192"
+       }
+      ],
+      "command": "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_P}\"\nexport VLLM_HOST_IP=\"${HOST_P}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1024\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }\nexec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\",\"enforce_eager\":true}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_P}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --data-parallel-address \"${HOST_P}\" \\\n  --max-num-seqs 16 \\\n  --gpu-memory-utilization 0.90 \\\n  --swa-bounded-replay \\\n  --enforce-eager \\\n  --additional-config '{\"multistream_engram_overlap\":false,\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":26010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":true}}]}}' \\\n  --prefill-context-parallel-size 1 \\\n  --max-num-batched-tokens 8192",
+      "argv": [
+       "bash",
+       "-c",
+       "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_P}\"\nexport VLLM_HOST_IP=\"${HOST_P}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1024\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }\nexec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\",\"enforce_eager\":true}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_P}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --data-parallel-address \"${HOST_P}\" \\\n  --max-num-seqs 16 \\\n  --gpu-memory-utilization 0.90 \\\n  --swa-bounded-replay \\\n  --enforce-eager \\\n  --additional-config '{\"multistream_engram_overlap\":false,\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_producer\",\"kv_port\":26010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_producer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":true}}]}}' \\\n  --prefill-context-parallel-size 1 \\\n  --max-num-batched-tokens 8192"
+      ],
+      "env": {
+       "VLLM_USE_V2_MODEL_RUNNER": "1",
+       "HCCL_OP_EXPANSION_MODE": "CCU_SCHED",
+       "HCCL_CONNECT_TIMEOUT": "1200",
+       "HCCL_EXEC_TIMEOUT": "3600",
+       "VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS": "3000",
+       "OMP_PROC_BIND": "false",
+       "OMP_NUM_THREADS": "10",
+       "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+       "PYTHONHASHSEED": "0",
+       "VLLM_USE_FASTOKENS": "1",
+       "HCCL_IF_IP": "$HOST_P",
+       "VLLM_HOST_IP": "$HOST_P",
+       "ASCEND_LOCAL_COMM_RES": "{\"version\":\"1.3\"}",
+       "GLOO_SOCKET_IFNAME": "${NIC_NAME}",
+       "TP_SOCKET_IFNAME": "${NIC_NAME}",
+       "HCCL_SOCKET_IFNAME": "${NIC_NAME}",
+       "MOONCAKE_CONFIG_PATH": "${MOONCAKE_CONFIG_PATH}",
+       "HCCL_BUFFSIZE": "1024",
+       "VLLM_USE_RUST_FRONTEND": "0",
+       "ASCEND_RT_VISIBLE_DEVICES": "0,1,2,3,4,5,6,7"
+      }
+     }
+    ]
+   },
+   "decode": {
+    "nodes": 1,
+    "parallelism": "dep",
+    "tp": 1,
+    "pp": 1,
+    "pcp": 1,
+    "dcp": 1,
+    "dpSize": 8,
+    "dpLocal": 8,
+    "poolGpus": 8,
+    "currentNode": 0,
+    "startRank": 0,
+    "internalDp": false,
+    "node_rank": 0,
+    "host": "d",
+    "processes": [
+     {
+      "id": "d0",
+      "host": "d",
+      "devices": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      "dp_start": 0,
+      "local_dp": 8,
+      "http_port": 7100,
+      "http_ports": [
+       7100,
+       7101,
+       7102,
+       7103,
+       7104,
+       7105,
+       7106,
+       7107
+      ],
+      "role": "decode",
+      "argv": [
+       "bash",
+       "-c",
+       "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_D}\"\nexport VLLM_HOST_IP=\"${HOST_D}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1600\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }\nexec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\"}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_D}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --prefill-context-parallel-size 1 \\\n  --data-parallel-address \"${HOST_D}\" \\\n  --max-num-batched-tokens 384 \\\n  --max-num-seqs 64 \\\n  --gpu-memory-utilization 0.92 \\\n  --no-swa-bounded-replay \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --additional-config '{\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3,\"combine_quant_mode\":4,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":27010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":false}}]}}'"
+      ],
+      "env": {
+       "VLLM_USE_V2_MODEL_RUNNER": "1",
+       "HCCL_OP_EXPANSION_MODE": "CCU_SCHED",
+       "HCCL_CONNECT_TIMEOUT": "1200",
+       "HCCL_EXEC_TIMEOUT": "3600",
+       "VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS": "3000",
+       "OMP_PROC_BIND": "false",
+       "OMP_NUM_THREADS": "10",
+       "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+       "PYTHONHASHSEED": "0",
+       "VLLM_USE_FASTOKENS": "1",
+       "HCCL_IF_IP": "$HOST_D",
+       "VLLM_HOST_IP": "$HOST_D",
+       "ASCEND_LOCAL_COMM_RES": "{\"version\":\"1.3\"}",
+       "GLOO_SOCKET_IFNAME": "${NIC_NAME}",
+       "TP_SOCKET_IFNAME": "${NIC_NAME}",
+       "HCCL_SOCKET_IFNAME": "${NIC_NAME}",
+       "MOONCAKE_CONFIG_PATH": "${MOONCAKE_CONFIG_PATH}",
+       "HCCL_BUFFSIZE": "1600",
+       "VLLM_USE_RUST_FRONTEND": "0",
+       "ASCEND_RT_VISIBLE_DEVICES": "0,1,2,3,4,5,6,7"
+      },
+      "serve_argv": [
+       "vllm",
+       "serve",
+       "${MODEL_PATH}",
+       "--tokenizer-mode",
+       "deepseek_v41",
+       "--max-model-len",
+       "1048576",
+       "--block-size",
+       "128",
+       "--quantization",
+       "deepseek_v4_fp8",
+       "--engram-config",
+       "{\"cpu_offload\":true,\"dp_shared_memory\":true}",
+       "--trust-remote-code",
+       "--port",
+       "7100",
+       "--tensor-parallel-size",
+       "1",
+       "--pipeline-parallel-size",
+       "1",
+       "--data-parallel-size",
+       "8",
+       "--data-parallel-size-local",
+       "8",
+       "--data-parallel-start-rank",
+       "0",
+       "--data-parallel-multi-port-external-lb",
+       "--enable-expert-parallel",
+       "--tool-call-parser",
+       "deepseek_v41",
+       "--enable-auto-tool-choice",
+       "--reasoning-parser",
+       "deepseek_v41",
+       "--speculative-config",
+       "{\"num_speculative_tokens\":5,\"method\":\"dspark\"}",
+       "--served-model-name",
+       "dsv41",
+       "--host",
+       "$HOST_D",
+       "--data-parallel-rpc-port",
+       "12321",
+       "--renderer-num-workers",
+       "4",
+       "--no-enable-prefix-caching",
+       "--prefill-context-parallel-size",
+       "1",
+       "--data-parallel-address",
+       "$HOST_D",
+       "--max-num-batched-tokens",
+       "384",
+       "--max-num-seqs",
+       "64",
+       "--gpu-memory-utilization",
+       "0.92",
+       "--no-swa-bounded-replay",
+       "--compilation-config",
+       "{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}",
+       "--additional-config",
+       "{\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3,\"combine_quant_mode\":4,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}",
+       "--kv-transfer-config",
+       "{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":27010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":false}}]}}"
+      ],
+      "preflight_command": "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_D}\"\nexport VLLM_HOST_IP=\"${HOST_D}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1600\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }",
+      "launch_command": "exec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\"}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_D}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --prefill-context-parallel-size 1 \\\n  --data-parallel-address \"${HOST_D}\" \\\n  --max-num-batched-tokens 384 \\\n  --max-num-seqs 64 \\\n  --gpu-memory-utilization 0.92 \\\n  --no-swa-bounded-replay \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --additional-config '{\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3,\"combine_quant_mode\":4,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":27010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":false}}]}}'",
+      "command": "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_D}\"\nexport VLLM_HOST_IP=\"${HOST_D}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1600\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }\nexec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\"}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_D}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --prefill-context-parallel-size 1 \\\n  --data-parallel-address \"${HOST_D}\" \\\n  --max-num-batched-tokens 384 \\\n  --max-num-seqs 64 \\\n  --gpu-memory-utilization 0.92 \\\n  --no-swa-bounded-replay \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --additional-config '{\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3,\"combine_quant_mode\":4,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":27010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":false}}]}}'"
+     }
+    ],
+    "command": "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_D}\"\nexport VLLM_HOST_IP=\"${HOST_D}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1600\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }\nexec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\"}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_D}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --prefill-context-parallel-size 1 \\\n  --data-parallel-address \"${HOST_D}\" \\\n  --max-num-batched-tokens 384 \\\n  --max-num-seqs 64 \\\n  --gpu-memory-utilization 0.92 \\\n  --no-swa-bounded-replay \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --additional-config '{\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3,\"combine_quant_mode\":4,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":27010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":false}}]}}'",
+    "argv": [
+     "bash",
+     "-c",
+     "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_D}\"\nexport VLLM_HOST_IP=\"${HOST_D}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1600\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }\nexec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\"}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_D}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --prefill-context-parallel-size 1 \\\n  --data-parallel-address \"${HOST_D}\" \\\n  --max-num-batched-tokens 384 \\\n  --max-num-seqs 64 \\\n  --gpu-memory-utilization 0.92 \\\n  --no-swa-bounded-replay \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --additional-config '{\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3,\"combine_quant_mode\":4,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":27010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":false}}]}}'"
+    ],
+    "env": {
+     "VLLM_USE_V2_MODEL_RUNNER": "1",
+     "HCCL_OP_EXPANSION_MODE": "CCU_SCHED",
+     "HCCL_CONNECT_TIMEOUT": "1200",
+     "HCCL_EXEC_TIMEOUT": "3600",
+     "VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS": "3000",
+     "OMP_PROC_BIND": "false",
+     "OMP_NUM_THREADS": "10",
+     "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+     "PYTHONHASHSEED": "0",
+     "VLLM_USE_FASTOKENS": "1",
+     "HCCL_IF_IP": "$HOST_D",
+     "VLLM_HOST_IP": "$HOST_D",
+     "ASCEND_LOCAL_COMM_RES": "{\"version\":\"1.3\"}",
+     "GLOO_SOCKET_IFNAME": "${NIC_NAME}",
+     "TP_SOCKET_IFNAME": "${NIC_NAME}",
+     "HCCL_SOCKET_IFNAME": "${NIC_NAME}",
+     "MOONCAKE_CONFIG_PATH": "${MOONCAKE_CONFIG_PATH}",
+     "HCCL_BUFFSIZE": "1600",
+     "VLLM_USE_RUST_FRONTEND": "0",
+     "ASCEND_RT_VISIBLE_DEVICES": "0,1,2,3,4,5,6,7"
+    },
+    "node_commands": [
+     {
+      "node_rank": 0,
+      "host": "d",
+      "processes": [
+       {
+        "id": "d0",
+        "host": "d",
+        "devices": [
+         0,
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7
+        ],
+        "dp_start": 0,
+        "local_dp": 8,
+        "http_port": 7100,
+        "http_ports": [
+         7100,
+         7101,
+         7102,
+         7103,
+         7104,
+         7105,
+         7106,
+         7107
+        ],
+        "role": "decode",
+        "argv": [
+         "bash",
+         "-c",
+         "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_D}\"\nexport VLLM_HOST_IP=\"${HOST_D}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1600\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }\nexec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\"}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_D}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --prefill-context-parallel-size 1 \\\n  --data-parallel-address \"${HOST_D}\" \\\n  --max-num-batched-tokens 384 \\\n  --max-num-seqs 64 \\\n  --gpu-memory-utilization 0.92 \\\n  --no-swa-bounded-replay \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --additional-config '{\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3,\"combine_quant_mode\":4,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":27010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":false}}]}}'"
+        ],
+        "env": {
+         "VLLM_USE_V2_MODEL_RUNNER": "1",
+         "HCCL_OP_EXPANSION_MODE": "CCU_SCHED",
+         "HCCL_CONNECT_TIMEOUT": "1200",
+         "HCCL_EXEC_TIMEOUT": "3600",
+         "VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS": "3000",
+         "OMP_PROC_BIND": "false",
+         "OMP_NUM_THREADS": "10",
+         "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+         "PYTHONHASHSEED": "0",
+         "VLLM_USE_FASTOKENS": "1",
+         "HCCL_IF_IP": "$HOST_D",
+         "VLLM_HOST_IP": "$HOST_D",
+         "ASCEND_LOCAL_COMM_RES": "{\"version\":\"1.3\"}",
+         "GLOO_SOCKET_IFNAME": "${NIC_NAME}",
+         "TP_SOCKET_IFNAME": "${NIC_NAME}",
+         "HCCL_SOCKET_IFNAME": "${NIC_NAME}",
+         "MOONCAKE_CONFIG_PATH": "${MOONCAKE_CONFIG_PATH}",
+         "HCCL_BUFFSIZE": "1600",
+         "VLLM_USE_RUST_FRONTEND": "0",
+         "ASCEND_RT_VISIBLE_DEVICES": "0,1,2,3,4,5,6,7"
+        },
+        "serve_argv": [
+         "vllm",
+         "serve",
+         "${MODEL_PATH}",
+         "--tokenizer-mode",
+         "deepseek_v41",
+         "--max-model-len",
+         "1048576",
+         "--block-size",
+         "128",
+         "--quantization",
+         "deepseek_v4_fp8",
+         "--engram-config",
+         "{\"cpu_offload\":true,\"dp_shared_memory\":true}",
+         "--trust-remote-code",
+         "--port",
+         "7100",
+         "--tensor-parallel-size",
+         "1",
+         "--pipeline-parallel-size",
+         "1",
+         "--data-parallel-size",
+         "8",
+         "--data-parallel-size-local",
+         "8",
+         "--data-parallel-start-rank",
+         "0",
+         "--data-parallel-multi-port-external-lb",
+         "--enable-expert-parallel",
+         "--tool-call-parser",
+         "deepseek_v41",
+         "--enable-auto-tool-choice",
+         "--reasoning-parser",
+         "deepseek_v41",
+         "--speculative-config",
+         "{\"num_speculative_tokens\":5,\"method\":\"dspark\"}",
+         "--served-model-name",
+         "dsv41",
+         "--host",
+         "$HOST_D",
+         "--data-parallel-rpc-port",
+         "12321",
+         "--renderer-num-workers",
+         "4",
+         "--no-enable-prefix-caching",
+         "--prefill-context-parallel-size",
+         "1",
+         "--data-parallel-address",
+         "$HOST_D",
+         "--max-num-batched-tokens",
+         "384",
+         "--max-num-seqs",
+         "64",
+         "--gpu-memory-utilization",
+         "0.92",
+         "--no-swa-bounded-replay",
+         "--compilation-config",
+         "{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}",
+         "--additional-config",
+         "{\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3,\"combine_quant_mode\":4,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}",
+         "--kv-transfer-config",
+         "{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":27010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":false}}]}}"
+        ],
+        "preflight_command": "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_D}\"\nexport VLLM_HOST_IP=\"${HOST_D}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1600\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }",
+        "launch_command": "exec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\"}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_D}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --prefill-context-parallel-size 1 \\\n  --data-parallel-address \"${HOST_D}\" \\\n  --max-num-batched-tokens 384 \\\n  --max-num-seqs 64 \\\n  --gpu-memory-utilization 0.92 \\\n  --no-swa-bounded-replay \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --additional-config '{\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3,\"combine_quant_mode\":4,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":27010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":false}}]}}'",
+        "command": "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_D}\"\nexport VLLM_HOST_IP=\"${HOST_D}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1600\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }\nexec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\"}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_D}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --prefill-context-parallel-size 1 \\\n  --data-parallel-address \"${HOST_D}\" \\\n  --max-num-batched-tokens 384 \\\n  --max-num-seqs 64 \\\n  --gpu-memory-utilization 0.92 \\\n  --no-swa-bounded-replay \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --additional-config '{\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3,\"combine_quant_mode\":4,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":27010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":false}}]}}'"
+       }
+      ],
+      "command": "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_D}\"\nexport VLLM_HOST_IP=\"${HOST_D}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1600\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }\nexec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\"}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_D}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --prefill-context-parallel-size 1 \\\n  --data-parallel-address \"${HOST_D}\" \\\n  --max-num-batched-tokens 384 \\\n  --max-num-seqs 64 \\\n  --gpu-memory-utilization 0.92 \\\n  --no-swa-bounded-replay \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --additional-config '{\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3,\"combine_quant_mode\":4,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":27010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":false}}]}}'",
+      "argv": [
+       "bash",
+       "-c",
+       "set -eu\nunset MOONCAKE_MASTER MOONCAKE_GLOBAL_SEGMENT_SIZE VLLM_DEEP_GEMM_WARMUP VLLM_ENGINE_READY_TIMEOUT_S\nexport MOONCAKE_CONFIG_PATH=\"${MOONCAKE_CONFIG_PATH:-$HOME/dsv41-pd/mooncake.json}\"\nexport VLLM_USE_V2_MODEL_RUNNER=1\nexport HCCL_OP_EXPANSION_MODE=CCU_SCHED\nexport HCCL_CONNECT_TIMEOUT=1200\nexport HCCL_EXEC_TIMEOUT=3600\nexport VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000\nexport OMP_PROC_BIND=false\nexport OMP_NUM_THREADS=10\nexport PYTORCH_NPU_ALLOC_CONF=expandable_segments:True\nexport PYTHONHASHSEED=0\nexport VLLM_USE_FASTOKENS=1\nexport HCCL_IF_IP=\"${HOST_D}\"\nexport VLLM_HOST_IP=\"${HOST_D}\"\nexport ASCEND_LOCAL_COMM_RES='{\"version\":\"1.3\"}'\nexport GLOO_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport TP_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport HCCL_SOCKET_IFNAME=\"${NIC_NAME}\"\nexport MOONCAKE_CONFIG_PATH\nexport HCCL_BUFFSIZE=1600\nexport VLLM_USE_RUST_FRONTEND=0\nexport ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7\ntest -r \"$MOONCAKE_CONFIG_PATH\" || { echo \"Cannot read $MOONCAKE_CONFIG_PATH\" >&2; exit 1; }\nexec vllm serve \"${MODEL_PATH}\" \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --port 7100 \\\n  --tensor-parallel-size 1 \\\n  --pipeline-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --data-parallel-size-local 8 \\\n  --data-parallel-start-rank 0 \\\n  --data-parallel-multi-port-external-lb \\\n  --enable-expert-parallel \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\"}' \\\n  --served-model-name dsv41 \\\n  --host \"${HOST_D}\" \\\n  --data-parallel-rpc-port 12321 \\\n  --renderer-num-workers 4 \\\n  --no-enable-prefix-caching \\\n  --prefill-context-parallel-size 1 \\\n  --data-parallel-address \"${HOST_D}\" \\\n  --max-num-batched-tokens 384 \\\n  --max-num-seqs 64 \\\n  --gpu-memory-utilization 0.92 \\\n  --no-swa-bounded-replay \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --additional-config '{\"multistream_overlap_shared_expert\":false,\"enable_fused_mc2\":3,\"combine_quant_mode\":4,\"scheduler_config\":{\"recompute_scheduler_enable\":true}}' \\\n  --kv-transfer-config '{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_consumer\",\"kv_load_failure_policy\":\"fail\",\"kv_connector_extra_config\":{\"connectors\":[{\"kv_connector\":\"MooncakeConnectorV2\",\"kv_role\":\"kv_consumer\",\"kv_port\":27010},{\"kv_connector\":\"AscendStoreConnector\",\"kv_role\":\"kv_consumer\",\"kv_connector_extra_config\":{\"backend\":\"mooncake\",\"lookup_rpc_port\":\"0\",\"use_layerwise\":false}}]}}'"
+      ],
+      "env": {
+       "VLLM_USE_V2_MODEL_RUNNER": "1",
+       "HCCL_OP_EXPANSION_MODE": "CCU_SCHED",
+       "HCCL_CONNECT_TIMEOUT": "1200",
+       "HCCL_EXEC_TIMEOUT": "3600",
+       "VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS": "3000",
+       "OMP_PROC_BIND": "false",
+       "OMP_NUM_THREADS": "10",
+       "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+       "PYTHONHASHSEED": "0",
+       "VLLM_USE_FASTOKENS": "1",
+       "HCCL_IF_IP": "$HOST_D",
+       "VLLM_HOST_IP": "$HOST_D",
+       "ASCEND_LOCAL_COMM_RES": "{\"version\":\"1.3\"}",
+       "GLOO_SOCKET_IFNAME": "${NIC_NAME}",
+       "TP_SOCKET_IFNAME": "${NIC_NAME}",
+       "HCCL_SOCKET_IFNAME": "${NIC_NAME}",
+       "MOONCAKE_CONFIG_PATH": "${MOONCAKE_CONFIG_PATH}",
+       "HCCL_BUFFSIZE": "1600",
+       "VLLM_USE_RUST_FRONTEND": "0",
+       "ASCEND_RT_VISIBLE_DEVICES": "0,1,2,3,4,5,6,7"
+      }
+     }
+    ]
+   },
+   "router": {
+    "host": "p",
+    "bind": "0.0.0.0",
+    "label": "Ascend Router",
+    "port": 1999,
+    "argv": [
+     "python",
+     "/vllm-workspace/vllm-ascend/examples/disaggregated_prefill_v1/load_balance_proxy_server_example.py",
+     "--host",
+     "0.0.0.0",
+     "--port",
+     "1999",
+     "--prefiller-hosts",
+     "$HOST_P",
+     "$HOST_P",
+     "$HOST_P",
+     "$HOST_P",
+     "$HOST_P",
+     "$HOST_P",
+     "$HOST_P",
+     "$HOST_P",
+     "--prefiller-ports",
+     "7100",
+     "7101",
+     "7102",
+     "7103",
+     "7104",
+     "7105",
+     "7106",
+     "7107",
+     "--decoder-hosts",
+     "$HOST_D",
+     "$HOST_D",
+     "$HOST_D",
+     "$HOST_D",
+     "$HOST_D",
+     "$HOST_D",
+     "$HOST_D",
+     "$HOST_D",
+     "--decoder-ports",
+     "7100",
+     "7101",
+     "7102",
+     "7103",
+     "7104",
+     "7105",
+     "7106",
+     "7107",
+     "--workers",
+     "4"
+    ],
+    "command": "python /vllm-workspace/vllm-ascend/examples/disaggregated_prefill_v1/load_balance_proxy_server_example.py --host 0.0.0.0 --port 1999 --prefiller-hosts \"${HOST_P}\" \"${HOST_P}\" \"${HOST_P}\" \"${HOST_P}\" \"${HOST_P}\" \"${HOST_P}\" \"${HOST_P}\" \"${HOST_P}\" --prefiller-ports 7100 7101 7102 7103 7104 7105 7106 7107 --decoder-hosts \"${HOST_D}\" \"${HOST_D}\" \"${HOST_D}\" \"${HOST_D}\" \"${HOST_D}\" \"${HOST_D}\" \"${HOST_D}\" \"${HOST_D}\" --decoder-ports 7100 7101 7102 7103 7104 7105 7106 7107 --workers 4"
+   }
+  }
+ }
+}
