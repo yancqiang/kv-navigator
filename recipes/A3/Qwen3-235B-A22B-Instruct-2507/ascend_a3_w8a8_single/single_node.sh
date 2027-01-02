@@ -1,0 +1,35 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \
+  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \
+  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --net=host --shm-size=64g \
+  -v ~/.cache/huggingface:/root/.cache/huggingface \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 \
+  -e HCCL_BUFFSIZE=512 \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=1 \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  quay.io/ascend/vllm-ascend:v0.23.0-a3 \
+  vllm serve Modelers_Park/Qwen3-235B-A22B-w8a8 \
+  --trust-remote-code \
+  --quantization ascend \
+  --served-model-name qwen3_235b \
+  --enable-expert-parallel \
+  --tensor-parallel-size 16 \
+  --max-num-seqs 32 \
+  --max-model-len 32768 \
+  --max-num-batched-tokens 8096 \
+  --gpu-memory-utilization 0.95 \
+  --async-scheduling \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --additional-config '{"enable_flashcomm1": true}' \
+  --enable-auto-tool-choice \
+  --tool-call-parser hermes

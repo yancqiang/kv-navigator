@@ -1,0 +1,46 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \
+  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \
+  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /etc/hccn.conf:/etc/hccn.conf:ro \
+  --net=host --shm-size=64g \
+  -v ~/.cache/huggingface:/root/.cache/huggingface \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 \
+  -e HCCL_BUFFSIZE=512 \
+  -e HCCL_IF_IP=$PREFILL_NODE_1 \
+  -e VLLM_HOST_IP=$PREFILL_NODE_1 \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e TP_SOCKET_IFNAME=$IFACE_NAME \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  quay.io/ascend/vllm-ascend:v0.23.0-a3 \
+  vllm serve Modelers_Park/Qwen3-235B-A22B-w8a8 \
+  --trust-remote-code \
+  --quantization ascend \
+  --served-model-name qwen3_235b \
+  --port 8001 \
+  --kv-transfer-config '{"kv_connector":"MooncakeConnectorV1","kv_role":"kv_producer","kv_port":"30000","kv_connector_extra_config":{"prefill":{"dp_size":2,"tp_size":8,"pp_size":1},"decode":{"dp_size":8,"tp_size":4,"pp_size":1},"use_ascend_direct":true},"engine_id":"0"}' \
+  --tensor-parallel-size 8 \
+  --data-parallel-size 2 \
+  --data-parallel-size-local 2 \
+  --data-parallel-start-rank 0 \
+  --data-parallel-address $PREFILL_NODE_1 \
+  --data-parallel-rpc-port $PREFILL_DP_RPC_PORT \
+  --data-parallel-multi-port-external-lb \
+  --enable-expert-parallel \
+  --max-model-len 40960 \
+  --gpu-memory-utilization 0.9 \
+  --max-num-batched-tokens 16384 \
+  --max-num-seqs 24 \
+  --enforce-eager \
+  --additional-config '{"enable_flashcomm1": true, "enable_fused_mc2": 1}' \
+  --enable-auto-tool-choice \
+  --tool-call-parser hermes
