@@ -1,0 +1,86 @@
+{
+  "recipe": "Qwen3.6-27B/ascend_910b_python_mooncake",
+  "derived_from": "Qwen3.6-27B/ascend_910b_python",
+  "pool": "mooncake",
+  "tier": "L2+L3 (HBM->DRAM->SSD)",
+  "per_server": {
+    "dram_bytes": 343597383680,
+    "dram_gib": 320,
+    "ssd_bytes": 858993459200,
+    "ssd_gib": 800,
+    "ssd_enabled": true
+  },
+  "servers": [
+    "single"
+  ],
+  "server_count": 1,
+  "total": {
+    "dram_bytes": 343597383680,
+    "ssd_bytes": 858993459200
+  },
+  "where": {
+    "master_or_meta": "single"
+  },
+  "steps": {
+    "config": "01_pool-config.sh",
+    "master_or_meta": "02_pool-master-on-single.sh",
+    "check": "04_pool-check.sh"
+  },
+  "ports": {
+    "master": 50099,
+    "master_metrics": 9003,
+    "holder": 50052
+  },
+  "client_config": {
+    "mode": "standalone-store",
+    "metadata_server": "P2PHANDSHAKE",
+    "protocol": "ascend",
+    "device_name": "",
+    "master_server_address": "<MASTER_IP>:50099",
+    "global_segment_size": "0",
+    "local_buffer_size": "1GB",
+    "enable_ssd_offload": false,
+    "enable_ssd_prefetch": false
+  },
+  "master_flags": [
+    "--enable_offload=true",
+    "--offload_on_evict=true",
+    "--promotion_on_hit=false",
+    "--default_kv_lease_ttl=5000"
+  ],
+  "holder": {
+    "dram_bytes": 343597383680,
+    "ssd_bytes": 858993459200,
+    "ssd_dir": "/data3/kvpool/ascend_910b_python_mooncake/holder",
+    "enable_offload": true
+  },
+  "connector": {
+    "P": {
+      "kv_connector": "AscendStoreConnector",
+      "kv_role": "kv_producer",
+      "kv_connector_extra_config": {
+        "backend": "mooncake",
+        "lookup_rpc_port": "0",
+        "use_layerwise": false
+      }
+    },
+    "D": {
+      "kv_connector": "AscendStoreConnector",
+      "kv_role": "kv_consumer",
+      "kv_connector_extra_config": {
+        "backend": "mooncake",
+        "lookup_rpc_port": "1",
+        "use_layerwise": false
+      }
+    },
+    "mixed": {
+      "kv_connector": "AscendStoreConnector",
+      "kv_role": "kv_both",
+      "kv_connector_extra_config": {
+        "backend": "mooncake",
+        "lookup_rpc_port": "0",
+        "use_layerwise": false
+      }
+    }
+  }
+}
