@@ -38,7 +38,8 @@ if str(REPO_ROOT) not in sys.path:
 from kv_navigator.generation import (  # noqa: E402
     GEN_DIRS, Finding, audit, classify, iter_presets, load_preset)
 from kv_navigator.recipe_points import (  # noqa: E402
-    POINT_SEP, pin_point, point_of_dir, points_of, resolve_default, split_preset)
+    POINT_SEP, SSD_SUFFIX, dir_for, pin_point, point_of_dir, points_of, resolve_default,
+    split_preset)
 
 BASE = "https://recipes.vllm.ai"
 _ASCEND_PREFIX = "ascend_"
@@ -70,13 +71,16 @@ def check(root: Path, verbose: bool = False) -> int:
     counts = {g: 0 for g in GEN_DIRS}
     flat: List[str] = []
     seen: Dict[str, List[str]] = {}
-    point_map: Dict[str, List[str]] = {}
+    point_map: Dict[str, Tuple[List[str], str]] = {}
     models_by_norm: Dict[str, set] = {}
 
     items = list(iter_presets(root))
     siblings: Dict[Path, set] = {}
+    with_scripts: set = set()
     for preset, _gen in items:
         siblings.setdefault(preset.parent.parent, set()).add(preset.parent.name)
+        if any(x.suffix == ".sh" for x in preset.parent.iterdir()):
+            with_scripts.add(preset.parent)
 
     for preset, gen in items:
         rel = preset.relative_to(root).as_posix()
@@ -90,6 +94,13 @@ def check(root: Path, verbose: bool = False) -> int:
             findings.append((rel, Finding("E", "DUPLICATE-RECIPE",
                                           "%s 出现在多个代次目录（%s）；同一 recipe 只能有一份"
                                           % (rid, "、".join(seen[rid])))))
+        if preset.parent not in with_scripts:
+            has_sib_sh = any((preset.parent.parent / n) in with_scripts
+                             for n in siblings.get(preset.parent.parent, ()))
+            findings.append((rel, Finding(
+                "E" if has_sib_sh else "W", "MISSING-SCRIPTS",
+                "%s 只有 preset.json，没有启动脚本（%s）"
+                % (name, "同目录其它 recipe 有脚本，属不一致" if has_sib_sh else "全目录都只有 preset.json"))))
         if gen is None:
             flat.append(rel)
             findings.append((rel, Finding("E", "LAYOUT-FLAT",
@@ -103,18 +114,25 @@ def check(root: Path, verbose: bool = False) -> int:
             findings.append((rel, Finding("E", "PRESET-BROKEN", "preset.json 读不了：%s: %s"
                                           % (type(exc).__name__, exc))))
             continue
-        point_map[rid] = points_of(data)
+        point_map[rid] = (points_of(data), resolve_default(data) or "-")
         for f in audit(data, name, gen):
             findings.append((rel, f))
 
-        # 一个 point = 一份 recipe：`<preset>__<point>` 目录必须钉住该 point，且裸 preset 必须在
+        # 一个 point = 一份 recipe：`__<point>`（ssd 用 `_ssd`）目录必须钉住该 point，且裸 preset 必须在
         sib = siblings.get(preset.parent.parent, set())
         point = point_of_dir(name)
-        base = name.rsplit(POINT_SEP, 1)[0] if point else name
+        if point == "ssd":
+            base = name[: -len(SSD_SUFFIX)] + "_dram"      # 池化基准带 _dram
+            if base not in sib:
+                base = name[: -len(SSD_SUFFIX)]            # 非池化基准（无 tier 后缀）
+        elif point:
+            base = name.rsplit(POINT_SEP, 1)[0]
+        else:
+            base = name
         if point:
             if base not in sib:
                 findings.append((rel, Finding(
-                    "E", "POINT-ORPHAN", "%s 是 %s 的 point 副本，但缺裸 preset 目录 %s" % (name, base, base))))
+                    "E", "POINT-ORPHAN", "%s 是 %s 的 point 副本，但缺基准目录 %s" % (name, base, base))))
             if str(data.get("default_point") or "") != point:
                 findings.append((rel, Finding(
                     "E", "POINT-MISMATCH",
@@ -125,7 +143,7 @@ def check(root: Path, verbose: bool = False) -> int:
             for p in points_of(data):
                 if p == default:
                     continue
-                want = "%s%s%s" % (name, POINT_SEP, p)
+                want = dir_for(name, p)
                 if want not in sib:
                     findings.append((rel, Finding(
                         "E", "MISSING-POINT",
@@ -137,6 +155,19 @@ def check(root: Path, verbose: bool = False) -> int:
                 "W", "MODEL-DIR-ALIAS",
                 "同一模型有多个目录（%s），fetch 会归到其中一个，容易产生重复 recipe"
                 % "、".join(sorted(names)))))
+
+    idx = root / "index.yaml"
+    if idx.is_file():
+        try:
+            import yaml
+
+            doc = yaml.safe_load(idx.read_text(encoding="utf-8")) or {}
+            if int(doc.get("count") or 0) != len(ids):
+                findings.append(("index.yaml", Finding(
+                    "W", "INDEX-STALE", "index 有 %d 条、磁盘 %d 条；跑 python tools/recipes_sync.py index"
+                    % (int(doc.get("count") or 0), len(ids)))))
+        except Exception as exc:  # noqa: BLE001
+            findings.append(("index.yaml", Finding("W", "INDEX-STALE", "index.yaml 读不了：%s" % exc)))
 
     cat = _catalog_ids(root)
     if cat is None:
@@ -155,7 +186,7 @@ def check(root: Path, verbose: bool = False) -> int:
     warns = [x for x in findings if x[1].level == "W"]
     infos = [x for x in findings if x[1].level == "I"]
 
-    multi = {k: v for k, v in point_map.items() if len(v) > 1}
+    multi = {k: v for k, v in point_map.items() if len(v[0]) > 1}
     print("recipes 根：%s" % root)
     print("recipe 数：%d（A2 %d / A3 %d / A5 %d）；含多负载点（point）%d 条"
           % (len(ids), counts["A2"], counts["A3"], counts["A5"], len(multi)))
@@ -164,7 +195,8 @@ def check(root: Path, verbose: bool = False) -> int:
     if verbose:
         print("负载点（point）覆盖：")
         for rid in sorted(point_map):
-            print("  %-58s %s" % (rid, ",".join(point_map[rid]) or "-"))
+            pts, default = point_map[rid]
+            print("  %-58s points=%s default=%s" % (rid, ",".join(pts) or "-", default))
     if flat:
         print("  提示：先跑 python tools/recipes_sync.py migrate 把扁平布局归位")
     print("结论：%s（E %d / W %d / I %d）" % ("FAIL" if errors else "PASS", len(errors), len(warns), len(infos)))
@@ -377,6 +409,190 @@ def fetch(args: argparse.Namespace) -> int:
     return 1 if problems else 0
 
 
+# ------------------------------------------------------------------ 脚本渲染
+def _node_scripts(preset: Dict[str, Any]) -> List[Tuple[str, str]]:
+    """[(文件名, 命令)]：P*/D* 按 node_commands 渲染；单机写 single_node.sh；router 写 router.sh。"""
+    out: List[Tuple[str, str]] = []
+    split = bool(preset.get("prefill") or preset.get("decode"))
+    for side, prefix in (("prefill", "P"), ("decode", "D")):
+        s = preset.get(side) or {}
+        cmds = [nc.get("docker_command") or nc.get("command")
+                for nc in (s.get("node_commands") or [])]
+        cmds = [c for c in cmds if c]
+        if not cmds:
+            c = s.get("docker_command") or s.get("command")
+            if c:
+                cmds = [c]
+        for i, c in enumerate(cmds):
+            out.append(("%s%d.sh" % (prefix, i), c))
+    if not split:
+        c = preset.get("docker_command") or preset.get("command")
+        if c:
+            out.append(("single_node.sh", c))
+        head = preset.get("head_docker_command") or preset.get("head_command")
+        if head:
+            out.append(("node0.sh", head))
+        worker = preset.get("worker_docker_command") or preset.get("worker_command")
+        if worker:
+            out.append(("node1.sh", worker))
+    router = preset.get("router") or {}
+    if router.get("command"):
+        out.append(("router.sh", router["command"]))
+    return out
+
+
+def render_scripts(root: Path, dry_run: bool = False) -> int:
+    """给缺脚本的 recipe 目录按 preset 渲染启动脚本（离线、幂等）。"""
+    n = 0
+    for preset, gen in iter_presets(root):
+        if gen is None:
+            continue
+        d = preset.parent
+        if any(p.suffix == ".sh" for p in d.iterdir()):
+            continue
+        try:
+            data = load_preset(preset)
+        except Exception as exc:  # noqa: BLE001
+            print("  SKIP %-52s preset 读不了：%s" % (preset.relative_to(root).as_posix(), exc))
+            continue
+        pt = _point_of(data)
+        scripts = _node_scripts(pt)
+        if not scripts:
+            print("  SKIP %-52s preset 里没有可渲染的命令" % d.relative_to(root).as_posix())
+            continue
+        for fname, cmd in scripts:
+            dst = d / fname
+            print("  %s %s" % ("DRY " if dry_run else "NEW ", dst.relative_to(root).as_posix()))
+            if not dry_run:
+                dst.write_text(cmd if cmd.endswith("\n") else cmd + "\n", encoding="utf-8", newline="\n")
+            n += 1
+    print("脚本渲染：%d 个文件%s" % (n, "（dry-run）" if dry_run else ""))
+    return 0
+
+
+# ------------------------------------------------------------------ 清单
+_SIG_KEYS = ("max-model-len", "tensor-parallel-size", "pipeline-parallel-size",
+             "prefill-context-parallel-size", "data-parallel-size-local", "data-parallel-size",
+             "nnodes", "max-num-seqs", "gpu-memory-utilization", "kv-cache-dtype")
+
+
+def _serve_sig(pt: Dict[str, Any]) -> Dict[str, Dict[str, str]]:
+    """prefill/decode 的 vLLM 关键参数指纹，用于判断"池化版是否等于基准 + 池"。"""
+    sig: Dict[str, Dict[str, str]] = {}
+    for side in ("prefill", "decode"):
+        s = pt.get(side) or {}
+        cmd = s.get("command") or s.get("docker_command") or ""
+        if not cmd:
+            continue
+        row = {}
+        for f in _SIG_KEYS:
+            m = re.search(r"--" + re.escape(f) + r"[\s=]+(\S+)", cmd)
+            row[f] = m.group(1) if m else "-"
+        sig[side] = row
+    return sig
+
+
+def _point_of(preset: Dict[str, Any]) -> Dict[str, Any]:
+    pts = preset.get("points") or {}
+    key = resolve_default(preset)
+    return (pts.get(key) or {}) if key else {}
+
+
+def _form_of(strategy: Any) -> str:
+    s = str(strategy or "")
+    if s == "pd_cluster":
+        return "pd"
+    if s.startswith("single_node"):
+        return "single"
+    if s.startswith("multi_node"):
+        return "colocated"
+    return s or "-"
+
+
+def build_index(root: Path) -> List[Dict[str, Any]]:
+    """生成自解释清单：形态 / 池 / 层级 / 基准 / same_launch。"""
+    entries: List[Dict[str, Any]] = []
+    for preset, gen in iter_presets(root):
+        if gen is None:
+            continue
+        try:
+            data = load_preset(preset)
+        except Exception:  # noqa: BLE001
+            continue
+        pt = _point_of(data)
+        pl = pt.get("pd_launch") or {}
+        backend = str(pl.get("backend") or "")
+        name = preset.parent.name
+        model = preset.parent.parent.name
+        default = resolve_default(data)
+        pooled = bool(backend)
+        entries.append({
+            "recipe_id": "%s/%s" % (model, name),
+            "gen": gen,
+            "model": model,
+            "upstream_preset": data.get("preset") or name,
+            "form": _form_of(data.get("strategy")),
+            "pool": ("memcache" if "memcache" in backend else
+                     "mooncake" if "mooncake" in backend else "none"),
+            "pool_mode": ("existing" if pooled else "none"),
+            "tier": (("ssd" if (name.endswith("__ssd") or (default or "").lower() == "ssd") else "dram")
+                     if pooled else "-"),
+            "points": points_of(data),
+            "default_point": default or "-",
+            "_sig": _serve_sig(pt),
+            "_pooled": pooled,
+            "_nodes": pt.get("node_count"),
+        })
+    for e in entries:
+        if not e["_pooled"]:
+            e["base"] = None
+            e["same_launch"] = None
+            continue
+        cands = [x for x in entries
+                 if not x["_pooled"] and x["gen"] == e["gen"] and x["model"] == e["model"]]
+        if not cands:
+            e["base"] = None
+            e["same_launch"] = None
+            continue
+
+        def score(x: Dict[str, Any]) -> int:
+            s = 0
+            for side in ("prefill", "decode"):
+                a, b = x["_sig"].get(side) or {}, e["_sig"].get(side) or {}
+                if a and a == b:
+                    s += 100
+                s += len(set(a.items()) & set(b.items()))
+            if x["_nodes"] == e["_nodes"]:
+                s += 5
+            return s
+
+        best = sorted(cands, key=lambda x: (-score(x), x["recipe_id"]))[0]
+        e["base"] = best["recipe_id"]
+        e["same_launch"] = all((best["_sig"].get(s) or {}) == (e["_sig"].get(s) or {})
+                               and bool(e["_sig"].get(s)) for s in ("prefill", "decode"))
+    for e in entries:
+        for k in ("_sig", "_pooled", "_nodes"):
+            e.pop(k, None)
+    return entries
+
+
+def write_index(root: Path, out: Optional[Path] = None, dry_run: bool = False) -> int:
+    import yaml
+
+    entries = build_index(root)
+    dst = Path(out) if out else Path(root) / "index.yaml"
+    text = yaml.safe_dump({"schema": "kv-recipes-index/1", "count": len(entries),
+                           "recipes": entries}, allow_unicode=True, sort_keys=False)
+    if dry_run:
+        print(text[:1200])
+        print("... (dry-run，未写入 %s)" % dst)
+        return 0
+    dst.write_text(text, encoding="utf-8", newline="\n")
+    pooled = [e for e in entries if e["pool"] != "none"]
+    print("index: %s | %d 条（带池 %d）" % (dst, len(entries), len(pooled)))
+    return 0
+
+
 # ------------------------------------------------------------------ point 拆分
 def split_points(root: Path, dry_run: bool = False) -> int:
     """把已有 preset 的多 point 拆成独立 recipe 目录（离线，幂等）。"""
@@ -463,6 +679,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_fetch.add_argument("--dry-run", action="store_true")
     p_fetch.add_argument("--force", action="store_true", help="校验有 E 级问题时仍然落盘")
 
+    p_scripts = sub.add_parser("scripts", help="给缺脚本的 recipe 按 preset 渲染启动脚本（离线、幂等）")
+    p_scripts.add_argument("--root", type=Path, default=REPO_ROOT / "recipes")
+    p_scripts.add_argument("--dry-run", action="store_true")
+
+    p_idx = sub.add_parser("index", help="生成自解释清单 recipes/index.yaml（形态/池/基准/same_launch）")
+    p_idx.add_argument("--root", type=Path, default=REPO_ROOT / "recipes")
+    p_idx.add_argument("--out", type=Path, default=None)
+    p_idx.add_argument("--dry-run", action="store_true")
+
     p_split = sub.add_parser("split", help="把多 point 的 preset 拆成每个 point 一份 recipe（离线）")
     p_split.add_argument("--root", type=Path, default=REPO_ROOT / "recipes")
     p_split.add_argument("--dry-run", action="store_true")
@@ -476,6 +701,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         return check(args.root, args.verbose)
     if args.cmd == "fetch":
         return fetch(args)
+    if args.cmd == "scripts":
+        return render_scripts(args.root, args.dry_run)
+    if args.cmd == "index":
+        return write_index(args.root, args.out, args.dry_run)
     if args.cmd == "split":
         return split_points(args.root, args.dry_run)
     return migrate(args.root, args.dry_run)
