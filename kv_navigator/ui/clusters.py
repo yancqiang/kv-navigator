@@ -344,11 +344,12 @@ class ClusterStore:
                 json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8", newline="\n")
 
-            from ..render import static_gate
-            # 把渲染时的方案对象传给静态门禁（D17）：render_deploy_bundle 渲染时会把注入池连接器后的
+            from .. import kernel
+            # 把渲染时的方案对象传给审计（D17）：render_deploy_bundle 渲染时会把注入池连接器后的
             # 启动命令写回 plan（I-019），R22 用它逐项核对；不传时核对环节按目录布局另找 plan.json，
-            # 集群工作目录路径下找错版本（01_plan 的方案还没套上池连接器）会把实例全部拦下
-            report = static_gate.run(d, plan)
+            # 集群工作目录路径下找错版本（01_plan 的方案还没套上池连接器）会把实例全部拦下。
+            # 用 audit_bundle 而不是只跑 static_gate：script/pool/startup 审计也要进 UI 门禁。
+            report = kernel.audit_bundle(d, plan)
             fails = report.get("failures") or []
             gates = plan.get("gates", [])
             for key in ("envcheck", "deploy", "acceptance"):
@@ -368,6 +369,7 @@ class ClusterStore:
                                          "note": f"脚本生成后的语义核对有 {sum(1 for x in (sem.get('items') or {}).values() if not x.get('ok', True))} 项拦截级问题",
                                          "updated": _now()}
             st["static_gate_ok"] = bool(report.get("ok"))
+            st["static_gate_failures"] = list(report.get("failures") or [])[:100]
             st["state"] = "S5"
             self._write(cid, st)
             return self.get(cid), report
@@ -402,7 +404,14 @@ class ClusterStore:
             if not any((d / "03_deploy").rglob("*")):
                 raise ClusterError("三件套尚未生成，请先生成")
             if st.get("static_gate_ok") is False:
-                raise ClusterError("静态检查或脚本生成后的语义核对有拦截级问题，不输出压缩包；请先按门禁提示修改方案")
+                # 仍允许下载（现场需要拿到脚本排查），但把拦截项写进包内 BLOCKERS.md
+                fails = st.get("static_gate_failures") or []
+                lines = ["# 生成物存在拦截级问题（BLOCK）", "",
+                         "本包不能直接上机。先按下面清单修改方案/生成器，重生成后再部署。", ""]
+                lines += ["- %s" % str(f) for f in fails] or ["- （未记录具体项，请回看生成时的门禁输出）"]
+                (d / "BLOCKERS.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+            else:
+                (d / "BLOCKERS.md").unlink(missing_ok=True)
             buf = io.BytesIO()
             with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
                 for p in sorted(d.rglob("*")):
