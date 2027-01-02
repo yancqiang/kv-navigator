@@ -276,6 +276,8 @@ class TestOverHttp:
         raw = s.raw_for(s.DSV4PRO_A2)
         raw["nodes"] = [{"host": "10.0.0.1"}, {"host": "10.0.0.2"}]
         raw["pd_nodes"] = {"p": ["10.0.0.1"], "d": ["10.0.0.2"]}
+        raw["disable_repair"] = True      # 对抗用例：看原始 PORT-DUP
+        raw["disable_template"] = True    # 也不让模板路径换掉原始拓扑
         with state.lock:
             state.plan = s.build(raw)[0]
         code, body = jcall(base, "/api/bundle", state.token, {})
