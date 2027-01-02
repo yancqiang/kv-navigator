@@ -1,0 +1,49 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc --device /dev/ummu --device /dev/uburma \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /usr/local/Ascend/firmware:/usr/local/Ascend/firmware:ro \
+  -v /etc/hccn.conf:/etc/hccn.conf:ro \
+  -v /usr/local/sbin:/usr/local/sbin:ro \
+  -v /usr/bin/urma_admin:/usr/bin/urma_admin:ro \
+  -v /etc/hccl_rootinfo.json:/etc/hccl_rootinfo.json:ro \
+  -v /etc/hixlep:/etc/hixlep:ro \
+  -v /lib/route.conf:/lib/route.conf:ro \
+  --net=host --ipc=host \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e HCCL_BUFFSIZE=1024 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e PYTHONHASHSEED=0 \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:hy4.1-flash-a5 \
+  vllm serve Eco-Tech/Hy4.1-flash-w4a8c8-mxfp \
+  --dtype bfloat16 \
+  --trust-remote-code \
+  --quantization ascend \
+  --limit-mm-per-prompt '{"image":0,"video":0}' \
+  --max-model-len 1048576 \
+  --max-num-seqs 128 \
+  --max-num-batched-tokens 4096 \
+  --gpu-memory-utilization 0.85 \
+  --kv-cache-dtype fp8 \
+  --attention_config.indexer_kv_dtype fp8 \
+  --no-disable-hybrid-kv-cache-manager \
+  --enable-prefix-caching \
+  --engram-config '{"cpu_offload":true,"dp_shared_memory":true}' \
+  --served-model-name hy4.1-flash \
+  --seed 1024 \
+  --enable-expert-parallel \
+  --port 8100 \
+  --tensor-parallel-size 1 \
+  --data-parallel-size 8 \
+  --async-scheduling \
+  --speculative-config '{"method":"dfly","num_speculative_tokens":5}' \
+  --enable-auto-tool-choice \
+  --tool-call-parser hy_v4 \
+  --reasoning-parser hy_v4 \
+  --compilation-config '{"mode":0,"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --additional-config '{"enable_mlapo":false,"enable_fused_mc2":0,"multistream_overlap_shared_expert":true,"enable_flashcomm1":false,"ascend_compilation_config":{"enable_npugraph_ex":false}}'
