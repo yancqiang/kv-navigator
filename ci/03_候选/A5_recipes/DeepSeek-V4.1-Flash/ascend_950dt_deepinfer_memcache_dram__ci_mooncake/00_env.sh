@@ -3,7 +3,7 @@
 NODE_IPS=("<NODE0_IP>" "<NODE1_IP>")            # 按 P0,D0,... 顺序填本配置用到的节点 IP；单机只填一个
 : "${IFACE_NAME:=enp162s0f0}"   # 本机通信网卡
 : "${OWNER:=owner}"            # 容器标签 owner（共享机时区分）
-: "${CASE_ID:=ascend-950dt-deepinfer-memcache-memcache}"
+: "${CASE_ID:=ascend-950dt-deepinfer-memcache-mooncake}"
 : "${MODEL_SHORT:="${MODEL_PATH}"}"
 : "${MODEL_PATH:=/mnt/weight2/"${MODEL_PATH}"}"
 : "${IMAGE:=quay.io/ascend/vllm-ascend:v0.34.0rc1-a3}"
@@ -24,10 +24,3 @@ export HOST_D0="${HOST_D0:-${HOST_D}}"
 export LOCAL_SERVICE_IP="${LOCAL_SERVICE_IP:-${NODE_IP}}"
 
 : "${NIC_NAME:=${IFACE_NAME}}"
-: "${MEMCACHE_CONFIG_DIR:=/mnt/share_space/kvpool/ascend_950dt_deepinfer_memcache_memcache}"
-
-# ---- MemCache 安装路径（镜像内路径；不同镜像用同名环境变量覆盖）----
-: "${MEMCACHE_INSTALL_PATH:=/usr/local/python3.12.13/lib/python3.12/site-packages}"
-: "${MEMCACHE_PACKAGE_DIR:=${MEMCACHE_INSTALL_PATH}/memcache_hybrid}"
-: "${MEMFABRIC_LIB_DIR:=${MEMCACHE_INSTALL_PATH}/memfabric_hybrid/lib}"
-export LD_LIBRARY_PATH="${MEMCACHE_PACKAGE_DIR}/lib:/usr/local/python3.12.13/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
