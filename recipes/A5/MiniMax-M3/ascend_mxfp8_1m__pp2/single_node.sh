@@ -1,0 +1,51 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc --device /dev/ummu --device /dev/uburma \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /etc/hccn.conf:/etc/hccn.conf:ro \
+  -v /usr/local/Ascend/firmware:/usr/local/Ascend/firmware:ro \
+  -v /var/log/npu:/usr/slog \
+  -v /usr/local/sbin:/usr/local/sbin:ro \
+  -v /usr/bin/urma_admin:/usr/bin/urma_admin:ro \
+  --net=host --shm-size=60g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e HCCL_BUFFSIZE=256 \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a5 \
+  vllm serve MiniMax/MiniMax-M3-MXFP8 \
+  --block-size 128 \
+  --dtype bfloat16 \
+  --quantization mxfp8 \
+  --kv-cache-dtype fp8 \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --safetensors-load-strategy prefetch \
+  --enable-chunked-prefill \
+  --gpu-memory-utilization 0.92 \
+  --additional-config '{"enable_cpu_binding":true,"ascend_compilation_config":{"fuse_qknorm_rope":false,"fuse_norm_quant":false,"enable_static_kernel":false},"multistream_overlap_shared_expert":false,"enable_shared_expert_dp":false,"enable_flashcomm1":false}' \
+  --disable-hybrid-kv-cache-manager \
+  --tensor-parallel-size 4 \
+  --pipeline-parallel-size 2 \
+  --data-parallel-size 1 \
+  --data-parallel-size-local 1 \
+  --trust-remote-code \
+  --distributed-executor-backend mp \
+  --host 0.0.0.0 \
+  --served-model-name minimax-m3 \
+  --port 31050 \
+  --kv-cache-dtype-skip-layers 0 \
+  1 \
+  2 \
+  --max-model-len 1048576 \
+  --max-num-seqs 1 \
+  --no-enable-prefix-caching \
+  --no-async-scheduling \
+  --max-num-batched-tokens 8192 \
+  --reasoning-parser minimax_m3

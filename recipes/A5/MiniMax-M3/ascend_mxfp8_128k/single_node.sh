@@ -1,0 +1,48 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc --device /dev/ummu --device /dev/uburma \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /etc/hccn.conf:/etc/hccn.conf:ro \
+  -v /usr/local/Ascend/firmware:/usr/local/Ascend/firmware:ro \
+  -v /var/log/npu:/usr/slog \
+  -v /usr/local/sbin:/usr/local/sbin:ro \
+  -v /usr/bin/urma_admin:/usr/bin/urma_admin:ro \
+  --net=host --shm-size=60g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e HCCL_BUFFSIZE=512 \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:v0.34.0rc1-a5 \
+  vllm serve MiniMax/MiniMax-M3-MXFP8 \
+  --block-size 128 \
+  --enable-expert-parallel \
+  --dtype bfloat16 \
+  --quantization mxfp8 \
+  --kv-cache-dtype fp8 \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --max-model-len 133000 \
+  --max-num-batched-tokens 16384 \
+  --max-num-seqs 500 \
+  --async-scheduling \
+  --safetensors-load-strategy prefetch \
+  --enable-chunked-prefill \
+  --enable-prefix-caching \
+  --gpu-memory-utilization 0.92 \
+  --limit-mm-per-prompt '{"image":1,"video":0}' \
+  --additional-config '{"enable_cpu_binding":true,"ascend_compilation_config":{"fuse_qknorm_rope":false,"fuse_norm_quant":false},"multistream_overlap_shared_expert":true,"enable_shared_expert_dp":true,"enable_flashcomm1":true}' \
+  --disable-hybrid-kv-cache-manager \
+  --tensor-parallel-size 4 \
+  --data-parallel-size 2 \
+  --data-parallel-size-local 2 \
+  --trust-remote-code \
+  --distributed-executor-backend mp \
+  --host 0.0.0.0 \
+  --port 11223 \
+  --served-model-name minimax-m3 \
+  --speculative-config '{"model":"nv-community/MiniMax-M3-DSpark","method":"dspark","num_speculative_tokens":7,"kv_cache_dtype":"bfloat16","enforce_eager":true}' \
+  --reasoning-parser minimax_m3
