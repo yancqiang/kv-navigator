@@ -1,0 +1,1 @@
+python /vllm-workspace/vllm-ascend/examples/disaggregated_prefill_v1/load_balance_proxy_server_example.py --host 0.0.0.0 --port 8009 --prefiller-hosts "${HOST_P}" --prefiller-ports 31050 --decoder-hosts "${HOST_D0}" "${HOST_D0}" "${HOST_D0}" "${HOST_D0}" "${HOST_D1}" "${HOST_D1}" "${HOST_D1}" "${HOST_D1}" --decoder-ports 31260 31261 31262 31263 31260 31261 31262 31263
