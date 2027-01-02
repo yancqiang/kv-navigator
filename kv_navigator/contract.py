@@ -16,7 +16,7 @@ import json
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import param_meta
+from . import origins, param_meta
 
 TOOL_VERSION = "1.0.0"
 PLAN_SCHEMA_VERSION = "1.0"
@@ -261,9 +261,35 @@ def normalize_input(raw: Dict[str, Any]) -> Tuple[Dict[str, Any], Dict[str, Dict
         else:
             put(key, DEFAULTS[key], "default")
 
+    # 验收深度：quick / standard / full（沿用 acceptance.tier，不改语义）
+    tier = str(out.get("tier") or "standard").strip().lower()
+    if tier not in ("quick", "standard", "full"):
+        raise ContractError(f"tier（验收深度）只支持 quick / standard / full: {out.get('tier')!r}")
+    out["tier"] = tier
+    if "tier" in resolved:
+        resolved["tier"]["value"] = tier
+
+    # 能力档：high / standard / low（standard 保持模板原值；high/low 应用偏好规则）
+    cap = str(raw.get("capability_tier") or "standard").strip().lower()
+    if cap not in ("high", "standard", "low"):
+        raise ContractError(f"capability_tier 只支持 high / standard / low: {raw.get('capability_tier')!r}")
+    put("capability_tier", cap, "user" if raw.get("capability_tier") else "default")
+
     # 在并列候选里点选的官方配置（多条完全同分时界面让用户选，24 号比对第 7 项）
     put("recipe_id", str(raw.get("recipe_id") or "").strip() or None,
         "user" if str(raw.get("recipe_id") or "").strip() else "default")
+    # 验证用：排除某条 recipe（leave-one-out 自恢复），不参与匹配与模板选型
+    put("exclude_recipe_id", str(raw.get("exclude_recipe_id") or "").strip() or None,
+        "user" if str(raw.get("exclude_recipe_id") or "").strip() else "default")
+    # 验证用：强制走最小推导路径（用于量化“模板 vs 最小可跑”的差距）
+    put("force_derived", bool(raw.get("force_derived")),
+        "user" if raw.get("force_derived") else "default")
+    # 验证用：关闭修复环（对抗用例要看到原始 PORT-DUP 等拦截）
+    put("disable_repair", bool(raw.get("disable_repair")),
+        "user" if raw.get("disable_repair") else "default")
+    # 验证用：关闭模板路径（对抗用例要看到原始 recipe 拓扑与拦截）
+    put("disable_template", bool(raw.get("disable_template")),
+        "user" if raw.get("disable_template") else "default")
 
     # 特定条件下必填（D-06）：条件成立而缺值 → 拦截
     cond_missing: List[str] = []
@@ -418,13 +444,18 @@ def new_plan(inp: Dict[str, Any]) -> Dict[str, Any]:
         "pool_policy_ref": "pool_policy.json",
         "param_liveness": [],
         "gates": [],
-        "metadata": {"resolved": {}, "recipe": {"selected": None, "hits": []}, "decisions": []},
+        "metadata": {"resolved": {}, "recipe": {"selected": None, "hits": []}, "decisions": [],
+                     "capability_tier": inp.get("capability_tier") or "standard"},
     }
 
 
 def set_value(plan: Dict[str, Any], field: str, value: Any, source: str,
-              note: str = "", evidence: Any = None) -> None:
-    """写 plan 字段并登记来源；已由更高优先级来源写入的不覆盖。"""
+              note: str = "", evidence: Any = None, origin: Optional[str] = None) -> None:
+    """写 plan 字段并登记来源；已由更高优先级来源写入的不覆盖。
+
+    origin 是参数级来源（template:<recipe> / rule:<id> / user / policy:<file>），
+    与 source（优先级链）分开：source 决定谁覆盖谁，origin 决定“这个值从哪来”。
+    """
     if source not in SOURCES:
         raise ContractError(f"未知 source: {source}")
     cur = plan
@@ -446,6 +477,8 @@ def set_value(plan: Dict[str, Any], field: str, value: Any, source: str,
     else:
         cur[last] = value
     plan["metadata"]["resolved"][field] = {"value": value, "source": source}
+    if origin:
+        plan["metadata"]["resolved"][field]["origin"] = origin
     if note:
         plan["metadata"]["resolved"][field]["note"] = note
     if evidence is not None:
@@ -522,6 +555,9 @@ def validate_plan(plan: Dict[str, Any]) -> List[str]:
             continue
         if rec.get("source") not in SOURCES:
             errs.append(f"{field} 的 source 非法: {rec.get('source')}")
+    # 参数级 origin 覆盖校验：只有新流水线（带 metadata.origins）才强制，legacy plan 不报错
+    for key in origins.check_origins(plan):
+        errs.append(f"参数缺少/非法 origin: {key}")
     for g in plan["gates"]:
         if g["level"] not in ("PASS", "RISK", "BLOCK"):
             errs.append(f"门禁 {g.get('id')} 级别非法")
