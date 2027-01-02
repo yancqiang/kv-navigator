@@ -1,0 +1,57 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/hisi_hdc --device /dev/ummu --device /dev/uburma \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /etc/hixlep:/etc/hixlep:ro \
+  -v /usr/local/Ascend/firmware:/usr/local/Ascend/firmware:ro \
+  -v /etc/hccn.conf:/etc/hccn.conf:ro \
+  -v /var/log/npu:/usr/slog \
+  -v /usr/local/sbin:/usr/local/sbin:ro \
+  -v /usr/bin/urma_admin:/usr/bin/urma_admin:ro \
+  --net=host --shm-size=100g \
+  -v ~/.cache/huggingface:/root/.cache/huggingface \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=18000 \
+  -e HCCL_EXEC_TIMEOUT=3600 \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  -e HCCL_IF_IP=$NODE_IP \
+  -e VLLM_HOST_IP=$NODE_IP \
+  -e TP_SOCKET_IFNAME=$IFACE_NAME \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  quay.io/ascend/vllm-ascend:nightly-main-a5 \
+  vllm serve mistralai/Mistral-Large-4-1T-A52B \
+  --quantization ascend \
+  --served-model-name mistral-large-4 \
+  --enable-prefix-caching \
+  --max-model-len 150000 \
+  --gpu-memory-utilization 0.92 \
+  --safetensors-load-strategy lazy \
+  --config-format mistral \
+  --load-format safetensors \
+  --tokenizer-mode mistral \
+  --seed 1024 \
+  --trust-remote-code \
+  --kv-cache-dtype fp8 \
+  --attention-config.indexer_kv_dtype fp8 \
+  --hf-overrides '{"quantization_config":null,"text_config":{"quantization_config":null}}' \
+  --enable-expert-parallel \
+  --data-parallel-size 2 \
+  --data-parallel-address $HEAD_IP \
+  --host $HEAD_IP \
+  --port 8000 \
+  --api-server-count 1 \
+  --data-parallel-rpc-port 13389 \
+  --tensor-parallel-size 8 \
+  --data-parallel-size-local 1 \
+  --max-num-seqs 8 \
+  --max-num-batched-tokens 4096 \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --additional-config '{"multistream_overlap_shared_expert":true}' \
+  --enable-auto-tool-choice \
+  --tool-call-parser mistral \
+  --reasoning-parser mistral \
+  --speculative-config '{"method":"dspark","num_speculative_tokens":3,"enforce_eager":true}'
