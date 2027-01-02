@@ -1,6 +1,6 @@
 {
-  "recipe": "DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16_mooncake",
-  "derived_from": "DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16",
+  "recipe": "DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16_dram_dram__ci_mooncake",
+  "derived_from": "DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16_dram",
   "pool": "mooncake",
   "tier": "L2+L3 (HBM->DRAM->SSD)",
   "per_server": {
@@ -52,7 +52,7 @@
   "holder": {
     "dram_bytes": 687194767360,
     "ssd_bytes": 858993459200,
-    "ssd_dir": "/data3/kvpool/ascend_a3_memcache_dp16_mooncake/holder",
+    "ssd_dir": "/data3/kvpool/ascend_a3_memcache_dp16_dram__ci_mooncake/holder",
     "enable_offload": true
   },
   "connector": {

@@ -24,7 +24,7 @@ export HOST_D0="${HOST_D0:-${HOST_D}}"
 export LOCAL_SERVICE_IP="${LOCAL_SERVICE_IP:-${NODE_IP}}"
 
 : "${NIC_NAME:=${IFACE_NAME}}"
-: "${MEMCACHE_CONFIG_DIR:=/mnt/share_space/kvpool/ascend_a3_memcache_dp16_memcache}"
+: "${MEMCACHE_CONFIG_DIR:=/mnt/share_space/kvpool/ascend_a3_memcache_dp16_dram__ci_memcache}"
 
 # ---- MemCache 安装路径（镜像内路径；不同镜像用同名环境变量覆盖）----
 : "${MEMCACHE_INSTALL_PATH:=/usr/local/python3.12.13/lib/python3.12/site-packages}"

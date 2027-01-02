@@ -1,6 +1,6 @@
 # ascend_a3_memcache_dp16 — DeepSeek-V4.1-Flash + MemCache standalone KV 池
 
-- 派生自：`DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16`（**本目录只加 KV 池底座，vLLM 参数一字不改**）
+- 派生自：`DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16_dram`（**本目录只加 KV 池底座，vLLM 参数一字不改**）
 - 池：**MemCache standalone（MetaService + 每台 1 standalone LocalService）** · 二级缓存（HBM → DRAM 640 GiB/台；SSD 800 GiB/台 本配方不启用）
 - 容量：每台服务器 **DRAM 640 GiB + SSD 800 GiB（未启用）**（2 台 → 池合计 DRAM 1374389534720 / SSD 未启用）
 - 约定：`memcache` 后缀 = 池底座；基线原文档见 `README.base.md`、`recipe.md`（末尾追加了本目录的池增量说明）
@@ -33,7 +33,7 @@
 
 | 变量 | 说明 | 默认 |
 |---|---|---|
-| `POOL_CFG_DIR` | 池配置目录（**vLLM 容器必须挂载**） | `/mnt/share_space/kvpool/ascend_a3_memcache_dp16_memcache` |
+| `POOL_CFG_DIR` | 池配置目录（**vLLM 容器必须挂载**） | `/mnt/share_space/kvpool/ascend_a3_memcache_dp16_dram__ci_memcache` |
 | `MEMCACHE_INSTALL_PATH` | `pip show memcache_hybrid` 的 Location（容器内） | 必须 export |
 | （基线是 memcache 配方） | 可直接 `export POOL_CFG_DIR="$MEMCACHE_CONFIG_DIR"`（该目录已在基线容器内挂载） | — |
 | `NIC_NAME` / 基线里的节点 IP 变量 | 见基线 README | HOST_P |
@@ -78,7 +78,7 @@ bash steps/07_pool-check.sh        # 端口 + 期望容量
 
 ```bash
 cd "KV_NAVIGATOR V5.0/人工验收"
-python tools/check_recipe_delta.py --base "../recipes/DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16" --new "A3_recipes/DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16_memcache"
+python tools/check_recipe_delta.py --base "../recipes/DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16_dram" --new "A3_recipes/DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16_dram_dram__ci_memcache"
 ```
 
 期望：`flag-diffs=0`（`--kv-transfer-config` 的差异只来自 AscendStoreConnector / 结构包装）。

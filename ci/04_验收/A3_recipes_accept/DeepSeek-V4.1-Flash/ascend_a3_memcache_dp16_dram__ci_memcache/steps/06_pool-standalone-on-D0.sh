@@ -5,7 +5,7 @@ set -eu
 
 IMAGE=quay.io/ascend/vllm-ascend:v0.34.0rc1-a3
 NAME="${OWNER}-${CASE_ID}-h1"
-: "${POOL_CFG_DIR:=/mnt/share_space/kvpool/ascend_a3_memcache_dp16_memcache}"
+: "${POOL_CFG_DIR:=/mnt/share_space/kvpool/ascend_a3_memcache_dp16_dram__ci_memcache}"
 test -r "$POOL_CFG_DIR/mmc-local-standalone.conf" || { echo "缺少 $POOL_CFG_DIR/mmc-local-standalone.conf（先跑 steps/03_pool-config.sh）" >&2; exit 1; }
 
 if docker ps -a --format '{{.Names}}' | grep -qx "$NAME"; then

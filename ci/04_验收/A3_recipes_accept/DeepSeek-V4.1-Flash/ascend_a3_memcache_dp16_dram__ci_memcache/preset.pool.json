@@ -1,6 +1,6 @@
 {
-  "recipe": "DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16_memcache",
-  "derived_from": "DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16",
+  "recipe": "DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16_dram_dram__ci_memcache",
+  "derived_from": "DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16_dram",
   "pool": "memcache",
   "tier": "L2 (HBM->DRAM)",
   "per_server": {

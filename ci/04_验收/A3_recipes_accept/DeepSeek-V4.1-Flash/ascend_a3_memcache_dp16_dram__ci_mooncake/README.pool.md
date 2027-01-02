@@ -1,6 +1,6 @@
 # ascend_a3_memcache_dp16 — DeepSeek-V4.1-Flash + Mooncake standalone KV 池
 
-- 派生自：`DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16`（**本目录只加 KV 池底座，vLLM 参数一字不改**）
+- 派生自：`DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16_dram`（**本目录只加 KV 池底座，vLLM 参数一字不改**）
 - 池：**Mooncake standalone-store（1 master + 每台 1 holder）** · 三级缓存（HBM → DRAM 640 GiB/台 → SSD 800 GiB/台）
 - 容量：每台服务器 **DRAM 640 GiB + SSD 800 GiB**（2 台 → 池合计 DRAM 1374389534720 / SSD 1717986918400）
 - 约定：`mooncake` 后缀 = 池底座；基线原文档见 `README.base.md`、`recipe.md`（末尾追加了本目录的池增量说明）
@@ -33,9 +33,9 @@
 
 | 变量 | 说明 | 默认 |
 |---|---|---|
-| `POOL_CFG_DIR` | 池配置目录（**vLLM 容器必须挂载**） | `/mnt/share_space/kvpool/ascend_a3_memcache_dp16_mooncake` |
-| `POOL_CLUSTER_ID` | mooncake 池命名空间（P/D/holder 必须一致） | `ascend_a3_memcache_dp16_mooncake` |
-| `HCCL_SOCKET_IFNAME` / `HOLDER_DIR` | holder 的通信网卡 / 本地 SSD 目录（**不能是 NFS**） | `eth0` / `/data3/kvpool/ascend_a3_memcache_dp16_mooncake/holder` |
+| `POOL_CFG_DIR` | 池配置目录（**vLLM 容器必须挂载**） | `/mnt/share_space/kvpool/ascend_a3_memcache_dp16_dram__ci_mooncake` |
+| `POOL_CLUSTER_ID` | mooncake 池命名空间（P/D/holder 必须一致） | `ascend_a3_memcache_dp16_dram__ci_mooncake` |
+| `HCCL_SOCKET_IFNAME` / `HOLDER_DIR` | holder 的通信网卡 / 本地 SSD 目录（**不能是 NFS**） | `eth0` / `/data3/kvpool/ascend_a3_memcache_dp16_dram__ci_mooncake/holder` |
 | `NIC_NAME` / 基线里的节点 IP 变量 | 见基线 README | HOST_P |
 
 池目录里先放：
@@ -81,7 +81,7 @@ curl -sS --noproxy '*' http://<router_ip>:<router_port>/v1/models
 
 ```bash
 cd "KV_NAVIGATOR V5.0/人工验收"
-python tools/check_recipe_delta.py --base "../recipes/DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16" --new "A3_recipes/DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16_mooncake"
+python tools/check_recipe_delta.py --base "../recipes/DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16_dram" --new "A3_recipes/DeepSeek-V4.1-Flash/ascend_a3_memcache_dp16_dram_dram__ci_mooncake"
 ```
 
 期望：`flag-diffs=0`（`--kv-transfer-config` 的差异只来自 AscendStoreConnector / 结构包装）。

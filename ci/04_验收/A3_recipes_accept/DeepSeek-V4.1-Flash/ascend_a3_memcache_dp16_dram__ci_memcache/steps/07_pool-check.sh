@@ -4,7 +4,7 @@ source <(sed 's/\r$//' "$(dirname "$0")/../00_env.sh")
 set -eu
 
 # 用法: bash steps/07_pool-check.sh  （在 meta 节点执行）
-: "${POOL_CFG_DIR:=/mnt/share_space/kvpool/ascend_a3_memcache_dp16_memcache}"
+: "${POOL_CFG_DIR:=/mnt/share_space/kvpool/ascend_a3_memcache_dp16_dram__ci_memcache}"
 NAME="${OWNER}-${CASE_ID}-chk"
 META_IP=$(grep -oE 'meta_service_url = tcp://[^:]+' "$POOL_CFG_DIR/mmc-meta.conf" | head -1 | cut -d/ -f3)
 

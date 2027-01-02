@@ -5,7 +5,7 @@ set -eu
 
 # 用法: bash steps/03_pool-config.sh <META_IP>
 META_IP=${1:?用法: bash steps/03_pool-config.sh <META_IP>}
-: "${POOL_CFG_DIR:=/mnt/share_space/kvpool/ascend_a3_memcache_dp16_memcache}"
+: "${POOL_CFG_DIR:=/mnt/share_space/kvpool/ascend_a3_memcache_dp16_dram__ci_memcache}"
 HERE=$(cd "$(dirname "$0")/.." && pwd)      # 配方目录（模板在 $HERE/pool/）
 mkdir -p "$POOL_CFG_DIR"
 
