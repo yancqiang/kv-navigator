@@ -291,9 +291,10 @@ def replace_kv_in_argv(argv: List[str], kv_json: str) -> List[str]:
 # 渲染上下文
 # --------------------------------------------------------------------------
 class _Ctx:
-    def __init__(self, plan: dict, policy: dict):
+    def __init__(self, plan: dict, policy: dict, no_timestamp: bool = False):
         self.plan = plan
         self.policy = policy
+        self.no_timestamp = no_timestamp
         kb = plan["kv_backend"]
         self.backend = kb.get("type") or policy["defaults"]["backend"]
         if self.backend not in policy["backends"]:
@@ -319,6 +320,7 @@ class _Ctx:
         self.fabric_on = self.series in (policy.get("fabric_env", {}).get("applies_to_series") or [])
         self.image = plan["model"].get("inference_image")
         self.cluster = str((plan.get("cluster") or {}).get("name") or "kv_navigator")
+        self.router_port = self._router_port_from_plan()
 
         self.files: List[str] = []
         self.gates: List[dict] = []
@@ -334,6 +336,7 @@ class _Ctx:
 
         self._resolve_nodes()
         self._recipe_vars()
+        self._effective_ha()
 
     # ---- gate / change 辅助 ----
     def gate(self, gid: str, level: str, msg: str, source: str = "generator") -> None:
@@ -361,6 +364,16 @@ class _Ctx:
             self.p1 = pre[1]
         self.proxy_node = self.p1 if (self.p1 is not None) else (pre[0] if pre else 0)
         self.by_name = by_name
+
+    def _effective_ha(self) -> None:
+        """主备需要至少 2 台 Prefill（etcd + 两个 master）。不足时退化为单 master，
+        并同步 master 地址与启动步骤（否则仍会生成 etcd:// 地址和 01_etcd.sh 调用）。"""
+        if self.backend != "mooncake" or not self.ha:
+            return
+        if self.p1 is None or self.p1 == self.p0:
+            self.ha = False
+            self.gate("MASTER-HA-DEGRADE", "RISK",
+                      "plan.master_ha=true 但可用 Prefill 节点不足 2 台，已退化为单 master（01_master.sh）")
 
     def node_index(self, inst: dict) -> int:
         try:
@@ -663,7 +676,10 @@ class _Ctx:
              'export KV_NAVIGATOR_PY="${KV_NAVIGATOR_PY:-python3}"',
              'kv_lib_dir() {',
              '  "$KV_NAVIGATOR_PY" -c "import $1, os; print(os.path.dirname(__import__(\'$1\').__file__) + \'/lib\')" 2>/dev/null',
-             '}', ""]
+             '}', "",
+             "# 内网 endpoint 不走代理：现场 http_proxy 指向企业代理时，curl 会挂住（.20 实测）",
+             'export no_proxy="*"',
+             'export NO_PROXY="*"', ""]
         for i, h in enumerate(self.hosts):
             L.append(f'export NODE{i}_IP="{h}"')
         for i in range(self.n):
@@ -674,6 +690,12 @@ class _Ctx:
             L.append(f'export P1_IP="${{NODE{self.p1}_IP}}"')
         else:
             L.append('export P1_IP="${P1_IP:-}"')
+        L.append('export HEAD_IP="$P0_IP"')
+        L.append('export HOST_P="$P0_IP"')
+        if self.decode_nodes:
+            L.append(f'export HOST_D="$NODE{self.decode_nodes[0]}_IP"')
+        else:
+            L.append('export HOST_D="$P0_IP"')
         ports = self.bpol.get("ports") or {}
         for key, val in ports.items():
             L.append(f'export PORT_{key.upper()}={val}')
@@ -683,10 +705,15 @@ class _Ctx:
         if "etcd_client" in ports:
             # 只在后端策略定义了 etcd 端口时才导出，避免 set -u 下引用未定义变量
             L.append('export ETCD_ENDPOINT="${ETCD_ENDPOINT:-$ETCD_IP:$PORT_ETCD_CLIENT}"')
-        L += [
-            f'export CLUSTER_ID="{self.defaults["cluster_id"]}"',
-            f'export IFACE_NAME="{self.recipe_vars.get("IFACE_NAME", "")}"',
-        ]
+        nic = str(((self.plan.get("infra") or {}).get("nic") or {}).get("name") or "").strip()
+        iface = str(self.recipe_vars.get("IFACE_NAME") or nic)
+        L += [f'export CLUSTER_ID="{self.defaults["cluster_id"]}"']
+        if iface:
+            L.append(f'export IFACE_NAME="{iface}"')
+        else:
+            # 未填网卡：运行时按默认路由自动探测，避免空值导致 NODE_IP 推导失败
+            L.append('export IFACE_NAME="${IFACE_NAME:-$(ip -o -4 route show default 2>/dev/null | '
+                     'awk \'{print $5}\' | head -1)}"')
         if self.backend == "memcache":
             L += [
                 f'export PROTOCOL="{self.bpol["protocol_by_series"].get(self.series, "")}"',
@@ -711,8 +738,12 @@ class _Ctx:
             "",
             "# 原 recipe 用到的变量（按 plan 节点预填）",
         ]
+        weight = self._weight_path()
+        if weight:
+            # 权重目录是唯一需要现场替换的路径：容器挂载与 serve argv 都引用这个变量
+            L.append(f'export MODEL_PATH="${{MODEL_PATH:-{weight}}}"')
         for name in sorted(self.recipe_vars):
-            if name == "IFACE_NAME":
+            if name in ("IFACE_NAME", "MODEL_PATH", "HEAD_IP", "HOST_P", "HOST_D"):
                 continue
             val = self.recipe_vars[name]
             if val:
@@ -722,8 +753,8 @@ class _Ctx:
                 # 保留宿主机的值（${NAME:-} 兜底空值，set -u 下不报错），24 号第 9 项
                 L.append(f'export {name}="${{{name}:-}}"')
         L += ["", "# PD 路由端口（路由跑在 "
-              f"{self.hosts[self.proxy_node]} 的容器里）",
-              'export ROUTER_PORT="${ROUTER_PORT:-8000}"', ""]
+              f"$NODE{self.proxy_node}_IP 的容器里）",
+              f'export ROUTER_PORT="${{ROUTER_PORT:-{self.router_port}}}"', ""]
         self.put(root, "00_vars.sh", "\n".join(x for x in L if x != "") + "\n")
 
     # ---- 00_prepare.sh ----
@@ -841,12 +872,18 @@ class _Ctx:
         # （A3 包 MEMCACHE_CONFIG_DIR 实证：`-v :` 直接让 docker run 失败）。这类挂载改为运行时
         # 按需追加：变量非空才加进 MOUNT_ARGS，空则整条跳过。
         opt_mount_re = re.compile(r"^\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?(?::.*)?$")
+        weight = self._weight_path()
         for node in range(self.n):
             pre, image, src = self._docker_prefix(node)
             guarded_mounts = []
             cleaned = []
             k = 0
             while k < len(pre):
+                if pre[k] in ("-v", "--volume") and k + 1 < len(pre) and weight:
+                    # 字面权重挂载改为统一的 $MODEL_PATH（见下方），现场只改一处
+                    if str(pre[k + 1] or "").split(":", 1)[0] == weight:
+                        k += 2
+                        continue
                 if pre[k] in ("-v", "--volume") and k + 1 < len(pre) and opt_mount_re.match(pre[k + 1] or ""):
                     guarded_mounts.append(pre[k + 1])
                     k += 2
@@ -885,12 +922,15 @@ class _Ctx:
             if self.ssd_on:
                 # 宿主机目录要在 docker run 之前准备好；不能插在续行的 docker run 命令中间
                 L.append('mkdir -p "$SSD_ROOT"')
+            # torch JIT 算子缓存（npu_mega_moe 等）挂到宿主机，后续容器复用，避免每次重编译
+            L.append('mkdir -p "$HOME/.cache/torch_extensions"')
             L.append("docker run -d --name \"$NAME\" \\")
             L.append(f"  --label kv_navigator.cluster={sh_arg(self.cluster)} \\")
             L.append("  " + format_command(pre) + " \\")
             if guarded_mounts:
                 L.append('  "${MOUNT_ARGS[@]+"${MOUNT_ARGS[@]}"}" \\')
             L.append('  -v "$POOL_DIR:$POOL_DIR" \\')
+            L.append('  -v "$HOME/.cache/torch_extensions:/root/.cache/torch_extensions" \\')
             # 03/04_acceptance 与 02_deploy 是兄弟目录：验收的 BENCH_RESULT_DIR（容器内可见）
             # 必须挂进来，否则 vllm bench --save-result 的 JSON 只落在容器内，99_collect 收不到。
             L.append('  -v "$POOL_DIR/..:$POOL_DIR/.." \\')
@@ -899,13 +939,15 @@ class _Ctx:
                     L.append(f"  -v {sh_arg(m)} \\")
             # I-016：weight_path 是服务器上的绝对路径，同路径挂载进容器；
             # 否则 vLLM serve 的 --model 在容器内必然找不到权重。
-            weight = self._weight_path()
+            # 统一用 $MODEL_PATH：容器挂载与 serve argv 同源，现场只改 00_vars.sh 一处。
             weight_added = ""
-            if weight.startswith("/") and not any(
-                    isinstance(a, str) and (a == weight or a.startswith(weight + ":") or a.endswith(":" + weight))
-                    for a in pre):
-                L.append(f"  -v {sh_arg(weight)}:{sh_arg(weight)} \\")
-                weight_added = f"-v {weight}:{weight}"
+            has_weight_mount = any(
+                isinstance(a, str) and (a == weight or a.startswith(weight + ":") or a.endswith(":" + weight))
+                for a in pre) or any(
+                str(g).split(":", 1)[0] in ("${MODEL_PATH}", "$MODEL_PATH") for g in guarded_mounts)
+            if weight.startswith("/") and not has_weight_mount:
+                L.append('  -v "${MODEL_PATH}:${MODEL_PATH}" \\')
+                weight_added = '-v "$MODEL_PATH:$MODEL_PATH"'
             if self.ssd_on:
                 L.append('  -v "$SSD_ROOT:$SSD_ROOT" \\')
             L.append(f"  {sh_arg(image)} sleep infinity")
@@ -1165,6 +1207,9 @@ class _Ctx:
             if not (isinstance(inst.get("kv_before"), dict) and inst["kv_before"]):
                 inst["kv_before"] = copy.deepcopy(orig) if orig else {}
             inst["argv"] = list(argv)
+            # 脚本里的权重位置参数写成 $MODEL_PATH（plan.json 仍保留真实路径，供 R22 解析）
+            weight = self._weight_path()
+            render_argv = [("${MODEL_PATH}" if str(a) == weight else a) for a in argv] if weight else argv
             L = ["#!/bin/bash",
                  f"# 生成：{inst.get('recipe_id') or ''} / {inst['name']}（{inst['role']}，{self.backend} standalone）· 容器内执行",
                  "# 原 serve 参数不改；仅 --kv-transfer-config 换成 MultiConnector，并注入下面的池化 env。",
@@ -1189,7 +1234,7 @@ class _Ctx:
                     continue
                 L.append(line)
                 added.append(key)
-            L += ["", "exec " + format_command(argv), ""]
+            L += ["", "exec " + format_command(render_argv), ""]
             same = self.insts_on(node, (inst["role"],))
             suffix = f"_{inst['name']}" if inst["role"] == "single" and len(same) > 1 else ""
             rel = f"{_SERVE_PREFIX[inst['role']]}_{self.node_names[node]}{suffix}.sh" \
@@ -1224,15 +1269,104 @@ class _Ctx:
                     return True
         return False
 
+    def _router_port_from_plan(self) -> int:
+        """plan 里 router 的监听端口；没有就用 8000。"""
+        for holder in (self.plan.get("router"), (self.plan.get("kv_backend") or {}).get("router"),
+                       (self.plan.get("metadata") or {}).get("router")):
+            if isinstance(holder, dict):
+                argv = holder.get("argv") or []
+                if "--port" in argv:
+                    try:
+                        return int(argv[argv.index("--port") + 1])
+                    except (IndexError, ValueError):
+                        pass
+        return 8000
+
+    @staticmethod
+    def _multi_values(argv: List[str], flag: str) -> List[str]:
+        if flag not in argv:
+            return []
+        i = argv.index(flag)
+        out = []
+        for tok in argv[i + 1:]:
+            if str(tok).startswith("--"):
+                break
+            out.append(str(tok))
+        return out
+
+    def _router_endpoints(self, argv: List[str]):
+        pre = list(zip(self._multi_values(argv, "--prefiller-hosts"),
+                       self._multi_values(argv, "--prefiller-ports")))
+        dec = list(zip(self._multi_values(argv, "--decoder-hosts"),
+                       self._multi_values(argv, "--decoder-ports")))
+        return pre, dec
+
+    @staticmethod
+    def _multi_port_count(argv: List[str]) -> int:
+        """一个引擎实例暴露的 HTTP 端口数：多端口模式按 dp_local，否则 1。"""
+        api = 1
+        if "--api-server-count" in argv:
+            try:
+                api = int(argv[argv.index("--api-server-count") + 1])
+            except (IndexError, ValueError):
+                api = 1
+        if "--data-parallel-multi-port-external-lb" in argv or api > 1:
+            if "--data-parallel-size-local" in argv:
+                try:
+                    return max(1, int(argv[argv.index("--data-parallel-size-local") + 1]))
+                except (IndexError, ValueError):
+                    return 1
+        return 1
+
+    def _actual_router_endpoints(self):
+        pre, dec = [], []
+        for inst in self.instances:
+            argv = inst.get("argv") or []
+            if inst["role"] == "prefill" and "--headless" not in argv:
+                n = self._multi_port_count(argv)
+                port = int(inst.get("port") or 8000)
+                for k in range(n):
+                    pre.append((self.host_of(inst), str(port + k)))
+            elif inst["role"] == "decode":
+                n = self._multi_port_count(argv)
+                port = int(inst.get("port") or 8000)
+                for k in range(n):
+                    dec.append((self.host_of(inst), str(port + k)))
+        return pre, dec
+
+    def _router_endpoints_match(self, argv: List[str]) -> bool:
+        pre, dec = self._router_endpoints(argv)
+        if not pre and not dec:
+            return True          # 不是 hosts/ports 形式，无法核对，保持官方原样
+        actual_pre, actual_dec = self._actual_router_endpoints()
+        # router 必须覆盖全部实际端点；多出来的条目（官方 recipe 的扩缩容端口）允许保留，
+        # 避免把官方 router 误判成不一致而重建。
+        return set(actual_pre) <= set(pre) and set(actual_dec) <= set(dec)
+
     def _router_source(self) -> Tuple[Optional[List[str]], str, str]:
-        """→ (命令 argv, 来源说明, 入口脚本名)。"""
+        """→ (命令 argv, 来源说明, 入口脚本名)。
+
+        plan 里的 router 段来自 recipe；当它描述的 hosts/ports 与实际实例不一致时
+        （典型：recipe 按 16 端口多实例写，plan 只起 1 个端口），按实例重建，避免路由打到
+        不存在的端口。保持一致时仍用 recipe 原样。
+        """
         for holder in (self.plan.get("router"), self.plan["kv_backend"].get("router"),
                        (self.plan.get("metadata") or {}).get("router")):
             if isinstance(holder, dict) and holder.get("argv"):
-                return list(holder["argv"]), str(holder.get("source") or "plan.router"), ""
+                argv = list(holder["argv"])
+                if self._router_endpoints_match(argv):
+                    return argv, str(holder.get("source") or "plan.router"), ""
+                self.gate("ROUTER-SYNC", "RISK",
+                          "plan router 的 hosts/ports 与实际实例不一致（recipe 可能按多端口描述）；已按实例重建路由参数")
+                break
         for inst in (self.plan.get("instances") or []):
             if inst.get("role") == "router" and inst.get("argv"):
-                return list(inst["argv"]), f"实例 {inst['name']}", ""
+                argv = list(inst["argv"])
+                if self._router_endpoints_match(argv):
+                    return argv, f"实例 {inst['name']}", ""
+                self.gate("ROUTER-SYNC", "RISK",
+                          "plan router 的 hosts/ports 与实际实例不一致；已按实例重建路由参数")
+                break
         entries = json.loads((Path(__file__).resolve().parent / "templates" / "router_entries.json")
                              .read_text(encoding="utf-8"))
         layerwise = self._effective_layerwise()
@@ -1240,19 +1374,18 @@ class _Ctx:
         pre_h, pre_p, dec_h, dec_p = [], [], [], []
         for inst in self.instances:
             argv = inst.get("argv") or []
+            node = self.node_index(inst)
             if inst["role"] == "prefill" and "--headless" not in argv:
-                pre_h.append(self.host_of(inst))
-                pre_p.append(str(inst.get("port") or 8000))
-            elif inst["role"] == "decode":
-                n = 1
-                if "--data-parallel-size-local" in argv:
-                    try:
-                        n = int(argv[argv.index("--data-parallel-size-local") + 1])
-                    except (IndexError, ValueError):
-                        n = 1
+                n = self._multi_port_count(argv)
                 port = int(inst.get("port") or 8000)
                 for k in range(n):
-                    dec_h.append(self.host_of(inst))
+                    pre_h.append(f"$NODE{node}_IP")
+                    pre_p.append(str(port + k))
+            elif inst["role"] == "decode":
+                n = self._multi_port_count(argv)
+                port = int(inst.get("port") or 8000)
+                for k in range(n):
+                    dec_h.append(f"$NODE{node}_IP")
                     dec_p.append(str(port + k))
         if not pre_h or not dec_h:
             return None, "", ""
@@ -1280,6 +1413,9 @@ class _Ctx:
                 if _IMAGE.match(tok):
                     argv = argv[k + 1:]
                     break
+        # 现场只改 NODE_IPS：把 plan 里的字面 IP 换成 00_vars.sh 的变量
+        for i, h in enumerate(self.hosts):
+            argv = [f"$NODE{i}_IP" if str(a) == h else a for a in argv]
         L = ["#!/bin/bash",
              "# PD 路由（容器内执行；等所有 P/D 的 /health 返回 200 后再起，见 05_start_proxy.sh）。",
              f"# 参数来源：{source}",
@@ -1295,16 +1431,20 @@ class _Ctx:
                       f"router 参数为推导值（{os.path.basename(entry)}）；plan 无 router 段，首台确认路由入口与端口")
         targets = []
         for inst in self.instances:
-            if inst["role"] in ("prefill", "decode") and "--headless" not in (inst.get("argv") or []):
-                targets.append(f'"http://{self.host_of(inst)}:{inst.get("port") or 8000}/health"')
+            argv = inst.get("argv") or []
+            if inst["role"] in ("prefill", "decode") and "--headless" not in argv:
+                node = self.node_index(inst)
+                port = int(inst.get("port") or 8000)
+                for k in range(self._multi_port_count(argv)):
+                    targets.append(f'"http://$NODE{node}_IP:{port + k}/health"')
         name = self.container_name(self.proxy_node)
         S = ["#!/bin/bash",
              "# 启动 PD 路由：先等下面各引擎 /health 返回 200，再在路由节点的容器里执行 04_proxy.sh。",
              "set -euo pipefail"] + _pool_dir_lines()
         S += ["wait_health() {",
-              '  local url tries=${2:-360}',
+              '  local url=$1 tries=${2:-360}',
               '  for ((i = 0; i < tries; i++)); do',
-              '    curl -sf "$url" >/dev/null 2>&1 && { echo "[OK] $url"; return 0; }',
+              '    curl --noproxy "*" -sf "$url" >/dev/null 2>&1 && { echo "[OK] $url"; return 0; }',
               '    sleep 10',
               '  done',
               '  echo "[BLOCK] 引擎未就绪：$url"',
@@ -1313,7 +1453,7 @@ class _Ctx:
         for t in targets:
             S.append(f"wait_health {t}")
         S += [f'docker exec -d {sh_arg(name)} bash -c "bash $POOL_DIR/04_proxy.sh > $POOL_DIR/logs/04_proxy.log 2>&1"',
-              f'echo "[OK] 路由已启动：{self.hosts[self.proxy_node]}:$ROUTER_PORT（容器 {name}）"', ""]
+              f'echo "[OK] 路由已启动：$NODE{self.proxy_node}_IP:$ROUTER_PORT（容器 {name}）"', ""]
         self.put(root, "05_start_proxy.sh", "\n".join(S))
 
     # ---- 参数预检 ----
@@ -1329,8 +1469,10 @@ class _Ctx:
     def _step_impl(self, name: str, node: int) -> Optional[List[str]]:
         """该节点上某一步骤的 shell 实现；返回 None 表示本节点不涉及该步骤。"""
         name_node = self.container_name(node)
-        ic = ('  docker exec -d "$NAME" bash -c "bash $POOL_DIR/{script} '
-              '> $POOL_DIR/logs/{log} 2>&1"')
+        # NODE_IP / NODE_RANK 只在宿主机启动器里导出，docker exec 不会继承；池脚本（master/holder）
+        # 依赖它们，必须显式 -e 传进容器，否则会报 “请先 export NODE_IP”。
+        ic = ('  docker exec -d -e NODE_IP="$NODE_IP" -e NODE_RANK="$NODE_RANK" "$NAME" '
+              'bash -c "bash $POOL_DIR/{script} > $POOL_DIR/logs/{log} 2>&1"')
         metrics_url = self.shellize(self.bpol.get("metrics", {}).get("url") or "")
         if name == "meta" and node == self.p0 and self.backend == "memcache":
             return [ic.format(script="01_meta.sh", log="01_meta.log"),
@@ -1367,17 +1509,12 @@ class _Ctx:
                           else f"{_SERVE_PREFIX[role]}_{inst['name']}.sh")
                 out.append(ic.format(script=script, log=script.replace(".sh", ".log")))
             for inst in insts:
-                if "--headless" not in (inst.get("argv") or []):
+                argv = inst.get("argv") or []
+                if "--headless" not in argv:
                     port = int(inst.get("port") or 8000)
-                    n = 1
-                    argv = inst.get("argv") or []
-                    if role == "decode" and "--data-parallel-multi-port-external-lb" in argv:
-                        try:
-                            n = int(argv[argv.index("--data-parallel-size-local") + 1])
-                        except (IndexError, ValueError):
-                            n = 1
+                    n = self._multi_port_count(argv)
                     for k in range(n):
-                        out.append(f'  wait_health "http://{self.host_of(inst)}:{port + k}/health" "{inst["name"]}" || return 1')
+                        out.append(f'  wait_health "http://$NODE{node}_IP:{port + k}/health" "{inst["name"]}" || return 1')
             return out
         if name == "router":
             if node != self.proxy_node:
@@ -1396,7 +1533,7 @@ class _Ctx:
               'wait_http() {',
               '  local url=$1 what=${2:-service} tries=${3:-360}',
               '  for ((i = 0; i < tries; i++)); do',
-              '    curl -sf "$url" >/dev/null 2>&1 && { echo "[OK] $what 就绪"; return 0; }',
+              '    curl --noproxy "*" -sf "$url" >/dev/null 2>&1 && { echo "[OK] $what 就绪"; return 0; }',
               '    sleep 10',
               '  done',
               '  echo "[BLOCK] 等待 $what 超时：$url"',
@@ -1500,7 +1637,7 @@ class _Ctx:
                 if total and url:
                     expected = self.dram_gib * GIB * self.n
                     L += ["# 容量层证据：池总量指标应接近 每台容量 × 台数（非阻断，不达标请查 Provider/holder 日志）",
-                          f'got=$(curl -sf "{url}" | awk \'/^{total}[^ ]*/{{s+=$NF}} END{{printf "%.0f", s}}\')',
+                          f'got=$(curl --noproxy "*" -sf "{url}" | awk \'/^{total}[^ ]*/{{s+=$NF}} END{{printf "%.0f", s}}\')',
                           f'if [ "${{got:-0}}" -lt {int(expected * 0.9)} ]; then',
                           f'  echo "[WARN] 池总量 ${{got:-0}} 字节，低于预期 {expected} 的 90%"',
                           "else",
@@ -1591,7 +1728,6 @@ class _Ctx:
         files.append({"path": "manifest.json", "sha256": None, "note": "本文件不记录自身哈希"})
         manifest = {
             "tool": "KV Navigator 1.0 / kv_navigator.render.deploy",
-            "generated_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
             "cluster": self.cluster,
             "recipe_ids": sorted({str(i.get("recipe_id")) for i in self.instances}),
             "backend": self.backend,
@@ -1616,6 +1752,8 @@ class _Ctx:
             "uncovered": self.uncovered,
             "files": files,
         }
+        if not self.no_timestamp:
+            manifest["generated_at"] = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
         _write(root, "manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
         self.files.append("manifest.json")
 
@@ -1623,11 +1761,11 @@ class _Ctx:
 # --------------------------------------------------------------------------
 # 入口
 # --------------------------------------------------------------------------
-def render_deploy_bundle(plan: dict, out_dir: Path) -> List[str]:
+def render_deploy_bundle(plan: dict, out_dir: Path, no_timestamp: bool = False) -> List[str]:
     """把 plan 渲染成 02_deploy 脚本包，返回写入的相对路径（相对 out_dir）。"""
     out_dir = Path(out_dir)
     policy = load_policy(plan)
-    ctx = _Ctx(plan, policy)
+    ctx = _Ctx(plan, policy, no_timestamp=no_timestamp)
     root = out_dir / DEPLOY_DIR
     root.mkdir(parents=True, exist_ok=True)
     ctx.build(root)
