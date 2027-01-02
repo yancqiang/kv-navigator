@@ -162,12 +162,12 @@ def render_envcheck_bundle(spec: EnvCheckSpec, out_dir: str | Path) -> list[str]
         target.chmod(0o755)
         files[name] = target
 
-    # 3.5 顶层 README（E01：03_deploy/04_acceptance 已有，02_envcheck 原先只有 vendor README）
+    # 3.5 顶层 README（E01：02_deploy/04_acceptance 已有，01_envcheck 原先只有 vendor README）
     node_lines = "\n".join(
         f"| {node.name} | {node.role} | {node.host} | {node.container} | {node.npus} | "
         f"{managed_memory_mb_for(node, spec)} |" for node in spec.nodes
     )
-    readme = f"""# 02_envcheck — 环境检查包（KV Navigator 1.0 生成）
+    readme = f"""# 01_envcheck — 环境检查包（KV Navigator 1.0 生成）
 
 > 机型：{spec.hardware}｜后端：{spec.backend}｜部署：{spec.deployment_mode}｜链路：{spec.link_type}
 > 镜像：{image or '（plan 未填 image，宿主机预检会 BLOCK）'}
@@ -175,7 +175,7 @@ def render_envcheck_bundle(spec: EnvCheckSpec, out_dir: str | Path) -> list[str]
 
 ## 节点
 
-| 节点 | 角色 | 主机 | 容器 | 逻辑 NPU | 托管内存 MB |
+| 节点 | 角色 | 主机 | 容器 | NPU（物理卡） | 托管内存 MB |
 |---|---|---|---|---|---|
 {node_lines}
 
@@ -183,19 +183,19 @@ def render_envcheck_bundle(spec: EnvCheckSpec, out_dir: str | Path) -> list[str]
 
 ```bash
 # 0) 宿主机预检：必须 HOST_PRECHECK_OK（退出码 0）
-bash 02_envcheck/00_host_precheck.sh
+bash 01_envcheck/00_host_precheck.sh
 #    可选：KV_NAVIGATOR_PRECHECK_LOG=<汇总目录>/host_precheck_<节点>.log
 
 # 1) 起常驻容器（检查器在运行中的容器里跑）
-bash 03_deploy/00_container_<节点>.sh
-#    或本机：bash 03_deploy/run_all.sh container
+bash 02_deploy/00_container_<节点>.sh
+#    或本机：bash 02_deploy/run_all.sh container
 
 # 2) 容器内检查（只检查本机存在的容器）
-bash 02_envcheck/run_envcheck.sh
-#    只查一个节点：KV_NAVIGATOR_NODE=N0 bash 02_envcheck/run_envcheck.sh
+bash 01_envcheck/run_envcheck.sh
+#    只查一个节点：KV_NAVIGATOR_NODE=N0 bash 01_envcheck/run_envcheck.sh
 
 # 3) 可选：serve 参数预检（容器内要有 vllm）
-KV_NAVIGATOR_NODE=N0 KV_NAVIGATOR_SERVE_ARGV_FILE=03_deploy/02_N0.sh bash 02_envcheck/param_precheck.sh
+KV_NAVIGATOR_NODE=N0 KV_NAVIGATOR_SERVE_ARGV_FILE=02_deploy/02_N0.sh bash 01_envcheck/param_precheck.sh
 ```
 
 ## 产物
@@ -209,8 +209,8 @@ KV_NAVIGATOR_NODE=N0 KV_NAVIGATOR_SERVE_ARGV_FILE=03_deploy/02_N0.sh bash 02_env
 ## 门禁（汇总机）
 
 ```bash
-python3 02_envcheck/gate_map.py 02_envcheck/results --expect {','.join(n.name for n in spec.nodes)} \\
-  --output 02_envcheck/results/gate.json
+python3 01_envcheck/gate_map.py 01_envcheck/results --expect {','.join(n.name for n in spec.nodes)} \\
+  --output 01_envcheck/results/gate.json
 # 0=PASS 10=RISK 20=BLOCK
 ```
 
