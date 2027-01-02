@@ -250,6 +250,7 @@ class NodeSpec:
     role: str
     host: str
     npus: int
+    physical_cards: int | None = None  # npu-smi 看到的物理卡数（A3=8，逻辑 NPU=16）
     managed_memory_mb: int | None = None  # None = 渲染时按角色推导
     container: str = ""
     image: str | None = None
@@ -450,9 +451,11 @@ def _plan_nodes_current(plan: dict, hardware: str) -> list[NodeSpec]:
         platform.get("physical_cards_per_node") or DEFAULT_NPUS_PER_NODE[hardware], "platform.physical_cards_per_node", minimum=1
     )
 
+    # A3 一台 8 张物理卡 = 16 个逻辑 NPU（npu-smi 也按 16 个 die 报）；envcheck 比的是
+    # npu-smi 的可见 NPU 数，所以 NodeSpec.npus 必须用逻辑数，不能用物理卡数。
+    logical = _as_int(platform.get("logical_npus_per_node") or physical, "platform.logical_npus_per_node", minimum=1)
     per_node_gib = kb.get("per_node_dram_gib")
     if not per_node_gib:
-        logical = _as_int(platform.get("logical_npus_per_node") or physical, "platform.logical_npus_per_node", minimum=1)
         per_node_gib = float(kb.get("per_npu_dram_gb") or 0) * logical
     memory_mb = int(float(per_node_gib) * 1024) if per_node_gib else None
 
@@ -492,7 +495,8 @@ def _plan_nodes_current(plan: dict, hardware: str) -> list[NodeSpec]:
                 name=name,
                 role=meta.get("role") if normalize_role(meta.get("role")) else node_role(on_node),
                 host=host,
-                npus=physical,
+                npus=logical,
+                physical_cards=physical,
                 managed_memory_mb=memory_mb,
                 container=container,
                 image=None,
