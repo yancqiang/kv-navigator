@@ -864,11 +864,13 @@ class RenderTest(unittest.TestCase):
         c = R.normalise_ctx(ctx())
         self.assertEqual(c["pool_total_bytes"], 1920 * (1 << 30))
         self.assertEqual((c["expected_segments"], c["expected_mounts"]), (3, 3))
-        self.assertEqual(c["expected_active_clients"], 48)                    # P 卡 16 + D 卡 32
+        # Mooncake standalone 的 master_active_clients 只统计挂 segment 的 holder（=3），
+        # 纯请求者 vLLM rank 不计入（A3 1P1D 实测：holder=2、32 rank 在跑时仍为 2）
+        self.assertEqual(c["expected_active_clients"], 3)
         c = R.normalise_ctx(ctx(nodes=[{"role": "P", "host": "h", "port": 1}]))
-        self.assertIsNone(c["expected_active_clients"])                        # 没给卡数就不写死
+        self.assertEqual(c["expected_active_clients"], 1)                      # mooncake standalone 只按 holder 数写死
         env = (self.bundle()[0] / "00_accept_env.sh").read_text(encoding="utf-8")
-        self.assertIn("export EXPECT_ACTIVE_CLIENTS=48\n", env)
+        self.assertIn("export EXPECT_ACTIVE_CLIENTS=3\n", env)
         self.assertIn("export STAGE_LEVELS='25 50 100'\n", env)               # 必须带引号
         self.assertIn("export EXPECT_TOTAL_BYTES=2061584302080\n", env)
 
