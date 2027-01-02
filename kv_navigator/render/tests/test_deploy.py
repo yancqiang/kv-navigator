@@ -584,9 +584,12 @@ class TestMemCacheBundle(_BundleContract):
         self.addCleanup(tmp.cleanup)
         deploy.render_deploy_bundle(p, Path(tmp.name))
         root = Path(tmp.name) / "02_deploy"
+        vars_text = read_text(root / "00_vars.sh")
+        # 权重路径参数化：容器挂载与 serve argv 都引用 $MODEL_PATH，现场只改 00_vars.sh
+        self.assertIn(f'export MODEL_PATH="${{MODEL_PATH:-{weight}}}"', vars_text)
         for node in p["kv_backend"]["nodes"]:
             cmd = docker_run_command(read_text(root / f"00_container_{node['name']}.sh"))
-            self.assertIn(f"-v {weight}:{weight}", cmd, node["name"])
+            self.assertIn('-v "${MODEL_PATH}:${MODEL_PATH}"', cmd, node["name"])
         manifest = json.loads(read_text(root / "manifest.json"))
         self.assertFalse([g for g in manifest["gates"] if g.get("id") == "WEIGHT-MOUNT"])
 
@@ -977,7 +980,7 @@ class TestOfficialPlaceholderVars(unittest.TestCase):
         hosts = self.plan["platform"]["hosts"]
         self.assertIn(f'export HOST_P0="{hosts[0]}"', vars_text)      # P 系列 → P 侧主机
         self.assertIn(f'export HOST_D1="{hosts[3]}"', vars_text)     # D 系列 → D 侧主机（0 基）
-        self.assertIn(f'export HEAD_IP="{hosts[0]}"', vars_text)      # 首台服务主机
+        self.assertIn('export HEAD_IP="$P0_IP"', vars_text)          # 首台服务主机（跟随 NODE_IPS）
         self.assertIn('export PREFILL_DP_RPC_PORT="12980"', vars_text)
         self.assertIn('export DECODE_DP_RPC_PORT="12981"', vars_text)
         self.assertIn('export NIC_NAME="${NIC_NAME:-}"', vars_text)     # 没填网卡：保留宿主机值（空）+ 提示

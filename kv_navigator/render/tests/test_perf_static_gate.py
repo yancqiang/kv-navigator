@@ -179,13 +179,18 @@ class TestSemanticGate:
         report = render(plan, tmp_path, drop)
         assert "R12" in blocked(report) and any("缺少实例的端点" in m for m in report["semantic"]["items"]["R12"]["failures"])
         plan0, _ = s.base_plan(s.A3_PD)
+        # 路由现在按实际实例补齐（多端口 DP）；未改动的生成物 R12 通过，删条目后必须拦截
+        report_base = render(plan0, tmp_path)
+        assert "R12" not in blocked(report_base)
         report0 = render(plan0, tmp_path, drop)
-        assert "R12" not in blocked(report0) and any("R12" in w for w in report0["semantic"]["warnings"])
+        assert "R12" in blocked(report0)
 
     def test_sequence_24_r14_same_port_twice_on_one_host(self, tmp_path):
         raw = s.raw_for(s.DSV4PRO_A2)
         raw["nodes"] = [{"host": "10.0.0.1"}, {"host": "10.0.0.2"}]
         raw["pd_nodes"] = {"p": ["10.0.0.1"], "d": ["10.0.0.2"]}
+        raw["disable_repair"] = True      # 对抗用例：看原始 PORT-DUP
+        raw["disable_template"] = True    # 也不让模板路径换掉原始拓扑
         plan, errs = s.build(raw)
         assert errs == []
         assert any(g["id"] == "PORT-DUP" and g["level"] == "BLOCK" for g in plan["gates"]), "生成时就应拦截"
@@ -262,6 +267,8 @@ class TestBundleRefusesBlockedPlan:
         raw = s.raw_for(s.DSV4PRO_A2)
         raw["nodes"] = [{"host": "10.0.0.1"}, {"host": "10.0.0.2"}]
         raw["pd_nodes"] = {"p": ["10.0.0.1"], "d": ["10.0.0.2"]}
+        raw["disable_repair"] = True      # 对抗用例：看原始 PORT-DUP
+        raw["disable_template"] = True    # 也不让模板路径换掉原始拓扑
         plan, errs = s.build(raw)
         assert errs == []
         data, manifest = server._bundle_zip(plan, tmp_path)
