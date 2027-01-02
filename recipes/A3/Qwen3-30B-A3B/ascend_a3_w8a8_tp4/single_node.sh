@@ -1,0 +1,34 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci8 --device /dev/davinci9 --device /dev/davinci10 --device /dev/davinci11 \
+  --device /dev/davinci12 --device /dev/davinci13 --device /dev/davinci14 --device /dev/davinci15 \
+  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  --net=host --shm-size=16g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e HCCL_BUFFSIZE=1024 \
+  -e OMP_PROC_BIND=false \
+  -e OMP_NUM_THREADS=1 \
+  -e TASK_QUEUE_ENABLE=1 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  swr.cn-southwest-2.myhuaweicloud.com/base_image/ascend-ci/vllm-ascend:v0.23.0-a3 \
+  vllm serve Eco-Tech/Qwen3-30B-A3B-w8a8 \
+  --trust-remote-code \
+  --quantization ascend \
+  --tensor-parallel-size 4 \
+  --max-num-seqs 100 \
+  --max-model-len 40960 \
+  --max-num-batched-tokens 16384 \
+  --enable-expert-parallel \
+  --distributed_executor_backend mp \
+  --no-enable-prefix-caching \
+  --async-scheduling \
+  --compilation-config '{"cudagraph_mode": "FULL_DECODE_ONLY"}' \
+  --additional-config '{"enable_flashcomm1": true, "weight_nz_mode": 2}' \
+  --gpu-memory-utilization 0.95
