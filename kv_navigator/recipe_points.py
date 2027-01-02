@@ -16,6 +16,16 @@ import copy
 from typing import Any, Dict, List, Optional, Tuple
 
 POINT_SEP = "__"
+SSD_SUFFIX = "_ssd"
+
+
+def dir_for(name: str, point: str) -> str:
+    """point 副本目录名：ssd 用 `_ssd`（与 `_dram` 并列的层级后缀），其它用 `__<point>`。"""
+    if point == "ssd":
+        if name.endswith("_dram"):
+            return name[: -len("_dram")] + SSD_SUFFIX
+        return name + SSD_SUFFIX
+    return "%s%s%s" % (name, POINT_SEP, point)
 
 
 def points_of(preset: Dict[str, Any]) -> List[str]:
@@ -37,10 +47,13 @@ def resolve_default(preset: Dict[str, Any]) -> Optional[str]:
 
 
 def point_of_dir(dir_name: str) -> Optional[str]:
-    """`<preset>__<point>` → point；裸 preset 名返回 None。"""
-    if POINT_SEP not in (dir_name or ""):
+    """`<preset>__<point>` 或 `<preset>_ssd` → point；裸 preset 名返回 None。"""
+    name = dir_name or ""
+    if name.endswith(SSD_SUFFIX):
+        return "ssd"
+    if POINT_SEP not in name:
         return None
-    return dir_name.rsplit(POINT_SEP, 1)[1] or None
+    return name.rsplit(POINT_SEP, 1)[1] or None
 
 
 def pin_point(preset: Dict[str, Any], point: str) -> Dict[str, Any]:
@@ -50,8 +63,21 @@ def pin_point(preset: Dict[str, Any], point: str) -> Dict[str, Any]:
     return out
 
 
+def is_pooled(preset: Dict[str, Any]) -> bool:
+    """任一 point 带 pd_launch.backend 即视为池化 recipe。"""
+    for pt in (preset.get("points") or {}).values():
+        if isinstance(pt, dict) and (pt.get("pd_launch") or {}).get("backend"):
+            return True
+    return False
+
+
 def split_preset(preset: Dict[str, Any], name: str) -> List[Tuple[str, Dict[str, Any]]]:
-    """[(目录名, preset)]：裸名给 default point，其余 point 各一份。"""
+    """[(目录名, preset)]：裸名给 default point，其余 point 各一份。
+
+    池化 recipe 的裸名带 `_dram`（与 `_ssd` 并列），无池不加后缀。
+    """
+    if is_pooled(preset) and not name.endswith(("_dram", "_ssd")):
+        name = name + "_dram"
     pts = points_of(preset)
     if len(pts) <= 1:
         return [(name, preset)]
@@ -60,5 +86,5 @@ def split_preset(preset: Dict[str, Any], name: str) -> List[Tuple[str, Dict[str,
     for point in pts:
         if point == default:
             continue
-        out.append(("%s%s%s" % (name, POINT_SEP, point), pin_point(preset, point)))
+        out.append((dir_for(name, point), pin_point(preset, point)))
     return out
