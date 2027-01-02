@@ -45,7 +45,7 @@ class TestProcessExpansion(unittest.TestCase):
     """P1：脚本型 argv 按进程展开，kv-transfer-config 可替换。"""
 
     def test_script_recipe_expands_to_plain_serve_instances(self):
-        r = _recipe("DeepSeek-V4.1-Flash/ascend_950dt_memcache_wide_ep")
+        r = _recipe("DeepSeek-V4.1-Flash/ascend_950dt_memcache_wide_ep_dram")
         self.assertEqual(len(r.instances), 3)
         for inst in r.instances:
             self.assertEqual(inst.argv[0], "vllm", "脚本型 argv 应展开为 vllm serve")
@@ -53,7 +53,7 @@ class TestProcessExpansion(unittest.TestCase):
             self.assertIsNotNone(kv_transfer_of(inst.argv), "展开后应能取到原 kv-transfer-config")
 
     def test_expanded_env_keeps_script_exports(self):
-        r = _recipe("DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache")
+        r = _recipe("DeepSeek-V4.1-Flash/ascend_950dt_deepinfer_memcache_dram")
         d = next(i for i in r.instances if i.role == "decode")
         p = next(i for i in r.instances if i.role == "prefill")
         # P 侧 export（rp.env / 脚本）保留；D 侧只带自己的 export，不串侧
@@ -64,10 +64,10 @@ class TestProcessExpansion(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))
 
     def test_kv_replacement_lands_in_serve_argv(self):
-        plan, errs = planner.build_plan(_pd_raw("DeepSeek-V4.1-Flash/ascend_950dt_memcache_wide_ep"))
+        plan, errs = planner.build_plan(_pd_raw("DeepSeek-V4.1-Flash/ascend_950dt_memcache_wide_ep_dram"))
         self.assertFalse(errs)
         self.assertEqual(plan["metadata"]["recipe"]["selected"],
-                         "DeepSeek-V4.1-Flash/ascend_950dt_memcache_wide_ep")
+                         "DeepSeek-V4.1-Flash/ascend_950dt_memcache_wide_ep_dram")
         policy = deploy.load_policy(plan)
         for inst in plan["instances"]:
             if inst["role"] == "capacity-only":
@@ -97,23 +97,23 @@ class TestMatchScoring(unittest.TestCase):
         plan, errs = planner.build_plan(raw)
         self.assertFalse(errs)
         self.assertEqual(plan["metadata"]["recipe"]["selected"],
-                         "GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd",
+                         "GLM-5.3-Flash/ascend_a2_w8a8_memcache_pd_dram",
                          "用户加池时应优先命中同后端的已池化 recipe")
 
     def test_node_count_is_by_distinct_nodes(self):
         # GLM5.3 a3 memcache：2 个 P 节点 + 2 个 D 节点但 18 个进程实例 → 台数按 4 匹配
-        raw = _pd_raw("GLM5.3/ascend_a3_w8a8c8_memcache")
+        raw = _pd_raw("GLM5.3/ascend_a3_w8a8c8_memcache_dram")
         plan, errs = planner.build_plan(raw)
         self.assertFalse(errs)
         self.assertEqual(plan["metadata"]["recipe"]["selected"],
-                         "GLM5.3/ascend_a3_w8a8c8_memcache")
+                         "GLM5.3/ascend_a3_w8a8c8_memcache_dram")
         self.assertEqual(len(plan["instances"]), 18)
         topo_blocks = [g for g in plan["gates"] if g["id"] == "TOPO-NODES"]
         self.assertEqual(topo_blocks, [], "按进程展开后不产生 TOPO-NODES BLOCK")
 
     def test_pool_backend_property(self):
-        self.assertEqual(_recipe("DeepSeek-V4.1-Flash/ascend_950dt_mooncake_pool").pool_backend, "mooncake")
-        self.assertEqual(_recipe("GLM5.3/ascend_a3_w8a8c8_memcache").pool_backend, "memcache")
+        self.assertEqual(_recipe("DeepSeek-V4.1-Flash/ascend_950dt_mooncake_pool_dram").pool_backend, "mooncake")
+        self.assertEqual(_recipe("GLM5.3/ascend_a3_w8a8c8_memcache_dram").pool_backend, "memcache")
         self.assertFalse(_recipe("GLM5.3/ascend_a3_w8a8c8_pd").has_pool)
 
 
@@ -131,7 +131,7 @@ class TestStartupRuleGates(unittest.TestCase):
 
     def test_topology_product_gate(self):
         # 外部 LB：8 进程 × tp2 = 16 = A3 单机逻辑 NPU；可见设备每进程 2 → 不应触发门禁
-        raw = _pd_raw("GLM5.3/ascend_a3_w8a8c8_memcache")
+        raw = _pd_raw("GLM5.3/ascend_a3_w8a8c8_memcache_dram")
         plan, errs = planner.build_plan(raw)
         self.assertFalse(errs)
         self.assertEqual([g for g in plan["gates"] if g["id"] == "TOPO-PRODUCT"], [])
@@ -161,7 +161,7 @@ class TestStartupRuleGates(unittest.TestCase):
 
     def test_headless_excluded_from_acceptance_targets(self):
         # GLM5.3 a3 memcache 的 P 是 2 节点多机单引擎：p1 带 --headless，不进验收目标
-        raw = _pd_raw("GLM5.3/ascend_a3_w8a8c8_memcache")
+        raw = _pd_raw("GLM5.3/ascend_a3_w8a8c8_memcache_dram")
         plan, errs = planner.build_plan(raw)
         self.assertFalse(errs)
         hosts = {t.rsplit(":", 1)[0] for t in plan["acceptance"]["targets"]}
@@ -170,7 +170,7 @@ class TestStartupRuleGates(unittest.TestCase):
                 self.assertNotIn(inst["host"], hosts)
 
     def test_envcheck_ports_derived_from_plan(self):
-        raw = _pd_raw("GLM5.3/ascend_a3_w8a8c8_memcache")
+        raw = _pd_raw("GLM5.3/ascend_a3_w8a8c8_memcache_dram")
         plan, errs = planner.build_plan(raw)
         self.assertFalse(errs)
         ports = set(plan["envcheck"]["ports"])
@@ -180,7 +180,7 @@ class TestStartupRuleGates(unittest.TestCase):
         self.assertIn(30000, ports, "P 侧原 kv_port")
 
     def test_engine_id_grouped_by_engine_mooncake(self):
-        raw = _pd_raw("GLM5.3/ascend_a3_w8a8c8_memcache", backend="mooncake")
+        raw = _pd_raw("GLM5.3/ascend_a3_w8a8c8_memcache_dram", backend="mooncake")
         plan, errs = planner.build_plan(raw)
         self.assertFalse(errs)
         ids = {}
@@ -211,7 +211,7 @@ class TestPolicyAndConnector(unittest.TestCase):
 
     def test_build_kv_transfer_adopts_recipe_store_fields(self):
         # 已池化 recipe：AscendStoreConnector 的 extra_config 以 recipe 为准覆盖 policy 默认
-        raw = _pd_raw("DeepSeek-V4.1-Flash/ascend_950dt_memcache_pool")
+        raw = _pd_raw("DeepSeek-V4.1-Flash/ascend_950dt_memcache_pool_dram")
         plan, errs = planner.build_plan(raw)
         self.assertFalse(errs)
         policy = deploy.load_policy(plan)
@@ -229,7 +229,7 @@ class TestPolicyAndConnector(unittest.TestCase):
 
     def test_store_backend_follows_user_backend(self):
         # recipe 是 memcache 池化，用户选 mooncake：store 的 backend 必须跟用户走
-        raw = _pd_raw("DeepSeek-V4.1-Flash/ascend_950dt_memcache_pool", backend="mooncake")
+        raw = _pd_raw("DeepSeek-V4.1-Flash/ascend_950dt_memcache_pool_dram", backend="mooncake")
         plan, errs = planner.build_plan(raw)
         self.assertFalse(errs)
         policy = deploy.load_policy(plan)
@@ -261,7 +261,7 @@ class TestDockerArgvLoading(unittest.TestCase):
 
     def test_pd_launch_docker_run_is_loaded_per_node(self):
         # 已池化脚本型配置的 docker run 写在 pd_launch.steps.container.hosts[*].command
-        r = _recipe("DeepSeek-V4.1-Flash/ascend_950dt_memcache_pcp8")
+        r = _recipe("DeepSeek-V4.1-Flash/ascend_950dt_memcache_pcp8_dram")
         prefill = [i for i in r.instances if i.role == "prefill"]
         decode = [i for i in r.instances if i.role == "decode"]
         self.assertTrue(prefill and decode)
