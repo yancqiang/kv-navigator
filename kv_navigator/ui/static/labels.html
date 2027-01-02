@@ -104,7 +104,14 @@
       </h2>
       <div class="body" id="detail"><div class="empty">从左侧选择一个标签</div></div>
     </div>
-    <div class="card" style="flex:0 0 auto;max-height:38%">
+    <div class="card" style="flex:0 0 auto">
+      <h2>驾驶舱就绪度 <span class="muted" id="ck-note"></span>
+        <span class="spacer" style="flex:1"></span>
+        <button class="ghost" id="btn-ck">刷新</button>
+      </h2>
+      <div class="body" id="cockpit"><div class="empty">尚未生成方案（先回向导页生成 plan）</div></div>
+    </div>
+    <div class="card" style="flex:0 0 auto;max-height:32%">
       <h2>对拍 / 最近标签</h2>
       <div class="body" id="aux"><div class="empty">选择标签后点「对拍」；或点「最近标签」按参数检索</div>
         <div class="row" style="margin-top:8px">
@@ -282,8 +289,28 @@ $("btn-diff").onclick = doDiff;
 $("btn-nearest").onclick = doNearest;
 $("btn-apply").onclick = doApply;
 
+async function loadCockpit() {
+  try {
+    const r = await api("/api/cockpit/stages");
+    $("ck-note").textContent = r.has_plan
+      ? `门禁 PASS ${r.gates.PASS} / RISK ${r.gates.RISK} / BLOCK ${r.gates.BLOCK} · 产物 ${r.bundle_files} 个`
+      : "尚未生成方案";
+    const cls = (s) => s === "ready" || s === "ready-needs-auth" ? "ok"
+      : (s === "blocked-by-gate" ? "bad" : "warn");
+    $("cockpit").innerHTML = `<table><thead><tr><th>阶段</th><th>状态</th><th>缺什么</th></tr></thead><tbody>` +
+      r.stages.map(s => `<tr><td>${esc(s.id)} ${esc(s.name)}</td>
+        <td>${badge(s.state, cls(s.state))}</td>
+        <td class="muted">${(s.missing || []).join(", ") || "—"}</td></tr>`).join("") +
+      `</tbody></table><div class="muted" style="margin-top:6px">${esc(r.note || "")}</div>`;
+  } catch (e) {
+    $("cockpit").innerHTML = `<div class="empty">读取失败：${esc(e.message)}</div>`;
+  }
+}
+$("btn-ck").onclick = loadCockpit;
+
 loadStats();
 loadList();
+loadCockpit();
 </script>
 </body>
 </html>

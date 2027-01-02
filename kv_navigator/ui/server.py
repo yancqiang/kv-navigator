@@ -677,6 +677,12 @@ def make_handler(state: _State):
                     return self._send(200, _json_bytes(catalog.detail(rid)))
                 if u.path.startswith("/api/labels"):
                     return self._labels(u.path, qs)
+                if u.path == "/api/cockpit/stages":
+                    from . import cockpit_api
+                    with state.lock:
+                        plan = state.plan
+                    bundle = str((qs.get("bundle") or [""])[0] or "") or None
+                    return self._send(200, _json_bytes(cockpit_api.stages(plan, bundle)))
                 if u.path == "/api/plan":
                     with state.lock:
                         plan = state.plan
