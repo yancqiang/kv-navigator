@@ -1,0 +1,68 @@
+docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \
+  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \
+  --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
+  -v /etc/ascend_install.info:/etc/ascend_install.info \
+  -v /usr/local/dcmi:/usr/local/dcmi \
+  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+  -v /etc/hccn.conf:/etc/hccn.conf:ro \
+  -v /usr/local/Ascend/firmware:/usr/local/Ascend/firmware:ro \
+  -v /usr/local/sbin:/usr/local/sbin:ro \
+  --net=host --shm-size=100g \
+  -v ~/.cache/modelscope:/root/.cache/modelscope \
+  -e HCCL_OP_EXPANSION_MODE=AIV \
+  -e ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  -e GLOO_SOCKET_IFNAME=$IFACE_NAME \
+  -e VLLM_USE_V2_MODEL_RUNNER=1 \
+  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \
+  -e ASCEND_LOCAL_COMM_RES='{"version":"1.2"}' \
+  -e VLLM_PP_LAYER_PARTITION=17,15,15,13 \
+  -e VLLM_USE_FASTOKENS=1 \
+  -e HCCL_BUFFSIZE=2048 \
+  -e HCCL_IF_IP=$PREFILL_NODE_1 \
+  -e HCCL_SOCKET_IFNAME=$IFACE_NAME \
+  -e VLLM_USE_RUST_FRONTEND=0 \
+  -e VLLM_USE_MODELSCOPE=True \
+  quay.io/ascend/vllm-ascend:nightly-releases-v0.35.0rc-openeuler \
+  vllm serve Eco-Tech/MiniMax-M3.1-Flash-w4a8c8 \
+  --block-size 128 \
+  --disable-hybrid-kv-cache-manager \
+  --host 0.0.0.0 \
+  --served-model-name minimax-m3.1-flash \
+  --quantization ascend \
+  --max-model-len 133000 \
+  --enable-prefix-caching \
+  --speculative-config '{"method":"dspark","num_speculative_tokens":7,"enforce_eager":true,"kv_cache_dtype":"bfloat16"}' \
+  --kv-transfer-config '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_producer","kv_port":24000,"kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":4,"pp_size":4,"pp_layer_partition":"17,15,15,13","pcp_size":1,"dcp_size":1},"decode":{"dp_size":8,"tp_size":4,"pp_size":1,"pcp_size":1,"dcp_size":1},"use_ascend_direct":true},"engine_id":"m31flash-p-dp0"}' \
+  --tensor-parallel-size 4 \
+  --pipeline-parallel-size 4 \
+  --enable-expert-parallel \
+  --nnodes 2 \
+  --node-rank 0 \
+  --master-addr $PREFILL_NODE_1 \
+  --data-parallel-backend mp \
+  --trust-remote-code \
+  --distributed-executor-backend mp \
+  --limit-mm-per-prompt '{"image":8,"video":0}' \
+  --enable-request-id-headers \
+  --dtype bfloat16 \
+  --seed 1024 \
+  --kv-cache-dtype int8 \
+  --enable-chunked-prefill \
+  --port 8000 \
+  --kv-cache-dtype-skip-layers 0 \
+  1 \
+  2 \
+  57 \
+  58 \
+  59 \
+  --master-port 29501 \
+  --data-parallel-size 1 \
+  --enforce-eager \
+  --max-num-seqs 16 \
+  --max-num-batched-tokens 16384 \
+  --max-num-scheduled-tokens 16384 \
+  --long-prefill-token-threshold 16384 \
+  --gpu-memory-utilization 0.86 \
+  --additional-config '{"enable_cpu_binding":true,"multistream_overlap_shared_expert":false,"enable_shared_expert_dp":true,"weight_nz_mode":1,"enable_flashcomm1":true,"enable_fused_mc2":2}' \
+  --reasoning-parser minimax_m3
