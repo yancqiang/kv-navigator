@@ -1,0 +1,77 @@
+source <(sed 's/\r$//' "$(dirname "$0")/00_env.sh")
+set -eu
+unset https_proxy http_proxy VLLM_DEEP_GEMM_WARMUP
+python3 - "${MEMCACHE_CONFIG_DIR}"/mmc-local.conf <<'PY'
+import re, sys
+from pathlib import Path
+key = "ubsio.standalone.force_new_disk"
+setting = re.compile(r"\s*" + re.escape(key) + r"(?=[\s:=]|$)", re.IGNORECASE)
+safe = re.compile(r"\s*" + re.escape(key) + r"\s*=\s*false\s*")
+for filename in dict.fromkeys(sys.argv[1:]):
+    path = Path(filename)
+    with path.open() as config:
+        entries = [line for line in config if setting.match(line)]
+    if len(entries) != 1 or not safe.fullmatch(entries[0]):
+        sys.exit(f"{path}: existing pool requires exactly one explicit '{key} = false'")
+PY
+export MMC_LOCAL_CONFIG_PATH="${MEMCACHE_CONFIG_DIR}"/mmc-local.conf
+export VLLM_ENGINE_READY_TIMEOUT_S=36000
+export PYTORCH_NPU_ALLOC_CONF=expandable_segments:True
+export VLLM_USE_V2_MODEL_RUNNER=1
+export HCCL_CONNECT_TIMEOUT=1200
+export HCCL_INTRA_ROCE_ENABLE=1
+export no_proxy=127.0.0.1,localhost,"${HOST_P}","${HOST_D}"
+export HCCL_IF_IP="${HOST_D}"
+export GLOO_SOCKET_IFNAME="${NIC_NAME}"
+export TP_SOCKET_IFNAME="${NIC_NAME}"
+export HCCL_SOCKET_IFNAME="${NIC_NAME}"
+export HCCL_OP_EXPANSION_MODE=AIV
+export PYTHONHASHSEED=0
+export LD_LIBRARY_PATH="${MEMCACHE_INSTALL_PATH}"/memcache_hybrid/lib"${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}":/usr/local/lib/
+export HCCL_BUFFSIZE=1800
+export VLLM_USE_RUST_FRONTEND=0
+export VLLM_USE_MODELSCOPE=True
+export VLLM_HOST_IP="${HOST_D}"
+export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
+# ===== KV 池（MemCache standalone）：本机参数，可用同名环境变量覆盖 =====
+: "${POOL_CFG_DIR:=/mnt/share_space/kvpool/ascend_a2_memcache_pool_ssd__ci_memcache}"
+: "${MEMCACHE_INSTALL_PATH:?请先 export MEMCACHE_INSTALL_PATH=<pip show memcache_hybrid 的 Location>}"
+test -d "$POOL_CFG_DIR" || { echo "缺少池配置目录：$POOL_CFG_DIR" >&2; exit 1; }
+test -r "$POOL_CFG_DIR/mmc-local.conf" || { echo "缺少 $POOL_CFG_DIR/mmc-local.conf（先跑 steps/01_pool-config.sh）" >&2; exit 1; }
+# =====================================================
+export VLLM_USE_MODELSCOPE="False"
+exec vllm serve "${MODEL_PATH}" \
+  --tokenizer-mode deepseek_v41 \
+  --quantization ascend \
+  --trust-remote-code \
+  --block-size 128 \
+  --max-model-len 1048576 \
+  --safetensors-load-strategy lazy \
+  --seed 1024 \
+  --host 0.0.0.0 \
+  --engram-config '{"cpu_offload":true,"dp_shared_memory":true}' \
+  --served-model-name dsv41 \
+  --port 7100 \
+  --tensor-parallel-size 1 \
+  --pipeline-parallel-size 1 \
+  --data-parallel-size 8 \
+  --data-parallel-size-local 8 \
+  --data-parallel-start-rank 0 \
+  --data-parallel-multi-port-external-lb \
+  --enable-expert-parallel \
+  --tool-call-parser deepseek_v41 \
+  --enable-auto-tool-choice \
+  --reasoning-parser deepseek_v41 \
+  --speculative-config '{"num_speculative_tokens":5,"method":"dspark","enforce_eager":true}' \
+  --data-parallel-address "${HOST_D}" \
+  --data-parallel-rpc-port 12321 \
+  --gpu-memory-utilization 0.97 \
+  --prefill-context-parallel-size 1 \
+  --max-num-batched-tokens 512 \
+  --max-num-seqs 72 \
+  --kv-cache-memory-bytes 4600000000 \
+  --no-enable-prefix-caching \
+  --no-swa-bounded-replay \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+  --additional-config '{"ascend_compilation_config":{"enable_npugraph_ex":true,"enable_static_kernel":false},"enable_cpu_binding":true,"enable_flashcomm1":false,"multistream_overlap_shared_expert":true,"recompute_scheduler_enable":true}' \
+  --kv-transfer-config '{"kv_connector":"MultiConnector","kv_role":"kv_consumer","kv_connector_extra_config":{"connectors":[{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"30100","kv_connector_extra_config":{"pull_transfer_mode":"batch"}},{"kv_connector":"AscendStoreConnector","kv_role":"kv_consumer","kv_connector_extra_config":{"backend":"memcache","lookup_rpc_port":"1","save_decode_cache":true,"use_layerwise":false}}]}}'
