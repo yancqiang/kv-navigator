@@ -192,7 +192,8 @@ def _already_running_alert() -> None:
         pass
 
 # 方案页路由：URL → 静态文件
-_SCHEME_PAGES = {"/a": "wizard.html", "/b": "smart.html", "/c": "workbench.html"}
+_SCHEME_PAGES = {"/a": "wizard.html", "/b": "smart.html", "/c": "workbench.html",
+                 "/d": "labels.html"}
 
 # `/`：记住上次选中的方案（localStorage），默认 A
 _CHOOSER_HTML = b"""<!doctype html>
@@ -674,6 +675,8 @@ def make_handler(state: _State):
                 if u.path == "/api/recipes/detail":
                     rid = str((qs.get("recipe_id") or [""])[0] or "")[:200]
                     return self._send(200, _json_bytes(catalog.detail(rid)))
+                if u.path.startswith("/api/labels"):
+                    return self._labels(u.path, qs)
                 if u.path == "/api/plan":
                     with state.lock:
                         plan = state.plan
@@ -696,6 +699,27 @@ def make_handler(state: _State):
             except Exception as exc:  # noqa: BLE001 - 界面不能因内核异常崩溃
                 return self._send(500, _json_bytes({"error": f"{type(exc).__name__}: {exc}",
                                                     "trace": traceback.format_exc(limit=6)}))
+            return self._send(404, _json_bytes({"error": "not found"}))
+
+        def _labels(self, path: str, qs: dict) -> None:
+            """标签浏览 / 匹配 / 对拍 / 套用（只读 03/04）。"""
+            from . import labels_api
+            if path == "/api/labels":
+                return self._send(200, _json_bytes(labels_api.list_labels(qs)))
+            if path == "/api/labels/stats":
+                return self._send(200, _json_bytes(labels_api.stats()))
+            if path == "/api/labels/detail":
+                lid = str((qs.get("label_id") or [""])[0] or "")
+                return self._send(200, _json_bytes(labels_api.label_detail(lid)))
+            if path == "/api/labels/nearest":
+                return self._send(200, _json_bytes(labels_api.nearest(qs)))
+            if path == "/api/labels/diff":
+                lid = str((qs.get("label_id") or [""])[0] or "")
+                compat = str((qs.get("compat") or [""])[0] or "")
+                return self._send(200, _json_bytes(labels_api.diff_label(lid, compat)))
+            if path == "/api/labels/apply":
+                lid = str((qs.get("label_id") or [""])[0] or "")
+                return self._send(200, _json_bytes(labels_api.apply_label(lid)))
             return self._send(404, _json_bytes({"error": "not found"}))
 
         def _meta(self) -> dict:

@@ -58,7 +58,7 @@ def attribute(diff_path: str, generation: str, base_recipe: str) -> str:
 
 def diff_case(rel: str, *, compat: Tuple[str, ...] = (), keep_temp: bool = False) -> Dict[str, Any]:
     """对拍一个候选：IR 发射到临时目录，与 03_候选 的同一用例比较。"""
-    gen = rel.split("/", 1)[0].replace("_recipes", "")
+    gen = Path(rel).parts[0].replace("_recipes", "")
     case_name = Path(rel).name
     model = Path(rel).parts[1]
     label_dir = C.candidate_root() / rel

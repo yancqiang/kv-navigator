@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KV Navigator · 标签库</title>
+<style>
+  :root{
+    --bg:#0f1216; --panel:#161b22; --panel2:#1c232c; --line:#2a3441;
+    --fg:#e6edf3; --muted:#8b98a5; --acc:#2f81f7; --ok:#2ea043; --warn:#d29922; --bad:#f85149;
+    --chip:#21262d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif}
+  header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#151a21,#0f1216)}
+  header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.2px}
+  header .sub{color:var(--muted);font-size:12px}
+  header .spacer{flex:1}
+  .stat{display:flex;gap:6px;align-items:baseline;color:var(--muted);font-size:12px}
+  .stat b{color:var(--fg);font-size:15px;font-variant-numeric:tabular-nums}
+  main{display:grid;grid-template-columns:minmax(360px,1fr) minmax(520px,1.35fr);gap:14px;padding:14px;height:calc(100vh - 57px)}
+  .col{display:flex;flex-direction:column;gap:12px;min-height:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+  .card h2{margin:0;padding:10px 14px;font-size:13px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+  .card .body{padding:12px 14px;overflow:auto}
+  .filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  input,select,button{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 9px;outline:none}
+  input:focus,select:focus{border-color:var(--acc)}
+  button{cursor:pointer;background:#1f6feb;border-color:#1f6feb;font-weight:600}
+  button.ghost{background:transparent;border-color:var(--line);font-weight:500;color:var(--fg)}
+  button.ghost:hover{border-color:var(--acc);color:var(--acc)}
+  button:disabled{opacity:.5;cursor:default}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel);z-index:1}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:#1a2129}
+  tbody tr.sel{background:#1b2a3d}
+  .badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;border:1px solid var(--line);background:var(--chip);color:var(--muted)}
+  .badge.ok{color:#7ee787;border-color:#2ea04355;background:#2ea04318}
+  .badge.warn{color:#e3b341;border-color:#d2992255;background:#d2992218}
+  .badge.bad{color:#ff7b72;border-color:#f8514955;background:#f8514918}
+  .badge.acc{color:#79c0ff;border-color:#2f81f755;background:#2f81f718}
+  .kv{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;font-size:12.5px}
+  .kv .k{color:var(--muted)}
+  .kv .v{word-break:break-all}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .muted{color:var(--muted)}
+  .empty{color:var(--muted);padding:18px;text-align:center}
+  .diffrow{display:grid;grid-template-columns:78px 1fr;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line)}
+  .toast{position:fixed;right:18px;bottom:18px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 14px;box-shadow:0 8px 24px #0008;opacity:0;transform:translateY(8px);transition:.2s}
+  .toast.show{opacity:1;transform:none}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:1100px){main{grid-template-columns:1fr;height:auto}.split{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>KV Navigator · 标签库</h1>
+  <span class="sub">标签优先：先选配方，再看差在哪</span>
+  <span class="spacer"></span>
+  <div class="stat"><b id="s-total">–</b><span>标签</span></div>
+  <div class="stat"><b id="s-gold">–</b><span>金标签</span></div>
+  <div class="stat"><b id="s-uniq">–</b><span>唯一向量</span></div>
+  <a href="./" style="color:var(--acc);font-size:12px;text-decoration:none">← 返回向导</a>
+</header>
+
+<main>
+  <div class="col">
+    <div class="card" style="flex:0 0 auto">
+      <h2>筛选</h2>
+      <div class="body">
+        <div class="filters">
+          <select id="f-gen"><option value="">全部代次</option><option>A2</option><option>A3</option><option>A5</option></select>
+          <select id="f-pool"><option value="">全部池</option><option>memcache</option><option>mooncake</option></select>
+          <select id="f-deploy"><option value="">全部形态</option><option value="pd">PD 分离</option><option value="colocated">合并部署</option></select>
+          <input id="f-q" placeholder="搜索模型 / 配方">
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="btn-search">查询</button>
+          <button class="ghost" id="btn-reset">重置</button>
+          <span class="muted" id="list-info"></span>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="flex:1 1 auto">
+      <h2>标签列表 <span class="muted" id="list-count"></span></h2>
+      <div class="body" style="padding:0">
+        <table>
+          <thead><tr><th>标签</th><th>代次</th><th>池</th><th>形态</th><th>台数</th><th>层级</th></tr></thead>
+          <tbody id="label-rows"><tr><td colspan="6" class="empty">加载中…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="card" style="flex:1 1 auto">
+      <h2>详情 <span class="muted" id="detail-id"></span>
+        <span class="spacer" style="flex:1"></span>
+        <button class="ghost" id="btn-apply" disabled>套用到表单</button>
+        <button class="ghost" id="btn-diff" disabled>对拍</button>
+      </h2>
+      <div class="body" id="detail"><div class="empty">从左侧选择一个标签</div></div>
+    </div>
+    <div class="card" style="flex:0 0 auto;max-height:38%">
+      <h2>对拍 / 最近标签</h2>
+      <div class="body" id="aux"><div class="empty">选择标签后点「对拍」；或点「最近标签」按参数检索</div>
+        <div class="row" style="margin-top:8px">
+          <button class="ghost" id="btn-nearest">按当前筛选找最近标签</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+<script>
+const TOKEN = new URLSearchParams(location.search).get("token") || "";
+const $ = (id) => document.getElementById(id);
+let CURRENT = null;
+
+function toast(msg, bad) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.style.borderColor = bad ? "var(--bad)" : "var(--line)";
+  t.classList.add("show");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove("show"), 2600);
+}
+async function api(path, params) {
+  const q = new URLSearchParams(Object.assign({token: TOKEN}, params || {}));
+  const r = await fetch(path + "?" + q.toString());
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c])); }
+function badge(text, cls) { return `<span class="badge ${cls||""}">${esc(text)}</span>`; }
+
+async function loadStats() {
+  try {
+    const s = await api("/api/labels/stats");
+    $("s-total").textContent = s.total;
+    $("s-gold").textContent = s.gold;
+    $("s-uniq").textContent = s.unique_vectors;
+  } catch (e) { toast("统计加载失败：" + e.message, true); }
+}
+
+async function loadList() {
+  const params = {
+    generation: $("f-gen").value, pool: $("f-pool").value,
+    deploy: $("f-deploy").value, q: $("f-q").value.trim(), limit: 300
+  };
+  $("label-rows").innerHTML = `<tr><td colspan="6" class="empty">查询中…</td></tr>`;
+  try {
+    const r = await api("/api/labels", params);
+    $("list-count").textContent = `(${r.labels.length}/${r.total})`;
+    if (!r.labels.length) { $("label-rows").innerHTML = `<tr><td colspan="6" class="empty">没有匹配的标签</td></tr>`; return; }
+    $("label-rows").innerHTML = r.labels.map(x => `
+      <tr data-id="${esc(x.label_id)}">
+        <td class="mono">${esc(x.model)} / ${esc(x.recipe)}</td>
+        <td>${badge(x.generation, "acc")}</td>
+        <td>${badge(x.pool, x.pool === "mooncake" ? "warn" : "")}</td>
+        <td>${x.deploy === "pd" ? "PD" : "合并"}</td>
+        <td>${esc(x.nodes)}</td>
+        <td>L${esc(x.level)}</td>
+      </tr>`).join("");
+    document.querySelectorAll("#label-rows tr[data-id]").forEach(tr => {
+      tr.onclick = () => select(tr.dataset.id, tr);
+    });
+  } catch (e) {
+    $("label-rows").innerHTML = `<tr><td colspan="6" class="empty">查询失败：${esc(e.message)}</td></tr>`;
+  }
+}
+
+async function select(id, tr) {
+  CURRENT = id;
+  document.querySelectorAll("#label-rows tr").forEach(x => x.classList.remove("sel"));
+  if (tr) tr.classList.add("sel");
+  $("btn-apply").disabled = false;
+  $("btn-diff").disabled = false;
+  $("detail-id").textContent = id;
+  $("detail").innerHTML = `<div class="empty">加载中…</div>`;
+  try {
+    const r = await api("/api/labels/detail", {label_id: id});
+    if (!r.ok) { $("detail").innerHTML = `<div class="empty">${esc(r.error)}</div>`; return; }
+    const L = r.label, v = L.vector, f = L.freshness || {};
+    const freshCls = f.state === "fresh" ? "ok" : (f.state === "stale" ? "bad" : "warn");
+    $("detail").innerHTML = `
+      <div class="row" style="margin-bottom:8px">
+        ${badge(L.grade, L.grade === "gold" ? "ok" : "acc")}
+        ${badge("新鲜度 " + (f.state || "unknown"), freshCls)}
+        ${badge("镜像 " + (v.image || "未声明"), "")}
+      </div>
+      <div class="split">
+        <div class="kv">
+          <div class="k">代次 / 模型</div><div class="v">${esc(v.generation)} · ${esc(v.model)}</div>
+          <div class="k">配方</div><div class="v mono">${esc(v.recipe)}</div>
+          <div class="k">池 / 层级</div><div class="v">${esc(v.pool)} · L${esc(v.level)}</div>
+          <div class="k">形态 / 台数</div><div class="v">${v.deploy === "pd" ? "PD 分离" : "合并部署"} · ${esc(v.nodes)} 台（P ${esc(v.nodes_p)} / D ${esc(v.nodes_d)}）</div>
+          <div class="k">P 侧拓扑</div><div class="v mono">tp${v.p.tp} × dp${v.p.dp} × pp${v.p.pp} × pcp${v.p.pcp}</div>
+          <div class="k">D 侧拓扑</div><div class="v mono">tp${v.d.tp} × dp${v.d.dp} × pp${v.d.pp} × pcp${v.d.pcp}</div>
+        </div>
+        <div class="kv">
+          <div class="k">向量哈希</div><div class="v mono">${esc(L.vector_hash)}</div>
+          <div class="k">派生来源</div><div class="v mono">${esc((L.provenance||{}).derived_from || "—")}</div>
+          <div class="k">文件数</div><div class="v">${(r.label.files||[]).length}</div>
+          <div class="k">路径</div><div class="v mono">${esc(L.source.path)}</div>
+          <div class="k">端口</div><div class="v mono">P ${esc(v.ports.p||"—")} / D ${esc(v.ports.d||"—")} / router ${esc(v.ports.router||"—")}</div>
+        </div>
+      </div>
+      <details style="margin-top:10px"><summary class="muted">文件清单（${(r.label.files||[]).length}）</summary>
+        <div class="mono" style="margin-top:6px">${(r.label.files||[]).map(esc).join("<br>")}</div>
+      </details>`;
+  } catch (e) {
+    $("detail").innerHTML = `<div class="empty">加载失败：${esc(e.message)}</div>`;
+  }
+}
+
+async function doDiff() {
+  if (!CURRENT) return;
+  $("aux").innerHTML = `<div class="empty">对拍中（重新发射用例树并逐文件比较）…</div>`;
+  try {
+    const r = await api("/api/labels/diff", {label_id: CURRENT});
+    if (!r.ok) { $("aux").innerHTML = `<div class="empty">${esc(r.error)}</div>`; return; }
+    const cls = r.level === "L0" ? "ok" : (r.level === "L2" ? "warn" : "bad");
+    const rows = (r.diffs || []).map(d => `
+      <div class="diffrow"><div>${badge(d.attribution, d.attribution === "upstream" ? "warn" : (d.attribution === "semantic" ? "bad" : "acc"))}</div>
+      <div><span class="mono">${esc(d.path)}</span> <span class="muted">${esc(d.detail || d.code)}</span></div></div>`).join("");
+    $("aux").innerHTML = `
+      <div class="row" style="margin-bottom:8px">
+        ${badge("等价级别 " + r.level, cls)}
+        ${badge("左侧文件 " + r.files_left, "")}
+        ${badge("标签文件 " + r.files_right, "")}
+        ${badge("IR " + r.ir.generation + " / " + r.ir.pool, "")}
+      </div>
+      <div class="muted" style="margin-bottom:6px">归因：${Object.entries(r.by_attribution || {}).map(([k,v]) => `${esc(k)} ${v}`).join(" · ") || "无差异"}</div>
+      ${rows || '<div class="empty">逐字节一致（L0）</div>'}`;
+  } catch (e) {
+    $("aux").innerHTML = `<div class="empty">对拍失败：${esc(e.message)}</div>`;
+  }
+}
+
+async function doNearest() {
+  const params = {
+    generation: $("f-gen").value, pool: $("f-pool").value, deploy: $("f-deploy").value,
+    model: $("f-q").value.trim(), top_k: 8
+  };
+  $("aux").innerHTML = `<div class="empty">检索中…</div>`;
+  try {
+    const r = await api("/api/labels/nearest", params);
+    const cls = r.verdict === "exact" ? "ok" : (r.verdict === "near" ? "warn" : "bad");
+    const rows = (r.nearest || []).map(x => `
+      <div class="diffrow"><div class="mono">${x.distance}</div>
+      <div><span class="mono">${esc(x.label_id)}</span>
+      <div class="muted">缺口：${(x.gaps || []).join(", ") || "无"}</div></div></div>`).join("");
+    $("aux").innerHTML = `
+      <div class="row" style="margin-bottom:8px">${badge("结论 " + r.verdict, cls)}
+        <span class="muted">near ≤ ${r.thresholds.near} · far ≤ ${r.thresholds.far}</span></div>
+      ${rows || '<div class="empty">没有可比较的标签</div>'}`;
+  } catch (e) {
+    $("aux").innerHTML = `<div class="empty">检索失败：${esc(e.message)}</div>`;
+  }
+}
+
+async function doApply() {
+  if (!CURRENT) return;
+  try {
+    const r = await api("/api/labels/apply", {label_id: CURRENT});
+    if (!r.ok) { toast(r.error, true); return; }
+    localStorage.setItem("kvn.label.input", JSON.stringify(r.input));
+    localStorage.setItem("kvn.label.expected", JSON.stringify(r.expected));
+    toast("已套用：" + (r.input.recipe_id || CURRENT) + "（回到向导页会自动带入）");
+  } catch (e) { toast("套用失败：" + e.message, true); }
+}
+
+$("btn-search").onclick = loadList;
+$("btn-reset").onclick = () => { $("f-gen").value = ""; $("f-pool").value = ""; $("f-deploy").value = ""; $("f-q").value = ""; loadList(); };
+$("f-q").addEventListener("keydown", e => { if (e.key === "Enter") loadList(); });
+$("btn-diff").onclick = doDiff;
+$("btn-nearest").onclick = doNearest;
+$("btn-apply").onclick = doApply;
+
+loadStats();
+loadList();
+</script>
+</body>
+</html>

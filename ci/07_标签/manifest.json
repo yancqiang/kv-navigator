@@ -6716,7 +6716,7 @@
       "summary": "DATA_OK files=9 params=79 formulas=34 constraints=45 playbook_actions=11 gates=17 scenes=4 hardware=3 recipe_vars=62 docs=59"
     }
   },
-  "parent_commit": "710cf369c0a68f3241b422d48db5679f9c9db1c4",
+  "parent_commit": "e00d10f9eedc49c8b22c4dd65969149b49a77ea3",
   "policy": {
     "read_only": [
       "ci/03_候选",
@@ -6729,7 +6729,7 @@
     "ci/02_工具/bundle_snapshot.py": "c33f04d4078c95d03f6e9b97ee3026846fcc15dc5410b81147904795ca6f1c43",
     "ci/02_工具/check_deployable.py": "5df9aa8aa4e81c50c255dd9ceb77e7becbe47768bd78ad8e03cb4ee90781bd87",
     "ci/02_工具/diff_chain.py": "55b588abb2104ce126faae12af617f820629a4ec15e8143a5eee6b16ed304a75",
-    "ci/02_工具/gen_a3_recipes.py": "576b058c4234f0556856d5e4ef58a94ee77b66289c82e6926cdf92bceec5c4fe",
+    "ci/02_工具/gen_a3_recipes.py": "79632052aef59bb5d53f1bc01e5f5c76f65f4e34add1626e5f3fefe0e55ccbce",
     "ci/02_工具/impact.py": "5d3aed6d324c9651828f31c8ef8a576a43025b9913488ee6b5e3c3103b0ec7a8",
     "ci/02_工具/make_accept.py": "3421d16f98da661d57c81aef418b6155f37f0480042bcdea91b9a36171e10209",
     "tools/freeze_baseline.py": "cdfee3901900f2f8a46a98eaa4331237548b1c42447ed0d19bebb25a347c5af8"
