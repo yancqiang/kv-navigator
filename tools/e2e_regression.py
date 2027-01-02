@@ -38,6 +38,16 @@ CASES = [
                                 "scene": "rag", "nic": "eth1", "image": "quay.io/ascend/vllm-ascend:v0.34.0rc1"}),
     ("unknown_model_a3_1node", {"server_type": "A3", "nodes": ["192.0.2.1"], "model": "My-Finetune-Model",
                                 "weight_path": "/models/My-Finetune-Model", "deploy_mode": "colocated", "scene": "agent"}),
+    # PD 分离：router 必须按实例端口生成，验收入口必须走 router（不是 D 直连）
+    ("a3_2node_pd_memcache", {"server_type": "A3", "nodes": ["192.0.2.20", "192.0.2.21"],
+                              "model": "DeepSeek-V4.1-Flash", "weight_path": "/models/DeepSeek-V4.1-Flash",
+                              "deploy_mode": "pd", "scene": "coding", "backend": "memcache",
+                              "nic": "enp162s0f0", "image": "quay.io/ascend/vllm-ascend:v0.34.0rc1-a3",
+                              "bench_host": "192.0.2.21"}),
+    # A5 单机（FP8/MXFP 只允许 A5；e2e 只做静态生成与门禁）
+    ("a5_1node_qwen27b", {"server_type": "A5", "nodes": ["192.0.2.30"], "model": "Qwen3.8-27B",
+                          "weight_path": "/models/Qwen3.8-27B", "deploy_mode": "colocated", "scene": "chat",
+                          "backend": "memcache", "image": "quay.io/ascend/vllm-ascend:nightly-main-a5"}),
 ]
 
 
@@ -77,6 +87,15 @@ def main(argv=None) -> int:
         rc, out, dt = _run([sys.executable, "-m", "kv_navigator", "gen", "--plan", str(plan_path), "--out", str(bundle)], timeout=1200)
         static_ok = "GEN_OK" in out
         record(f"gen+static_gate:{name}", static_ok, out.strip()[:400], "PASS" if static_ok else "FAIL")
+    # 1.5) 模板注册表与合成模板 CI（静态 + 形态类，不占卡）
+    rc, out, dt = _run([sys.executable, "tools/build_template_registry.py", "--check"], timeout=300)
+    record("template:registry", rc == 0, out.strip()[:400], "PASS" if rc == 0 else "FAIL")
+    rc, out, dt = _run([sys.executable, "tools/template_ci.py", "--check"], timeout=300)
+    record("template:ci", rc == 0, out.strip()[:400], "PASS" if rc == 0 else "FAIL")
+    rc, out, dt = _run([sys.executable, "tools/import_legacy_rules.py", "--check"], timeout=300)
+    record("rules:legacy_registry", rc == 0, out.strip()[:400], "PASS" if rc == 0 else "FAIL")
+    rc, out, dt = _run([sys.executable, "tools/check_rule_coverage.py"], timeout=300)
+    record("rules:coverage", rc == 0, out.strip()[:400], "PASS" if rc == 0 else "FAIL")
     # 2) golden 自检（需要外部样例；样例不随仓库分发）
     sample = REPO_ROOT / "samples"
     sample_dirs = ("04_样例日志_128K_5case", "05_样例日志_1M_mooncake100G",
