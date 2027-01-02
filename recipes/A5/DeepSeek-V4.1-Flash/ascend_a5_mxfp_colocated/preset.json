@@ -1,6 +1,6 @@
 {
  "preset": "ascend_a5_mxfp_colocated",
- "label": "DP8 × TP1",
+ "label": "1 node Colocated 1024K",
  "hardware": "ascend_950dt",
  "strategy": "single_node_dep",
  "variant": "default",
@@ -30,7 +30,8 @@
     "OMP_PROC_BIND": "false",
     "OMP_NUM_THREADS": "10",
     "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
-    "HCCL_BUFFSIZE": "1600"
+    "HCCL_BUFFSIZE": "1600",
+    "VLLM_USE_RUST_FRONTEND": "0"
    },
    "docker_image": "quay.io/ascend/vllm-ascend:v0.34.0rc1-a5",
    "command": "vllm serve deepseek-ai/DeepSeek-V4.1-Flash-1017 \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --max-num-seqs 64 \\\n  --gpu-memory-utilization 0.90 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --enable-expert-parallel \\\n  --served-model-name dsv41 \\\n  --host 0.0.0.0 \\\n  --port 8000 \\\n  --tensor-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --max-num-batched-tokens 4096 \\\n  --no-swa-bounded-replay \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --additional-config '{\"multistream_overlap_shared_expert\":true,\"combine_quant_mode\":4}' \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\"}'",
@@ -79,7 +80,7 @@
     "--speculative-config",
     "{\"num_speculative_tokens\":5,\"method\":\"dspark\"}"
    ],
-   "docker_command": "docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \\\n  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \\\n  --device /dev/davinci_manager --device /dev/hisi_hdc \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  --privileged --net=host --shm-size=512g \\\n  -v ~/.cache/huggingface:/root/.cache/huggingface \\\n  -e VLLM_ENGINE_READY_TIMEOUT_S=3600 \\\n  -e VLLM_USE_V2_MODEL_RUNNER=1 \\\n  -e HCCL_OP_EXPANSION_MODE=CCU_SCHED \\\n  -e HCCL_CONNECT_TIMEOUT=1200 \\\n  -e HCCL_EXEC_TIMEOUT=3600 \\\n  -e VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000 \\\n  -e OMP_PROC_BIND=false \\\n  -e OMP_NUM_THREADS=10 \\\n  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \\\n  -e HCCL_BUFFSIZE=1600 \\\n  quay.io/ascend/vllm-ascend:v0.34.0rc1-a5 \\\n  vllm serve deepseek-ai/DeepSeek-V4.1-Flash-1017 \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --max-num-seqs 64 \\\n  --gpu-memory-utilization 0.90 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --enable-expert-parallel \\\n  --served-model-name dsv41 \\\n  --host 0.0.0.0 \\\n  --port 8000 \\\n  --tensor-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --max-num-batched-tokens 4096 \\\n  --no-swa-bounded-replay \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --additional-config '{\"multistream_overlap_shared_expert\":true,\"combine_quant_mode\":4}' \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\"}'",
+   "docker_command": "docker run --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci2 --device /dev/davinci3 \\\n  --device /dev/davinci4 --device /dev/davinci5 --device /dev/davinci6 --device /dev/davinci7 \\\n  --device /dev/davinci_manager --device /dev/hisi_hdc --device /dev/ummu --device /dev/uburma \\\n  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \\\n  -v /etc/ascend_install.info:/etc/ascend_install.info \\\n  -v /usr/local/dcmi:/usr/local/dcmi \\\n  -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \\\n  -v /usr/local/sbin:/usr/local/sbin:ro \\\n  -v /usr/bin/urma_admin:/usr/bin/urma_admin:ro \\\n  --net=host --shm-size=512g \\\n  -v ~/.cache/huggingface:/root/.cache/huggingface \\\n  -e VLLM_ENGINE_READY_TIMEOUT_S=3600 \\\n  -e VLLM_USE_V2_MODEL_RUNNER=1 \\\n  -e HCCL_OP_EXPANSION_MODE=CCU_SCHED \\\n  -e HCCL_CONNECT_TIMEOUT=1200 \\\n  -e HCCL_EXEC_TIMEOUT=3600 \\\n  -e VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3000 \\\n  -e OMP_PROC_BIND=false \\\n  -e OMP_NUM_THREADS=10 \\\n  -e PYTORCH_NPU_ALLOC_CONF=expandable_segments:True \\\n  -e HCCL_BUFFSIZE=1600 \\\n  -e VLLM_USE_RUST_FRONTEND=0 \\\n  quay.io/ascend/vllm-ascend:v0.34.0rc1-a5 \\\n  vllm serve deepseek-ai/DeepSeek-V4.1-Flash-1017 \\\n  --tokenizer-mode deepseek_v41 \\\n  --max-model-len 1048576 \\\n  --max-num-seqs 64 \\\n  --gpu-memory-utilization 0.90 \\\n  --block-size 128 \\\n  --quantization deepseek_v4_fp8 \\\n  --engram-config '{\"cpu_offload\":true,\"dp_shared_memory\":true}' \\\n  --trust-remote-code \\\n  --enable-expert-parallel \\\n  --served-model-name dsv41 \\\n  --host 0.0.0.0 \\\n  --port 8000 \\\n  --tensor-parallel-size 1 \\\n  --data-parallel-size 8 \\\n  --max-num-batched-tokens 4096 \\\n  --no-swa-bounded-replay \\\n  --compilation-config '{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}' \\\n  --additional-config '{\"multistream_overlap_shared_expert\":true,\"combine_quant_mode\":4}' \\\n  --tool-call-parser deepseek_v41 \\\n  --enable-auto-tool-choice \\\n  --reasoning-parser deepseek_v41 \\\n  --speculative-config '{\"num_speculative_tokens\":5,\"method\":\"dspark\"}'",
    "docker_argv": [
     "docker",
     "run",
@@ -103,6 +104,10 @@
     "/dev/davinci_manager",
     "--device",
     "/dev/hisi_hdc",
+    "--device",
+    "/dev/ummu",
+    "--device",
+    "/dev/uburma",
     "-v",
     "/usr/local/Ascend/driver:/usr/local/Ascend/driver",
     "-v",
@@ -111,7 +116,10 @@
     "/usr/local/dcmi:/usr/local/dcmi",
     "-v",
     "/usr/local/bin/npu-smi:/usr/local/bin/npu-smi",
-    "--privileged",
+    "-v",
+    "/usr/local/sbin:/usr/local/sbin:ro",
+    "-v",
+    "/usr/bin/urma_admin:/usr/bin/urma_admin:ro",
     "--net=host",
     "--shm-size",
     "512g",
@@ -137,6 +145,8 @@
     "PYTORCH_NPU_ALLOC_CONF=expandable_segments:True",
     "-e",
     "HCCL_BUFFSIZE=1600",
+    "-e",
+    "VLLM_USE_RUST_FRONTEND=0",
     "quay.io/ascend/vllm-ascend:v0.34.0rc1-a5",
     "vllm",
     "serve",
